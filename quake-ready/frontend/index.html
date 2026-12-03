@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QuakeReady</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header>
+    <div class="brand">🏠 QuakeReady <span>Earthquake risk &amp; preparedness assistant for Turkey</span></div>
+    <nav>
+      <button data-tab="check" class="active">🏢 Building Check</button>
+      <button data-tab="kit">🎒 Emergency Kit</button>
+      <button data-tab="ask">💬 Assistant</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- Building Check -->
+    <section id="tab-check" class="tab active">
+      <h2>How risky is my building?</h2>
+      <p class="muted">Answer what you can see from the street and the stairwell. You get a screening score that shows
+        <b>which features raise or lower the risk</b> — and what to do next.</p>
+
+      <div class="layout">
+        <form id="building" class="box">
+          <h3>Location &amp; building</h3>
+          <div class="grid2">
+            <label>Province
+              <select id="city"></select>
+            </label>
+            <label>Earthquake hazard of the area
+              <select name="hazard">
+                <option value="high">High (e.g. Istanbul, İzmir, Hatay)</option>
+                <option value="medium">Medium</option>
+                <option value="low">Low</option>
+              </select>
+            </label>
+            <label>Number of floors (incl. ground floor)
+              <input name="floors" type="number" min="1" max="40" value="5">
+            </label>
+            <label>Construction year
+              <input name="year" type="number" min="1900" max="2100" value="1995">
+            </label>
+            <label>Ground
+              <select name="soil">
+                <option value="unknown">I don't know</option>
+                <option value="rock">Rock / stiff ground</option>
+                <option value="soft">Soft soil, filled land, near river/sea</option>
+              </select>
+            </label>
+            <label>Visible construction quality
+              <select name="quality">
+                <option value="good">Good — well built &amp; maintained</option>
+                <option value="average" selected>Average</option>
+                <option value="poor">Poor — cracks, rusty rebar, damp</option>
+              </select>
+            </label>
+          </div>
+
+          <h3>What do you see? <small>(tick all that apply)</small></h3>
+          <div class="checks">
+            <label class="check"><input type="checkbox" name="soft_story"> <span><b>Open ground floor</b> — shop, car park or tall lobby with few walls</span></label>
+            <label class="check"><input type="checkbox" name="heavy_overhang"> <span><b>Upper floors stick out</b> over the street (çıkma)</span></label>
+            <label class="check"><input type="checkbox" name="short_columns"> <span><b>Ribbon windows</b> between columns in the basement / ground floor</span></label>
+            <label class="check"><input type="checkbox" name="pounding"> <span><b>Touching the next building</b>, with floors at different heights</span></label>
+            <label class="check"><input type="checkbox" name="hillside"> <span><b>Built on a steep slope</b></span></label>
+            <label class="check"><input type="checkbox" name="removed_columns"> <span><b>Columns or walls were cut</b> during a renovation (e.g. to enlarge a shop)</span></label>
+            <label class="check"><input type="checkbox" name="visible_damage"> <span><b>Diagonal cracks</b> in columns or beams</span></label>
+            <label class="check good"><input type="checkbox" name="retrofitted"> <span><b>Strengthened</b> by an engineer (retrofit)</span></label>
+          </div>
+          <button class="primary big" type="submit">Check my building</button>
+        </form>
+
+        <div id="result" class="box placeholder">
+          <p class="muted">Your result will appear here.</p>
+          <p class="muted small">⚠️ This is a <b>screening tool</b>, not an engineering assessment. Only a licensed
+            structural engineer with concrete tests can say whether a building is safe.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Emergency Kit -->
+    <section id="tab-kit" class="tab">
+      <h2>Your emergency bag</h2>
+      <p class="muted">Tell us who lives with you and get a checklist sized for your household. Ticks are saved in this browser.</p>
+      <form id="household" class="box row">
+        <label>Adults <input name="adults" type="number" min="0" value="2"></label>
+        <label>Children <input name="children" type="number" min="0" value="0"></label>
+        <label>Babies <input name="babies" type="number" min="0" value="0"></label>
+        <label>Elderly <input name="elderly" type="number" min="0" value="0"></label>
+        <label>Pets <input name="pets" type="number" min="0" value="0"></label>
+        <label>Days <input name="days" type="number" min="1" max="14" value="3"></label>
+        <label class="check inline"><input type="checkbox" name="medicines"> <span>Someone takes regular medicine</span></label>
+        <button class="primary" type="submit">Make my list</button>
+      </form>
+      <div id="progress"></div>
+      <div id="kit" class="kitgrid"></div>
+    </section>
+
+    <!-- Assistant -->
+    <section id="tab-ask" class="tab">
+      <h2>Ask QuakeReady</h2>
+      <p class="muted">Questions about earthquake safety, your building, Law 6306, DASK, assembly areas… In an emergency call <b>112</b>.</p>
+      <div class="box chat">
+        <div id="messages"></div>
+        <div class="suggest" id="suggest"></div>
+        <form id="askform" class="askrow">
+          <input id="q" placeholder="e.g. What should I do if I'm trapped under rubble?" autocomplete="off">
+          <button class="primary">Ask</button>
+        </form>
+        <label class="check inline small"><input type="checkbox" id="usellm" checked>
+          <span>Use local AI model (Ollama) to write the answer, if it's running</span></label>
+      </div>
+    </section>
+  </main>
+
+  <footer>QuakeReady · AI452 project · Screening and guidance only — not a substitute for an engineer or AFAD.</footer>
+  <script src="/static/app.js"></script>
+</body>
+</html>
