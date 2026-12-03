@@ -1,0 +1,97 @@
+# QuakeReady — Ne anlatacağım? / What will I say?
+
+Toplam süre: **yaklaşık 3 dakika** (1 dk anlatım + 1,5 dk demo + kapanış).
+Sınıf uluslararası olduğu için sınıfa **İngilizce**, hocaya istersen **Türkçe** anlatabilirsin. İkisi de aşağıda.
+
+---
+
+## 🇬🇧 English (for the class)
+
+**1. The problem (30 sec)**
+> Hi everyone. My project is called **QuakeReady**.
+> Turkey is one of the most earthquake-prone countries in the world. In the 1999 and the 2023 earthquakes,
+> tens of thousands of people died, and most of them died because their **buildings collapsed**.
+> Millions of people still live in old buildings, but most of them don't know if their building is risky,
+> and they don't know what to do before or after an earthquake.
+
+**2. The solution (30 sec)**
+> QuakeReady is a very simple app in **Turkish and English** that does three things:
+> one — it checks how risky your building is, in one minute;
+> two — it prepares an emergency bag checklist for your family;
+> three — it answers your questions about earthquakes, like a small chatbot.
+> It needs no installation and no internet, so it works on any phone, even right after an earthquake.
+
+**3. Demo (1.5 min)** — *open the app and show while talking*
+> First, **"Is my building risky?"** It asks 8 simple questions. You just tap: Yes, No, or I don't know.
+> *(Answer: Istanbul – yes, 4–7 floors, before 2000, open shop on the ground floor – yes…)*
+> And here is the result: **red, high risk**. It also tells me **why** — for example the open ground floor
+> and the old building rules — and **what to do**: apply for an official building check under Law 6306.
+>
+> Second, **"My emergency bag."** I say we are 4 people and we have a baby. It calculates
+> **48 litres of water** and adds baby items. I can tick what I already have.
+>
+> Third, **"Ask a question."** I'll ask: *"Should I stand in a doorway?"* — and it says no, and explains
+> the correct way: drop, cover, hold on.
+> And with one button it switches to **Turkish**.
+
+**4. Where is the AI? (20 sec)**
+> The assistant uses **TF-IDF and cosine similarity** — a natural language processing method.
+> It turns my question into numbers, compares it with 15 topics in two languages, and picks the closest answer.
+> So I don't have to type the exact words: "what if I'm stuck under the building" still finds the answer about rubble.
+> The building check is a points system inspired by the screening method engineers use in Turkey.
+
+**5. Closing (10 sec)**
+> It is not a replacement for an engineer — it's the **first step**. The goal is simple:
+> more people prepared, and more risky buildings checked **before** the next earthquake. Thank you!
+
+---
+
+## 🇹🇷 Türkçe (hocaya)
+
+**1. Problem**
+> Hocam, projemin adı **QuakeReady**.
+> Türkiye dünyada depremin en çok olduğu ülkelerden biri. 1999 ve 2023 depremlerinde on binlerce insan öldü ve
+> bunların çoğu **binaları çöktüğü için** öldü. Milyonlarca insan hâlâ eski binalarda yaşıyor ama çoğu binasının
+> riskli olup olmadığını bilmiyor, deprem öncesinde ve sonrasında ne yapacağını da bilmiyor.
+
+**2. Çözüm**
+> QuakeReady, **Türkçe ve İngilizce** çalışan çok basit bir uygulama. Üç şey yapıyor:
+> bir — binanın ne kadar riskli olduğunu bir dakikada kontrol ediyor;
+> iki — ailene göre deprem çantası listesi hazırlıyor;
+> üç — depremle ilgili sorularını cevaplıyor, küçük bir chatbot gibi.
+> Kurulum ve internet gerektirmiyor, yani deprem sonrasında bile her telefonda açılıyor.
+
+**3. Demo**
+> "Binam riskli mi?" bölümünde 8 basit soru var, sadece Evet / Hayır / Bilmiyorum'a basıyorsun.
+> Sonuç trafik ışığı gibi: yeşil, sarı veya kırmızı. **Neden** o sonucu aldığını ve **ne yapman gerektiğini** söylüyor;
+> örneğin kırmızıysa 6306 sayılı Kanun'a göre riskli yapı tespiti için başvurmanı öneriyor.
+> "Deprem çantam" bölümünde kişi sayısını giriyorsun; su miktarını hesaplıyor, bebek veya yaşlı varsa listeye ekliyor.
+> "Soru sor" bölümünde mesela "Kapı eşiğinde durmalı mıyım?" diye soruyorum; hayır diyor ve doğrusunu anlatıyor.
+
+**4. Yapay zekâ kısmı**
+> Asistan **TF-IDF ve kosinüs benzerliği** kullanıyor; bu bir doğal dil işleme yöntemi. Soruyu sayılara çeviriyor,
+> iki dildeki 15 konuyla karşılaştırıyor ve en yakın cevabı seçiyor. Türkçe ekler için basit bir kök bulma yaptım,
+> o yüzden "enkazda kalırsam" yazınca da "enkaz" konusunu buluyor.
+> Bina kontrolü ise Türkiye'de mühendislerin binaları ön elemede kullandığı yöntemden esinlenen bir puan sistemi.
+
+**5. Kapanış**
+> Mühendisin yerini tutmuyor, **ilk adım** olmayı amaçlıyor. Hedef: bir sonraki depremden **önce** daha çok insanın
+> hazırlıklı olması ve daha çok riskli binanın kontrol ettirilmesi. Teşekkürler.
+
+---
+
+## ❓ Hocanın sorabileceği sorular / Likely questions
+
+| Soru / Question | Cevap / Answer |
+|---|---|
+| **Why is this AI?** / Bunun neresi yapay zekâ? | The assistant uses NLP: TF-IDF vectors + cosine similarity to understand free-text questions in two languages. / Asistan serbest yazılan soruyu doğal dil işleme ile anlıyor (TF-IDF + kosinüs benzerliği). |
+| **Is the risk result accurate?** / Sonuç ne kadar doğru? | It's a screening, not a diagnosis — like a quick health check before seeing a doctor. Only an engineer with concrete tests can be sure. / Ön kontrol; kesin sonucu sadece beton testi yapan mühendis verir. |
+| **Where do the points come from?** / Puanlar nereden geliyor? | Inspired by the street-survey (rapid visual screening) method used in Turkey: soft story, overhangs, building age, number of floors, soil. / Türkiye'de kullanılan sokak taraması yönteminden esinlendim. |
+| **Why no internet?** / Neden internetsiz? | After a big earthquake the network often fails. A single offline page still works. / Büyük depremden sonra internet çoğu zaman çöküyor. |
+| **How is it different from the AFAD app?** / AFAD uygulamasından farkı? | AFAD is for emergency calls and alerts. QuakeReady is for **before** the earthquake: checking your building and preparing. / AFAD acil çağrı içindir; QuakeReady deprem **öncesi** hazırlık içindir. |
+| **What would you add next?** / Sonra ne eklersin? | Learn the weights from real damage data (2023 surveys) with machine learning, and a photo feature that spots a soft story from a picture. / Gerçek hasar verisiyle makine öğrenmesi, fotoğraftan zayıf kat tespiti. |
+
+## Demo için ipuçları
+- Sunumdan önce uygulamayı bir kez aç, dil düğmesinin çalıştığını kontrol et.
+- Demoda kırmızı sonuç göstermek için: İstanbul **Evet** → **4–7 kat** → **2000'den önce** → zemin kat dükkân **Evet** → çıkma **Evet** → kalan üçüne **Hayır**.
+- Chatbot için hazır sorular: "Kapı eşiğinde durmalı mıyım?" / "What if I'm trapped under rubble?"
