@@ -47,6 +47,22 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
+      # Maven Central bazen GitHub makinelerine "429 Too Many Requests" döner.
+      # Google'ın Maven Central aynasını tüm projelerde ilk sıraya koyar.
+      - name: Maven aynası ekle
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/mirror.gradle <<'GRADLE'
+          def mirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
+          allprojects {
+              buildscript { repositories { maven { url = mirror } } }
+              repositories { maven { url = mirror } }
+          }
+          settingsEvaluated { settings ->
+              settings.pluginManagement.repositories { maven { url = mirror } }
+          }
+          GRADLE
+
       - name: Android projesini güncelle
         run: npx cap sync android
 
@@ -54,7 +70,7 @@ jobs:
         working-directory: zero-radar/android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          ./gradlew assembleDebug --no-daemon || (sleep 30 && ./gradlew assembleDebug --no-daemon)
           cp app/build/outputs/apk/debug/app-debug.apk ../zero-radar.apk
 
       - name: APK'yı yükle (Actions)
