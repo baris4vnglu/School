@@ -1,0 +1,11 @@
+{
+  "appId": "com.zerosoft.zeroradar",
+  "appName": "Zero Radar",
+  "webDir": "dist",
+  "android": {
+    "useLegacyBridge": true
+  },
+  "plugins": {
+    "SplashScreen": { "launchShowDuration": 0 }
+  }
+}

@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#0b1220" />
+    <meta name="description" content="Zero Radar: kendi işaretlediğin hız kameralarına yaklaşınca sesli uyarı. Üyelik yok, ücretsiz. Zerosoft." />
+    <title>Zero Radar · Zerosoft</title>
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+  </head>
+  <body>
+    <div id="map" aria-label="Harita"></div>
+    <div id="crosshair" aria-hidden="true"></div>
+
+    <header id="topbar">
+      <div class="brand">
+        <img src="/icons/icon.svg" alt="" width="28" height="28" />
+        <div>
+          <strong>Zero Radar</strong>
+          <small>by Zerosoft</small>
+        </div>
+      </div>
+      <button id="btnMenu" class="icon-btn" aria-label="Menü">☰</button>
+    </header>
+
+    <div id="banner" hidden></div>
+
+    <section id="hud" hidden>
+      <div class="speed"><span id="hudSpeed">–</span><small>km/sa</small></div>
+      <div id="hudNext" class="next">Yol açık</div>
+    </section>
+
+    <div id="fabs">
+      <button id="btnLocate" class="icon-btn round" aria-label="Konumuma git">◎</button>
+      <button id="btnAdd" class="icon-btn round" aria-label="Haritanın ortasına nokta ekle">＋</button>
+    </div>
+
+    <footer id="bottombar">
+      <button id="btnDrive" class="primary">▶ Sürüşü başlat</button>
+      <button id="btnZero" class="zero" aria-label="Zero'ya sesli komut ver">
+        <span class="zero-ring"></span><span class="zero-label">Zero</span>
+      </button>
+    </footer>
+
+    <!-- Nokta ekle / düzenle -->
+    <div id="sheet" class="sheet" hidden>
+      <div class="sheet-body">
+        <h2 id="sheetTitle">Nokta ekle</h2>
+        <div id="typeChips" class="chips"></div>
+        <div id="limitRow">
+          <label>Hız limiti</label>
+          <div id="limitChips" class="chips small"></div>
+          <input id="limitInput" type="number" inputmode="numeric" min="10" max="150" placeholder="Diğer limit" />
+        </div>
+        <div id="dirRow">
+          <label for="dirSelect">Hangi yönde gidenleri uyarsın?</label>
+          <select id="dirSelect"></select>
+        </div>
+        <label for="nameInput">İsim / not (isteğe bağlı)</label>
+        <input id="nameInput" type="text" maxlength="80" placeholder="ör. Boğaz çıkışı" />
+        <div class="row">
+          <button id="sheetDelete" class="danger" hidden>Sil</button>
+          <span class="grow"></span>
+          <button id="sheetCancel">Vazgeç</button>
+          <button id="sheetSave" class="primary">Kaydet</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Menü -->
+    <div id="menu" class="sheet" hidden>
+      <div class="sheet-body tall">
+        <div class="tabs">
+          <button data-tab="list" class="active">Noktalarım</button>
+          <button data-tab="settings">Ayarlar</button>
+          <button data-tab="backup">Yedek</button>
+          <button data-tab="about">Hakkında</button>
+          <button id="menuClose" class="icon-btn" aria-label="Kapat">✕</button>
+        </div>
+
+        <div data-panel="list">
+          <p class="muted" id="listEmpty">Henüz nokta yok. Haritada bir yere uzun basın ya da ＋ ile ekleyin.</p>
+          <ul id="pointList"></ul>
+        </div>
+
+        <div data-panel="settings" hidden>
+          <label for="setWarn">En az kaç metre kala uyarsın?</label>
+          <select id="setWarn">
+            <option value="200">200 m</option><option value="300">300 m</option>
+            <option value="400">400 m</option><option value="500">500 m</option>
+          </select>
+          <p class="muted">Hızlı giderken daha erken uyarır (kameraya yaklaşık 15 saniye kala).</p>
+          <label for="setTol">Limitin kaç km/sa üstü "hızlı" sayılsın?</label>
+          <select id="setTol">
+            <option value="0">0</option><option value="3">3</option><option value="5">5</option><option value="10">10</option>
+          </select>
+          <label class="check"><input id="setQuiet" type="checkbox" /> Limitin altındaysam konuşma, sadece kısa sinyal ver</label>
+          <label class="check"><input id="setRepeat" type="checkbox" /> Kameraya çok yaklaşınca hâlâ hızlıysam tekrar uyar</label>
+          <div class="row">
+            <button id="btnVoiceTest">🔊 Sesi dene</button>
+            <button id="btnSimulate">🚗 Deneme sürüşü</button>
+          </div>
+          <p class="muted">Deneme sürüşü: en yakın kameraya doğru sanal olarak sürer, uyarıları evden test edebilirsin.</p>
+        </div>
+
+        <div data-panel="backup" hidden>
+          <p>Noktaların sadece bu cihazda saklanır. Telefon değiştirirken ya da arkadaşınla paylaşmak için yedek al.</p>
+          <div class="row">
+            <button id="btnExport" class="primary">⬇ Yedeği indir / kopyala</button>
+            <label class="button">⬆ Dosyadan yükle<input id="fileImport" type="file" accept=".json,application/json" hidden /></label>
+          </div>
+          <textarea id="backupText" rows="6" placeholder="Yedek metnini buraya yapıştırıp 'Metinden yükle'ye basabilirsin"></textarea>
+          <button id="btnImportText">Metinden yükle</button>
+        </div>
+
+        <div data-panel="about" hidden>
+          <h3>Zero Radar</h3>
+          <p>Kendi işaretlediğin hız kameralarına, kasislere ve tehlikeli yerlere yaklaşınca seni sesli uyarır. Üyelik yok, reklam yok. Verilerin sadece senin cihazında durur.</p>
+          <p><strong>Zero'ya ne diyebilirsin?</strong> Zero butonuna bas ve söyle: "yetmiş beşlik kamera", "kasis", "okul bölgesi", "tehlike", "geri al", "hızım kaç", "sıradaki ne".</p>
+          <p id="webNote" class="note"></p>
+          <p class="muted">Uyarılar yardımcıdır; her zaman trafik işaretlerine ve hız limitlerine uy. Sürerken telefonla uğraşma, Zero'yu sesle kullan.</p>
+          <p class="muted">Harita © OpenStreetMap katkıcıları · <span id="appVersion"></span> · Zerosoft</p>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast" role="status" aria-live="polite"></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

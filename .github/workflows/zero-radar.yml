@@ -1,0 +1,77 @@
+name: Zero Radar
+
+# zero-radar klasöründe bir değişiklik olunca: testleri çalıştırır, web sitesini derler,
+# Android APK'sını üretir ve "zero-radar-latest" sürümüne yükler.
+on:
+  push:
+    paths:
+      - 'zero-radar/**'
+      - '.github/workflows/zero-radar.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: zero-radar-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: zero-radar
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: zero-radar/package-lock.json
+
+      - name: Paketleri kur
+        run: npm ci
+
+      - name: Testler
+        run: npm test
+
+      - name: Web sitesini derle
+        run: npm run build
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Android projesini güncelle
+        run: npx cap sync android
+
+      - name: APK derle
+        working-directory: zero-radar/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk ../zero-radar.apk
+
+      - name: APK'yı yükle (Actions)
+        uses: actions/upload-artifact@v4
+        with:
+          name: zero-radar-apk
+          path: zero-radar/zero-radar.apk
+
+      - name: APK'yı indirme bağlantısına koy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG=zero-radar-latest
+          NOTES="Zero Radar Android uygulaması (son derleme: ${GITHUB_SHA::7}, dal: ${GITHUB_REF_NAME}). APK'yı indirip telefona kurun."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" zero-radar.apk --clobber
+            gh release edit "$TAG" --notes "$NOTES"
+          else
+            gh release create "$TAG" zero-radar.apk --title "Zero Radar (Android)" --notes "$NOTES" --target "$GITHUB_SHA" --prerelease
+          fi

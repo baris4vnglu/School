@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Zero Radar</string>
+    <string name="title_activity_main">Zero Radar</string>
+    <string name="package_name">com.zerosoft.zeroradar</string>
+    <string name="custom_url_scheme">com.zerosoft.zeroradar</string>
+    <string name="capacitor_background_geolocation_notification_channel_name">Sürüş uyarıları</string>
+    <string name="capacitor_background_geolocation_notification_color">#19D3FF</string>
+    <string name="capacitor_background_geolocation_notification_icon">drawable/ic_tracking</string>
+</resources>
