@@ -1,7 +1,7 @@
-name: Zero Radar
+name: Ziro Radar
 
 # zero-radar klasöründe bir değişiklik olunca: testleri çalıştırır, web sitesini derler,
-# Android APK'sını üretir ve "zero-radar-latest" sürümüne yükler.
+# Android APK'sını üretir ve "ziro-radar-latest" sürümüne yükler.
 on:
   push:
     paths:
@@ -71,23 +71,23 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon || (sleep 30 && ./gradlew assembleDebug --no-daemon)
-          cp app/build/outputs/apk/debug/app-debug.apk ../zero-radar.apk
+          cp app/build/outputs/apk/debug/app-debug.apk ../ziro-radar.apk
 
       - name: APK'yı yükle (Actions)
         uses: actions/upload-artifact@v4
         with:
-          name: zero-radar-apk
-          path: zero-radar/zero-radar.apk
+          name: ziro-radar-apk
+          path: zero-radar/ziro-radar.apk
 
       - name: APK'yı indirme bağlantısına koy
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG=zero-radar-latest
-          NOTES="Zero Radar Android uygulaması (son derleme: ${GITHUB_SHA::7}, dal: ${GITHUB_REF_NAME}). APK'yı indirip telefona kurun."
+          TAG=ziro-radar-latest
+          NOTES="Ziro Radar Android uygulaması (son derleme: ${GITHUB_SHA::7}, dal: ${GITHUB_REF_NAME}). APK'yı indirip telefona kurun."
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" zero-radar.apk --clobber
+            gh release upload "$TAG" ziro-radar.apk --clobber
             gh release edit "$TAG" --notes "$NOTES"
           else
-            gh release create "$TAG" zero-radar.apk --title "Zero Radar (Android)" --notes "$NOTES" --target "$GITHUB_SHA" --prerelease
+            gh release create "$TAG" ziro-radar.apk --title "Ziro Radar (Android)" --notes "$NOTES" --target "$GITHUB_SHA" --prerelease
           fi

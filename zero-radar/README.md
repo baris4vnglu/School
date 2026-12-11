@@ -1,6 +1,8 @@
 # Ziro Radar · Zerosoft
 
 Kendi işaretlediğin hız kameralarına, kasislere, okul bölgelerine ve tehlikeli yerlere yaklaşınca **sesli uyarı** veren uygulama.
+Web: https://ziro-radar.vercel.app
+
 Hem **web sitesi** hem **Android uygulaması** olarak çalışır; ikisi de aynı koddan üretilir. Üyelik yok, veriler sadece cihazda durur.
 
 ## Özellikler (v0.1)
@@ -26,7 +28,7 @@ Hem **web sitesi** hem **Android uygulaması** olarak çalışır; ikisi de ayn�
 
 ## APK'yı indirme ve kurma
 
-1. Telefondan şu bağlantıyı aç: https://github.com/baris4vnglu/School/releases/download/zero-radar-latest/zero-radar.apk
+1. Telefondan şu bağlantıyı aç: https://github.com/baris4vnglu/School/releases/download/ziro-radar-latest/ziro-radar.apk
 2. İndirilen dosyaya dokun. "Bilinmeyen kaynaklardan yükleme" uyarısı gelirse Chrome'a (ya da dosya yöneticisine) izin ver.
 3. Uygulamayı aç, **Sürüşü başlat**'a bas ve izinleri ver:
    - Konum → **"Uygulamayı kullanırken"** (bildirim çubuğundaki "Ziro Radar çalışıyor" bildirimi sayesinde arka planda devam eder)

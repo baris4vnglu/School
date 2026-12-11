@@ -10,7 +10,7 @@ import * as store from './store.js';
 import * as P from './platform.js';
 
 const APP_VERSION = '0.1.0';
-const APK_URL = 'https://github.com/baris4vnglu/School/releases/download/zero-radar-latest/zero-radar.apk';
+const APK_URL = 'https://github.com/baris4vnglu/School/releases/download/ziro-radar-latest/ziro-radar.apk';
 const KKTC = [35.24, 33.55];
 
 const $ = (id) => document.getElementById(id);
