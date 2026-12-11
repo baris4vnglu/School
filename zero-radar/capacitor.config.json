@@ -2,10 +2,9 @@
   "appId": "com.zerosoft.zeroradar",
   "appName": "Ziro Radar",
   "webDir": "dist",
-  "android": {
-    "useLegacyBridge": true
-  },
   "plugins": {
-    "SplashScreen": { "launchShowDuration": 0 }
+    "SplashScreen": {
+      "launchShowDuration": 0
+    }
   }
 }

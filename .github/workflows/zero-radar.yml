@@ -70,7 +70,7 @@ jobs:
         working-directory: zero-radar/android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon || (sleep 30 && ./gradlew assembleDebug --no-daemon)
+          ./gradlew testDebugUnitTest assembleDebug --no-daemon || (sleep 30 && ./gradlew testDebugUnitTest assembleDebug --no-daemon)
           cp app/build/outputs/apk/debug/app-debug.apk ../ziro-radar.apk
 
       - name: APK'yı yükle (Actions)

@@ -15,6 +15,9 @@ Hem **web sitesi** hem **Android uygulaması** olarak çalışır; ikisi de ayn�
   - Hıza göre erken uyarır (en az 300 m, hızlıysa ~15 saniye kala, en fazla 800 m).
   - Limiti aşıyorsan "Hızınız 82, lütfen yavaşlayın" der; kameraya 130 m kala hâlâ hızlıysan tekrar uyarır.
 - **Ziro sesli komut** (Ziro butonuna bas): "yetmiş beşlik kamera", "kasis", "okul bölgesi otuz", "tehlike", "geri al", "hızım kaç", "sıradaki ne".
+- **Arabaya binince kendiliğinden başlar** (uygulama): Menü → Ayarlar → "Arabamı seç". Telefon o Bluetooth cihazına bağlanınca sürüş başlar, kopunca durur.
+- **"Kamera hâlâ orada mı?"**: kameranın yanından geçince sorar, "evet" ya da "hayır" dersin. İki kez "hayır" denen kamera kalkar (Ziro ekranı açıkken).
+- Uygulamada konuşurken müziği ve Maps'i kısar, bitince geri açar.
 - Deneme sürüşü (Menü → Ayarlar): evden uyarıları test etmek için sanal sürüş.
 - Yedek al / yükle (JSON), arkadaşınla nokta paylaşmak için de kullanılabilir.
 
@@ -56,6 +59,8 @@ APK, `zero-radar/` altında bir değişiklik push edildiğinde GitHub Actions ta
 - `src/zero.js` Ziro sesli komut çözümleyici (Türkçe sayılar dahil)
 - `src/speech-text.js` Türkçe uyarı cümleleri ("65'lik", "40'lık" ekleri)
 - `src/platform.js` web / Android farkları (konum, konuşma, dinleme, ekranı açık tutma)
+- `android/app/src/main/java/com/zerosoft/zeroradar/` yerel kısım: `DriveService` (arka plan GPS + konuşma),
+  `ZiroEngine` (alerts.js'in Java karşılığı, testli), `CarBluetoothReceiver` (araba bağlanınca başlat), `ZiroPlugin` (JS köprüsü)
 - `src/main.js` arayüz
 - `android/` Capacitor Android projesi
 

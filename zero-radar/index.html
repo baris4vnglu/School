@@ -98,6 +98,20 @@
           </select>
           <label class="check"><input id="setQuiet" type="checkbox" /> Limitin altındaysam konuşma, sadece kısa sinyal ver</label>
           <label class="check"><input id="setRepeat" type="checkbox" /> Kameraya çok yaklaşınca hâlâ hızlıysam tekrar uyar</label>
+          <label class="check"><input id="setAsk" type="checkbox" /> Kameranın yanından geçince "hâlâ orada mı?" diye sor</label>
+          <p class="muted">"Evet" ya da "hayır" de. İki kez "hayır" denen kamera haritadan kalkar. Aynı kamerayı haftada en fazla bir kez sorar. Sadece Ziro ekranı açıkken sorar.</p>
+
+          <div id="carSection" class="card" hidden>
+            <h3>🚗 Arabaya binince kendiliğinden başlasın</h3>
+            <p class="muted">Telefon seçtiğin araba Bluetooth'una bağlanınca Ziro sürüşü kendisi başlatır, bağlantı kopunca durdurur. Hiçbir şeye dokunmana gerek kalmaz.</p>
+            <label class="check"><input id="setAuto" type="checkbox" /> Otomatik başlatma açık</label>
+            <div class="row">
+              <button id="btnPickCar" class="primary">Arabamı seç</button>
+              <span id="carCount" class="muted"></span>
+            </div>
+            <div id="carList" hidden></div>
+            <p id="bgWarn" class="note" hidden>Ekran kapalıyken de başlaması için konum izni "Her zaman izin ver" olmalı. <button id="btnBg">İzni ayarla</button></p>
+          </div>
           <div class="row">
             <button id="btnVoiceTest">🔊 Sesi dene</button>
             <button id="btnSimulate">🚗 Deneme sürüşü</button>

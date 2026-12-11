@@ -4,49 +4,42 @@ import { Capacitor, registerPlugin } from '@capacitor/core';
 import { TextToSpeech } from '@capacitor-community/text-to-speech';
 import { SpeechRecognition } from '@capacitor-community/speech-recognition';
 import { KeepAwake } from '@capacitor-community/keep-awake';
-import { LocalNotifications } from '@capacitor/local-notifications';
 
 export const isNative = Capacitor.isNativePlatform();
-const BackgroundGeolocation = registerPlugin('BackgroundGeolocation');
+// Yerel sürüş servisi (android/app/src/main/java/com/zerosoft/zeroradar/ZiroPlugin.java)
+export const Ziro = registerPlugin('Ziro');
 
 // ---------- Konum ----------
 let webWatchId = null;
-let nativeWatchId = null;
+let nativeHandles = [];
 
-/** Konum takibini başlatır. cb({lat,lng,speed,heading,accuracy,time}) */
-export async function startLocation(cb, onError) {
+/**
+ * Uygulamada: yerel sürüş servisinin olaylarını dinler (servis kendi konuşur).
+ * handlers: { onFix, onAlert, onState }
+ */
+export async function attachNative(handlers) {
+  await detachNative();
+  nativeHandles = await Promise.all([
+    Ziro.addListener('fix', (f) => handlers.onFix?.({ ...f, accuracy: null })),
+    Ziro.addListener('alert', (a) => handlers.onAlert?.(a)),
+    Ziro.addListener('state', (s) => handlers.onState?.(s.running)),
+  ]);
+}
+
+async function detachNative() {
+  for (const h of nativeHandles) await h.remove();
+  nativeHandles = [];
+}
+
+/** Konum takibini başlatır. Web: tarayıcı konumu. Uygulama: yerel sürüş servisi. */
+export async function startLocation(cb, onError, handlers = {}) {
   if (isNative) {
+    await attachNative({ ...handlers, onFix: cb });
     try {
-      await LocalNotifications.requestPermissions(); // Android 13+: arka plan bildirimi için
-    } catch {}
-    nativeWatchId = await BackgroundGeolocation.addWatcher(
-      {
-        backgroundTitle: 'Ziro Radar çalışıyor',
-        backgroundMessage: 'Kameralara yaklaşınca sesli uyaracağım.',
-        requestPermissions: true,
-        stale: false,
-        distanceFilter: 0,
-      },
-      (loc, err) => {
-        if (err) {
-          if (err.code === 'NOT_AUTHORIZED') {
-            if (window.confirm('Ziro Radar konum izni olmadan çalışamaz. Ayarları açayım mı?')) {
-              BackgroundGeolocation.openSettings();
-            }
-          }
-          onError?.(err);
-          return;
-        }
-        cb({
-          lat: loc.latitude,
-          lng: loc.longitude,
-          speed: loc.speed,
-          heading: loc.bearing,
-          accuracy: loc.accuracy,
-          time: loc.time || Date.now(),
-        });
-      },
-    );
+      await Ziro.start();
+    } catch (e) {
+      onError?.({ code: e.code || e.message, message: e.message });
+    }
     return;
   }
   if (!('geolocation' in navigator)) {
@@ -69,13 +62,25 @@ export async function startLocation(cb, onError) {
 }
 
 export async function stopLocation() {
-  if (nativeWatchId != null) {
-    await BackgroundGeolocation.removeWatcher({ id: nativeWatchId });
-    nativeWatchId = null;
+  if (isNative) {
+    // Dinleyiciler açık kalır: araba bağlanınca servis kendiliğinden başlarsa ekran da haber alır.
+    try {
+      await Ziro.stop();
+    } catch {}
   }
   if (webWatchId != null) {
     navigator.geolocation.clearWatch(webWatchId);
     webWatchId = null;
+  }
+}
+
+/** Noktaları ve ayarları yerel servise kopyalar (uygulama kapalıyken de bilsin). */
+export async function syncNative(points, settings) {
+  if (!isNative) return;
+  try {
+    await Ziro.syncData({ points: JSON.stringify(points), settings: JSON.stringify(settings) });
+  } catch (e) {
+    console.warn('syncData', e);
   }
 }
 
@@ -120,7 +125,15 @@ export async function say(text, { interrupt = true } = {}) {
   u.lang = 'tr-TR';
   if (trVoice || pickVoice()) u.voice = trVoice;
   u.rate = 1;
-  speechSynthesis.speak(u);
+  // Konuşma bitince (ya da en geç 8 sn sonra) tamamlanır.
+  await new Promise((resolve) => {
+    const t = setTimeout(resolve, Math.min(8000, 1500 + text.length * 90));
+    u.onend = u.onerror = () => {
+      clearTimeout(t);
+      resolve();
+    };
+    speechSynthesis.speak(u);
+  });
 }
 
 // Kısa "bip" sesi (limitin altındayken sessiz mod için).

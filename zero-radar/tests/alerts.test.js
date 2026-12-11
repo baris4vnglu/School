@@ -60,6 +60,20 @@ describe('AlertEngine', () => {
     expect(alerts.some((a) => a.kind === 'overspeed')).toBe(true);
   });
 
+  it('kameranın yanından geçince bir kez "geçildi" bildirir', () => {
+    const alerts = drive(new AlertEngine(), [cam], { kmh: 60, seconds: 90 });
+    const passed = alerts.filter((a) => a.kind === 'passed');
+    expect(passed).toHaveLength(1);
+    expect(passed[0].point.id).toBe('c1');
+    // geçildi bildirimi, yaklaşma uyarısından sonra gelir
+    expect(passed[0].s).toBeGreaterThan(alerts.find((a) => a.kind === 'approach').s);
+  });
+
+  it('uyarı verilmeyen noktada "geçildi" de yoktur', () => {
+    const oneWay = { ...cam, dir: 270 };
+    expect(drive(new AlertEngine(), [oneWay], { seconds: 90 }).filter((a) => a.kind === 'passed')).toHaveLength(0);
+  });
+
   it('kameradan uzaklaşırken uyarmaz', () => {
     expect(drive(new AlertEngine(), [cam], { brg: 270, seconds: 60 })).toHaveLength(0);
   });

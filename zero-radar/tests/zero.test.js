@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseCommand, findNumber } from '../src/zero.js';
+import { parseCommand, findNumber, parseYesNo } from '../src/zero.js';
 
 describe('Zero komutları', () => {
   it.each([
@@ -52,4 +52,12 @@ describe('Zero komutları', () => {
     expect(findNumber('5 tane')).toBe(null);
     expect(findNumber('ondan sonra birazdan')).toBe(null);
   });
+});
+
+describe('evet / hayır', () => {
+  it.each([
+    ['Evet', true], ['evet hâlâ orada', true], ['var', true], ['duruyor', true],
+    ['Hayır', false], ['yok', false], ['kaldırılmış', false], ['artık yok', false],
+    ['bilmiyorum', null],
+  ])('"%s" -> %s', (t, v) => expect(parseYesNo(t)).toBe(v));
 });

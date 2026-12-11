@@ -104,3 +104,11 @@ export function parseCommand(raw) {
 
 export const HELP_TEXT =
   "Bana şöyle diyebilirsin: yetmiş beşlik kamera, kasis, okul bölgesi, tehlike, geri al, hızım kaç, ya da sıradaki ne.";
+
+/** "Kamera hâlâ orada mı?" sorusunun cevabı: true (evet), false (hayır) ya da null (anlaşılmadı). */
+export function parseYesNo(raw) {
+  const t = normalize(raw);
+  if (/\b(hayır|hayir|yok|kaldırılmış|kalkmış|gitmiş|değil)/.test(t)) return false;
+  if (/\b(evet|var|duruyor|orada|hala|hâlâ|aynen|tamam)/.test(t)) return true;
+  return null;
+}

@@ -5,7 +5,7 @@ import { TYPES, typeOf } from './types.js';
 import { AlertEngine } from './alerts.js';
 import { distance, offset, dirName, dirTo } from './geo.js';
 import { withLik, approachText } from './speech-text.js';
-import { parseCommand, HELP_TEXT } from './zero.js';
+import { parseCommand, parseYesNo, HELP_TEXT } from './zero.js';
 import * as store from './store.js';
 import * as P from './platform.js';
 
@@ -81,7 +81,8 @@ function updateMe(fix, heading) {
 map.on('contextmenu', (e) => openSheet(null, e.latlng)); // uzun basma
 
 // ---------------- Konum ve uyarılar ----------------
-function handleFix(fix) {
+// speak=false: uygulamada yerel servis zaten konuşuyor, burada sadece ekran güncellenir.
+function handleFix(fix, { speak = true } = {}) {
   state.lastFix = fix;
   const r = engine.update(fix, state.points);
   updateMe(fix, r.heading);
@@ -89,11 +90,61 @@ function handleFix(fix) {
     map.setView([fix.lat, fix.lng], Math.max(map.getZoom(), 15), { animate: true });
     updateHud(r);
     for (const a of r.alerts) {
+      if (a.kind === 'passed') {
+        askStillThere(a.point);
+        continue;
+      }
+      if (!speak) continue;
       if (a.kind === 'chime') P.chime();
       else P.say(a.text);
       flashBanner(a.text, a.kind === 'overspeed' ? 'bad' : 'warn');
     }
   }
+}
+
+// ---------------- "Kamera hâlâ orada mı?" ----------------
+const ASK_TYPES = ['camera', 'police'];
+const ASK_EVERY_MS = 7 * 24 * 3600 * 1000; // aynı kamerayı haftada en fazla bir kez sor
+let asking = false;
+
+async function askStillThere(point) {
+  const p = state.points.find((x) => x.id === point.id);
+  if (!p || p.id === 'demo' && !state.sim) return;
+  if (!state.settings.askConfirm || !ASK_TYPES.includes(p.type)) return;
+  if (asking || listening || document.visibilityState !== 'visible' || !P.canListen()) return;
+  if (p.confirmedAt && Date.now() - p.confirmedAt < ASK_EVERY_MS) return;
+  asking = true;
+  try {
+    await new Promise((r) => setTimeout(r, 1500));
+    const what = p.type === 'police' ? 'Çevirme' : 'Kamera';
+    await P.say(`${what} hâlâ orada mı? Evet ya da hayır de.`);
+    document.body.classList.add('listening');
+    const alts = await P.listenOnce().catch(() => []);
+    document.body.classList.remove('listening');
+    const ans = alts.map(parseYesNo).find((v) => v !== null);
+    if (ans === true) {
+      updatePoint(p.id, { confirmedAt: Date.now(), misses: 0 });
+      P.say('Teşekkürler, not aldım.');
+    } else if (ans === false) {
+      const misses = (p.misses || 0) + 1;
+      if (misses >= 2 || p.id === 'demo') {
+        state.points = state.points.filter((x) => x.id !== p.id);
+        persist();
+        P.say('Tamam, haritadan kaldırdım.');
+      } else {
+        updatePoint(p.id, { misses, confirmedAt: Date.now() });
+        P.say('Not aldım. Bir dahaki geçişte de yoksa kaldıracağım.');
+      }
+    }
+  } finally {
+    asking = false;
+    document.body.classList.remove('listening');
+  }
+}
+
+function updatePoint(id, data) {
+  state.points = state.points.map((x) => (x.id === id ? { ...x, ...data } : x));
+  persist();
 }
 
 function updateHud(r) {
@@ -118,24 +169,49 @@ async function startDrive() {
   $('btnDrive').textContent = '■ Sürüşü bitir';
   $('hud').hidden = false;
   await P.keepScreenOn(true);
-  P.say('Ziro hazır. İyi yolculuklar.');
+  if (!P.isNative || state.sim) P.say('Ziro hazır. İyi yolculuklar.'); // uygulamada servis kendisi söyler
   if (!P.isNative && !localStorage.getItem('zr.webNoteSeen')) {
     localStorage.setItem('zr.webNoteSeen', '1');
     toast('Web sürümünde bu sayfa açık kalmalı. Arka planda çalışması için Android uygulamasını indir (Menü → Hakkında).', 7000);
   }
   if (!state.sim) {
     try {
-      await P.startLocation(handleFix, (e) => toast(locErr(e), 6000));
+      await P.startLocation(
+        (f) => handleFix(f, { speak: !P.isNative }),
+        (e) => {
+          toast(locErr(e), 6000);
+          if (P.isNative) stopDrive();
+        },
+        nativeHandlers,
+      );
     } catch (e) {
       toast(locErr(e), 6000);
     }
   }
 }
 
-async function stopDrive() {
+// Uygulamada yerel servisten gelen olaylar
+const nativeHandlers = {
+  onAlert: (a) => flashBanner(a.text || 'Kamera', a.kind === 'overspeed' ? 'bad' : 'warn'),
+  onState: (running) => {
+    if (!running && state.driving && !state.sim) stopDrive({ fromService: true });
+    if (running && !state.driving) enterDrivingUi();
+  },
+};
+
+function enterDrivingUi() {
+  state.driving = true;
+  engine.reset();
+  document.body.classList.add('driving');
+  $('btnDrive').textContent = '■ Sürüşü bitir';
+  $('hud').hidden = false;
+  P.keepScreenOn(true);
+}
+
+async function stopDrive({ fromService = false } = {}) {
   state.driving = false;
   stopSim();
-  await P.stopLocation();
+  if (!fromService) await P.stopLocation();
   await P.keepScreenOn(false);
   document.body.classList.remove('driving');
   $('btnDrive').textContent = '▶ Sürüşü başlat';
@@ -309,7 +385,9 @@ $('sheetDelete').onclick = () => {
 };
 
 function persist() {
-  store.savePoints(state.points.filter((p) => p.id !== 'demo'));
+  const real = state.points.filter((p) => p.id !== 'demo');
+  store.savePoints(real);
+  P.syncNative(real, state.settings);
   renderPoints();
 }
 
@@ -449,6 +527,7 @@ function loadSettingsUI() {
   $('setTol').value = String(s.tolerance);
   $('setQuiet').checked = !!s.quietWhenUnder;
   $('setRepeat').checked = !!s.overspeedRepeat;
+  $('setAsk').checked = s.askConfirm !== false;
 }
 function saveSettingsUI() {
   state.settings = {
@@ -457,11 +536,13 @@ function saveSettingsUI() {
     tolerance: Number($('setTol').value),
     quietWhenUnder: $('setQuiet').checked,
     overspeedRepeat: $('setRepeat').checked,
+    askConfirm: $('setAsk').checked,
   };
   store.saveSettings(state.settings);
   engine.setSettings(state.settings);
+  P.syncNative(state.points.filter((p) => p.id !== 'demo'), state.settings);
 }
-for (const id of ['setWarn', 'setTol', 'setQuiet', 'setRepeat']) $(id).onchange = saveSettingsUI;
+for (const id of ['setWarn', 'setTol', 'setQuiet', 'setRepeat', 'setAsk']) $(id).onchange = saveSettingsUI;
 $('btnVoiceTest').onclick = () => {
   P.unlockAudio();
   P.say("300 metre ileride 65'lik kamera var. Hızınız 82, lütfen yavaşlayın.");
@@ -521,10 +602,85 @@ function flashBanner(text, cls) {
   bannerTimer = setTimeout(() => (b.hidden = true), 6000);
 }
 
+// ---------------- Arabaya bağlanınca otomatik başlat (sadece uygulama) ----------------
+async function refreshCarUi() {
+  if (!P.isNative) return;
+  try {
+    const st = await P.Ziro.status();
+    $('setAuto').checked = st.autoStart;
+    $('carCount').textContent = st.cars.length
+      ? `${st.cars.length} cihaz seçili`
+      : 'Henüz araba seçilmedi';
+    $('bgWarn').hidden = st.backgroundLocation;
+  } catch {}
+}
+
+$('setAuto').onchange = async () => {
+  const st = await P.Ziro.status();
+  await P.Ziro.setCars({ addresses: st.cars, autoStart: $('setAuto').checked });
+  refreshCarUi();
+};
+
+$('btnPickCar').onclick = async () => {
+  let res;
+  try {
+    res = await P.Ziro.listDevices();
+  } catch (e) {
+    return toast(e.message || 'Bluetooth listesi alınamadı', 5000);
+  }
+  const list = $('carList');
+  if (!res.devices.length) {
+    list.innerHTML = '<p class="muted">Eşleşmiş Bluetooth cihazı yok. Önce telefonu arabayla eşleştir.</p>';
+  } else {
+    list.innerHTML = res.devices
+      .map(
+        (d) =>
+          `<label class="check"><input type="checkbox" value="${escapeHtml(d.address)}" ${d.selected ? 'checked' : ''} /> ${escapeHtml(d.name)}</label>`,
+      )
+      .join('') + '<button id="btnSaveCars" class="primary">Kaydet</button>';
+    $('btnSaveCars').onclick = async () => {
+      const addresses = [...list.querySelectorAll('input:checked')].map((i) => i.value);
+      await P.Ziro.setCars({ addresses, autoStart: true });
+      list.innerHTML = '';
+      await refreshCarUi();
+      toast(addresses.length ? 'Tamam! Bu cihaza bağlanınca Ziro kendiliğinden başlayacak.' : 'Araba seçimi kaldırıldı.', 5000);
+      if (addresses.length) maybeAskBackground();
+    };
+  }
+  list.hidden = false;
+};
+
+async function maybeAskBackground() {
+  const st = await P.Ziro.status();
+  if (st.backgroundLocation) return;
+  if (confirm('Telefon cebindeyken / ekran kapalıyken otomatik başlaması için konum iznini "Her zaman izin ver" yapman gerekiyor. Şimdi açayım mı?')) {
+    try {
+      await P.Ziro.requestBackgroundLocation();
+    } catch {}
+    refreshCarUi();
+  }
+}
+$('btnBg').onclick = maybeAskBackground;
+
 // ---------------- Başlangıç ----------------
 buildChips();
 loadSettingsUI();
 renderPoints();
+if (P.isNative) {
+  $('carSection').hidden = false;
+  P.syncNative(state.points, state.settings);
+  refreshCarUi();
+  // Ziro arabaya bağlanınca kendiliğinden başladıysa ekranı ona göre aç.
+  P.Ziro.status().then(async (st) => {
+    if (st.running) {
+      await P.attachNative({ ...nativeHandlers, onFix: (f) => handleFix(f, { speak: false }) });
+      enterDrivingUi();
+    } else {
+      await P.attachNative({ ...nativeHandlers, onFix: (f) => handleFix(f, { speak: false }) });
+    }
+  });
+  document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && refreshCarUi());
+}
 $('appVersion').textContent = `Sürüm ${APP_VERSION}${P.isNative ? ' (Android)' : ' (Web)'}`;
 if (P.isNative) {
   $('webNote').textContent = 'Uygulama sürümü: sürüş başlayınca Google Maps açıkken ve ekran kapalıyken de arka planda uyarır.';

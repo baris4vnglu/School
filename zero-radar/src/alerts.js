@@ -11,6 +11,7 @@ export const DEFAULT_SETTINGS = {
   tolerance: 3, // limitin kaç km/s üstü "hız aşımı" sayılır
   quietWhenUnder: false, // limitin altındaysan konuşma, sadece kısa sinyal ver
   overspeedRepeat: true, // kameraya çok yaklaşınca hâlâ hızlıysan tekrar uyar
+  askConfirm: true, // kameranın yanından geçince "hâlâ orada mı?" diye sor
 };
 
 const SCAN_RADIUS = 2000;
@@ -83,12 +84,25 @@ export class AlertEngine {
       }
       let st = this.state.get(p.id);
       if (!st) {
-        st = { stage: 0, lastAt: 0 };
+        st = { stage: 0, lastAt: 0, minD: Infinity, passed: false };
         this.state.set(p.id, st);
       }
 
       // Uzaklaştıysak tekrar uyarılabilir hale gelir.
-      if (st.stage > 0 && d > warnDist + 300 && now - st.lastAt > 20_000) st.stage = 0;
+      if (st.stage > 0 && d > warnDist + 300 && now - st.lastAt > 20_000) {
+        st.stage = 0;
+        st.minD = Infinity;
+        st.passed = false;
+      }
+
+      // Uyardığımız noktanın yanından geçtik mi? (en çok 80 m yaklaşıp sonra uzaklaşmaya başladıysak)
+      if (st.stage > 0) {
+        st.minD = Math.min(st.minD, d);
+        if (!st.passed && st.minD < 80 && d > st.minD + 40) {
+          st.passed = true;
+          alerts.push({ point: p, kind: 'passed', distance: d, text: '' });
+        }
+      }
 
       if (heading == null) continue;
       const toPoint = bearing(fix, p);
