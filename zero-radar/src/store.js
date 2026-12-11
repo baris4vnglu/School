@@ -70,3 +70,81 @@ export function mergeImport(existing, text) {
   }
   return { points: out, added };
 }
+
+// ---------------- KKTC paketi ----------------
+// Paket, herkesin ortak kullandığı doğrulanmış uyarı noktalarıdır (public/packs/kktc.json).
+// Her pakete ait nokta "packId" taşır; paket güncellenince eklenir/güncellenir/kaldırılır.
+
+export const PACK_ALERT_TYPES = ['camera', 'school', 'bump', 'danger', 'police'];
+const NEAR = 0.0004; // ~40 m
+
+function near(a, b) {
+  return Math.abs(a.lat - b.lat) < NEAR && Math.abs(a.lng - b.lng) < NEAR;
+}
+
+/**
+ * Paketi kullanıcının noktalarına uygular.
+ * dismissed: kullanıcının sildiği paket noktaları (tekrar eklenmez).
+ */
+export function applyPack(existing, pack, dismissed = new Set()) {
+  const incoming = (pack?.points || []).filter((p) => validPoint(p) && p.id && PACK_ALERT_TYPES.includes(p.type));
+  const ids = new Set(incoming.map((p) => p.id));
+  let added = 0, updated = 0, removed = 0;
+  // Paketten çıkarılan noktaları kaldır
+  let out = existing.filter((p) => {
+    if (p.packId && !ids.has(p.packId)) {
+      removed++;
+      return false;
+    }
+    return true;
+  });
+  for (const q of incoming) {
+    if (dismissed.has(q.id)) continue;
+    const data = {
+      type: q.type,
+      lat: q.lat,
+      lng: q.lng,
+      limit: Number.isFinite(q.limit) ? q.limit : null,
+      dir: Number.isFinite(q.dir) ? q.dir : null,
+    };
+    const mine = out.find((p) => p.packId === q.id);
+    if (mine) {
+      const changed = ['type', 'lat', 'lng', 'limit', 'dir'].some((k) => mine[k] !== data[k]);
+      if (changed && !mine.userEdited) {
+        Object.assign(mine, data);
+        updated++;
+      }
+      continue;
+    }
+    // Kullanıcı aynı yere zaten kendisi koyduysa tekrar ekleme
+    if (out.some((p) => p.type === q.type && near(p, q))) continue;
+    out.push({ id: uid(), packId: q.id, source: 'kktc', name: '', createdAt: Date.now(), ...data });
+    added++;
+  }
+  return { points: out, added, updated, removed };
+}
+
+/**
+ * Yedek dosyalarından paket üretir (scripts/add-to-pack.mjs kullanır).
+ * Sadece uyarı türlerini alır, isim ve kişisel yerleri atar, birbirine çok yakın aynı türleri birleştirir.
+ */
+export function mergeIntoPack(pack, backupPoints, makeId) {
+  const out = { ...pack, points: [...(pack.points || [])] };
+  let added = 0;
+  for (const p of backupPoints) {
+    if (!validPoint(p) || !PACK_ALERT_TYPES.includes(p.type)) continue;
+    if (p.packId) continue; // zaten paketten gelmiş
+    if (out.points.some((q) => q.type === p.type && near(q, p))) continue;
+    out.points.push({
+      id: makeId(out.points.length),
+      type: p.type,
+      lat: Math.round(p.lat * 1e6) / 1e6,
+      lng: Math.round(p.lng * 1e6) / 1e6,
+      limit: Number.isFinite(p.limit) ? p.limit : null,
+      dir: Number.isFinite(p.dir) ? Math.round(p.dir) : null,
+    });
+    added++;
+  }
+  if (added) out.version = (pack.version || 0) + 1;
+  return { pack: out, added };
+}

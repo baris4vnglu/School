@@ -7,6 +7,7 @@ import { distance, offset, dirName, dirTo } from './geo.js';
 import { withLik, approachText } from './speech-text.js';
 import { parseCommand, parseYesNo, HELP_TEXT } from './zero.js';
 import * as store from './store.js';
+import { HINTS, HINT_STATUS, HINTS_UPDATED } from './hints.js';
 import * as P from './platform.js';
 
 const APP_VERSION = '0.1.0';
@@ -128,8 +129,7 @@ async function askStillThere(point) {
     } else if (ans === false) {
       const misses = (p.misses || 0) + 1;
       if (misses >= 2 || p.id === 'demo') {
-        state.points = state.points.filter((x) => x.id !== p.id);
-        persist();
+        removePoint(p.id);
         P.say('Tamam, haritadan kaldırdım.');
       } else {
         updatePoint(p.id, { misses, confirmedAt: Date.now() });
@@ -366,7 +366,7 @@ $('sheetSave').onclick = () => {
     name: $('nameInput').value.trim().slice(0, 80),
   };
   if (ed.id) {
-    state.points = state.points.map((p) => (p.id === ed.id ? { ...p, ...data } : p));
+    state.points = state.points.map((p) => (p.id === ed.id ? { ...p, ...data, userEdited: !!p.packId || p.userEdited } : p));
   } else {
     const p = { id: store.uid(), lat: ed.lat, lng: ed.lng, createdAt: Date.now(), ...data };
     state.points.push(p);
@@ -379,10 +379,21 @@ $('sheetSave').onclick = () => {
 $('sheetDelete').onclick = () => {
   const id = state.editing?.id;
   if (!id || !confirm('Bu nokta silinsin mi?')) return;
-  state.points = state.points.filter((p) => p.id !== id);
-  persist();
+  removePoint(id);
   closeSheet();
 };
+
+/** Noktayı siler. Paketten geldiyse bir daha eklenmemesi için not edilir. */
+function removePoint(id) {
+  const p = state.points.find((x) => x.id === id);
+  if (p?.packId) {
+    const d = packDismissed();
+    d.add(p.packId);
+    localStorage.setItem('zr.pack.dismissed', JSON.stringify([...d]));
+  }
+  state.points = state.points.filter((x) => x.id !== id);
+  persist();
+}
 
 function persist() {
   const real = state.points.filter((p) => p.id !== 'demo');
@@ -444,9 +455,8 @@ function runCommand(cmd, heard) {
     case 'undo': {
       const id = state.lastAddedId || [...state.points].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))[0]?.id;
       if (!id) return P.say('Silinecek bir nokta yok.');
-      state.points = state.points.filter((p) => p.id !== id);
+      removePoint(id);
       state.lastAddedId = null;
-      persist();
       P.say('Son eklenen nokta silindi.');
       break;
     }
@@ -500,7 +510,9 @@ function renderList() {
     .map(({ p, d }) => {
       const t = typeOf(p);
       const lim = p.limit ? ` ${p.limit}` : '';
-      const dir = Number.isFinite(p.dir) ? ` · ${dirTo(p.dir).toLocaleLowerCase('tr-TR')} gidenler` : '';
+      const dir =
+        (Number.isFinite(p.dir) ? ` · ${dirTo(p.dir).toLocaleLowerCase('tr-TR')} gidenler` : '') +
+        (p.packId ? ' · KKTC paketi' : '');
       const km = d >= 1000 ? `${(d / 1000).toFixed(1)} km` : `${Math.round(d)} m`;
       return `<li data-id="${p.id}"><span class="li-icon" style="--c:${t.color}">${t.icon}</span>
         <span class="li-main"><b>${escapeHtml(p.name || t.label)}${lim}</b><small>${t.label}${dir}</small></span>
@@ -602,6 +614,108 @@ function flashBanner(text, cls) {
   bannerTimer = setTimeout(() => (b.hidden = true), 6000);
 }
 
+// ---------------- İpuçları: "burada kamera olabilir" ----------------
+let hintCircle = null;
+function renderHints() {
+  $('hintsUpdated').textContent = HINTS_UPDATED;
+  $('hintList').innerHTML = HINTS.map((h) => {
+    const st = HINT_STATUS[h.status];
+    const lim = h.limit ? ` <span class="badge">${h.limit}</span>` : '';
+    return `<li data-hint="${h.id}"><span class="li-icon" style="--c:#8a98b8">💡</span>
+      <span class="li-main"><b>${escapeHtml(h.title)}${lim}</b>
+      <small><span class="${st.cls}">${st.label}</span> · ${h.date} · <a href="${h.source}" target="_blank" rel="noopener">kaynak</a></small></span>
+      <span class="li-dist">${h.area ? 'Göster ›' : ''}</span></li>`;
+  }).join('');
+}
+$('hintList').onclick = (e) => {
+  if (e.target.closest('a')) return; // kaynak linki
+  const li = e.target.closest('li');
+  const h = li && HINTS.find((x) => x.id === li.dataset.hint);
+  if (!h) return;
+  if (!h.area) return toast(h.note || 'Bu ipucunun yeri haritada işaretlenemedi.', 5000);
+  closeMenu();
+  map.setView(h.area, h.zoom || 13);
+  hintCircle?.remove();
+  hintCircle = L.circle(h.area, { radius: 1200, className: 'hint-area', interactive: false }).addTo(map);
+  setTimeout(() => hintCircle?.remove(), 30000);
+  toast(`Bu bölgede kamera olabilir (yaklaşık). Görünce "Ziro, ${h.limit ? h.limit + "'lik " : ''}kamera" de.`, 7000);
+};
+
+// ---------------- KKTC paketi ----------------
+const PACK_REMOTE = 'https://ziro-radar.vercel.app/packs/kktc.json';
+function packDismissed() {
+  try {
+    return new Set(JSON.parse(localStorage.getItem('zr.pack.dismissed') || '[]'));
+  } catch {
+    return new Set();
+  }
+}
+const packEnabled = () => localStorage.getItem('zr.pack.enabled') !== '0';
+
+async function fetchPack() {
+  // Uygulamada önce internetteki güncel paketi dene, olmazsa uygulamanın içindekini kullan.
+  const urls = P.isNative ? [PACK_REMOTE, '/packs/kktc.json'] : ['/packs/kktc.json'];
+  for (const u of urls) {
+    try {
+      const r = await fetch(u, { cache: 'no-cache' });
+      if (r.ok) return await r.json();
+    } catch {}
+  }
+  return null;
+}
+
+async function syncPack({ force = false, quiet = false } = {}) {
+  const pack = await fetchPack();
+  state.pack = pack;
+  renderPackInfo();
+  if (!pack || (!packEnabled() && !force)) return;
+  const have = Number(localStorage.getItem('zr.pack.version') || 0);
+  if (!force && pack.version <= have) return;
+  const r = store.applyPack(state.points, pack, packDismissed());
+  state.points = r.points;
+  localStorage.setItem('zr.pack.version', String(pack.version));
+  persist();
+  renderPackInfo();
+  if (!quiet && (r.added || r.removed || r.updated)) {
+    toast(`KKTC paketi: ${r.added} yeni${r.updated ? `, ${r.updated} güncellenen` : ''}${r.removed ? `, ${r.removed} kaldırılan` : ''} nokta`, 5000);
+  } else if (force) {
+    toast(pack.points.length ? 'Paket güncel.' : 'KKTC paketi henüz boş. İşaretlediğin kameraları paylaşarak doldurabilirsin.', 5000);
+  }
+}
+
+function renderPackInfo() {
+  const pk = state.pack;
+  const mine = state.points.filter((p) => p.packId).length;
+  $('packInfo').textContent = pk
+    ? `Paket sürümü ${pk.version} (${pk.updated}) · pakette ${pk.points.length} nokta · haritanda ${mine} tanesi var`
+    : 'Paket şu an alınamadı (internet yok olabilir).';
+  $('setPack').checked = packEnabled();
+}
+$('setPack').onchange = () => {
+  localStorage.setItem('zr.pack.enabled', $('setPack').checked ? '1' : '0');
+  if ($('setPack').checked) syncPack({ force: true });
+};
+$('btnPackSync').onclick = () => syncPack({ force: true });
+
+// Katkı: sadece uyarı noktaları, isim/not olmadan
+$('btnContribute').onclick = async () => {
+  const pts = state.points
+    .filter((p) => store.PACK_ALERT_TYPES.includes(p.type) && !p.packId && p.id !== 'demo')
+    .map(({ type, lat, lng, limit, dir }) => ({ type, lat, lng, limit, dir }));
+  if (!pts.length) return toast('Paylaşılacak kendi kameran yok. Önce yolda kamera işaretle.', 5000);
+  const text = JSON.stringify({ app: 'ziro-radar', kind: 'kktc-katki', points: pts });
+  try {
+    if (navigator.share) await navigator.share({ title: 'Ziro Radar kameralarım', text });
+    else {
+      await navigator.clipboard.writeText(text);
+      toast(`${pts.length} kamera kopyalandı. WhatsApp ile gönderebilirsin.`, 5000);
+    }
+  } catch {
+    $('backupText').value = text;
+    toast('Metin aşağıdaki kutuda, kopyalayıp gönderebilirsin.', 5000);
+  }
+};
+
 // ---------------- Arabaya bağlanınca otomatik başlat (sadece uygulama) ----------------
 async function refreshCarUi() {
   if (!P.isNative) return;
@@ -666,6 +780,8 @@ $('btnBg').onclick = maybeAskBackground;
 buildChips();
 loadSettingsUI();
 renderPoints();
+renderHints();
+syncPack();
 if (P.isNative) {
   $('carSection').hidden = false;
   P.syncNative(state.points, state.settings);

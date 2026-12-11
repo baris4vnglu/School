@@ -74,6 +74,7 @@
       <div class="sheet-body tall">
         <div class="tabs">
           <button data-tab="list" class="active">Noktalarım</button>
+          <button data-tab="hints">İpuçları</button>
           <button data-tab="settings">Ayarlar</button>
           <button data-tab="backup">Yedek</button>
           <button data-tab="about">Hakkında</button>
@@ -82,7 +83,13 @@
 
         <div data-panel="list">
           <p class="muted" id="listEmpty">Henüz nokta yok. Haritada bir yere uzun basın ya da ＋ ile ekleyin.</p>
-          <ul id="pointList"></ul>
+          <ul id="pointList" class="plain-list"></ul>
+        </div>
+
+        <div data-panel="hints" hidden>
+          <p class="note">Haberlerde adı geçen kamera yerleri. Haberlerde koordinat olmadığı için bunlar <b>yaklaşık bölgelerdir</b> ve uyarı vermezler. O yoldan geçerken kamerayı görünce Ziro butonuna basıp "elli kamera" gibi söyle, tam yerine kaydedilir.</p>
+          <p class="muted">Son güncelleme: <span id="hintsUpdated"></span></p>
+          <ul id="hintList" class="plain-list"></ul>
         </div>
 
         <div data-panel="settings" hidden>
@@ -120,6 +127,17 @@
         </div>
 
         <div data-panel="backup" hidden>
+          <div class="card">
+            <h3>🇨🇾 KKTC paketi</h3>
+            <p class="muted">Kullanıcıların yolda görüp işaretlediği kameralar. Yeni kamera eklendikçe haritana kendiliğinden gelir. Kişisel yerler (ev, iş) pakete asla girmez.</p>
+            <p id="packInfo" class="muted"></p>
+            <label class="check"><input id="setPack" type="checkbox" /> Paketi kullan ve otomatik güncelle</label>
+            <div class="row">
+              <button id="btnPackSync">↻ Şimdi güncelle</button>
+              <button id="btnContribute" class="primary">📤 Kameralarımı pakete gönder</button>
+            </div>
+            <p class="muted">"Pakete gönder" sadece kamera, okul, kasis, tehlike ve çevirme noktalarını isimleri olmadan paylaşır.</p>
+          </div>
           <p>Noktaların sadece bu cihazda saklanır. Telefon değiştirirken ya da arkadaşınla paylaşmak için yedek al.</p>
           <div class="row">
             <button id="btnExport" class="primary">⬇ Yedeği indir / kopyala</button>

@@ -18,6 +18,8 @@ Hem **web sitesi** hem **Android uygulaması** olarak çalışır; ikisi de ayn�
 - **Arabaya binince kendiliğinden başlar** (uygulama): Menü → Ayarlar → "Arabamı seç". Telefon o Bluetooth cihazına bağlanınca sürüş başlar, kopunca durur.
 - **"Kamera hâlâ orada mı?"**: kameranın yanından geçince sorar, "evet" ya da "hayır" dersin. İki kez "hayır" denen kamera kalkar (Ziro ekranı açıkken).
 - Uygulamada konuşurken müziği ve Maps'i kısar, bitince geri açar.
+- **İpuçları** (Menü → İpuçları): haberlerde adı geçen kamera yerleri, kaynak ve tarihleriyle. Koordinat olmadığı için yaklaşık bölgedir, uyarı vermez.
+- **KKTC paketi** (Menü → Yedek): kullanıcıların işaretlediği kameralar herkesin haritasına kendiliğinden gelir.
 - Deneme sürüşü (Menü → Ayarlar): evden uyarıları test etmek için sanal sürüş.
 - Yedek al / yükle (JSON), arkadaşınla nokta paylaşmak için de kullanılabilir.
 
@@ -39,6 +41,19 @@ Hem **web sitesi** hem **Android uygulaması** olarak çalışır; ikisi de ayn�
    - Mikrofon (Ziro için) → İzin ver
 4. Bazı telefonlarda (Xiaomi, Huawei, Oppo, Samsung) pil tasarrufu uygulamayı kapatabilir:
    Ayarlar → Uygulamalar → Ziro Radar → Pil → **Kısıtlama yok**.
+
+## KKTC paketine kamera ekleme
+
+1. Kullanıcı uygulamada Menü → Yedek → **"Kameralarımı pakete gönder"** der ve gelen metni (WhatsApp vb.) gönderir.
+   Bu metinde sadece kamera/okul/kasis/tehlike/çevirme noktaları vardır; isimler ve ev/iş yerleri yoktur.
+2. Metni bir dosyaya kaydet (ör. `katki.json`) ve çalıştır:
+   ```bash
+   node scripts/add-to-pack.mjs katki.json
+   ```
+3. `public/packs/kktc.json` güncellenir (sürüm numarası artar). Commit + push sonrası site yeniden yayınlanınca
+   uygulamalar yeni kameraları kendiliğinden alır. Bir kamerayı paketten silmek için o kaydı dosyadan sil ve `version`'ı bir artır.
+
+İpuçları listesi `src/hints.js` içinde; yeni bir haber çıkınca kaynak linkiyle buraya eklenir.
 
 ## Geliştirme
 

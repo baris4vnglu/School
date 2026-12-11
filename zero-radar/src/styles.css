@@ -118,8 +118,8 @@ body.listening .zero-ring { animation: pulse 1.2s infinite; }
 .tabs button { flex: 1; padding: 8px 4px; font-size: 13px; min-height: 40px; background: transparent; border-color: transparent; }
 .tabs button.active { background: var(--panel2); border-color: #2a3a5c; }
 .tabs .icon-btn { flex: 0 0 44px; font-size: 16px; }
-#pointList { list-style: none; padding: 0; margin: 0; }
-#pointList li { display: flex; align-items: center; gap: 12px; padding: 12px 6px; border-bottom: 1px solid #22304d; cursor: pointer; }
+#pointList, .plain-list { list-style: none; padding: 0; margin: 0; }
+.plain-list li { display: flex; align-items: center; gap: 12px; padding: 12px 6px; border-bottom: 1px solid #22304d; cursor: pointer; }
 .li-icon { width: 36px; height: 36px; border-radius: 50%; border: 3px solid var(--c); display: flex; align-items: center; justify-content: center; flex: none; }
 .li-main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .li-main small { color: var(--muted); }
@@ -135,3 +135,8 @@ textarea { margin: 12px 0 8px; font-family: ui-monospace, monospace; font-size: 
 #carList { margin-top: 10px; }
 #carList button { margin-top: 10px; }
 .note button { min-height: 36px; padding: 4px 10px; margin-top: 6px; }
+.badge { display: inline-block; background: #fff; color: #111; border: 3px solid var(--bad); border-radius: 50%; min-width: 30px; height: 30px; line-height: 24px; text-align: center; font-size: 12px; margin-left: 6px; vertical-align: middle; }
+.st-new { color: var(--ok); }
+.st-removed { color: var(--warn); }
+.st-old { color: var(--muted); }
+.hint-area { fill: var(--warn); fill-opacity: .12; stroke: var(--warn); stroke-dasharray: 6 6; stroke-width: 2; }
