@@ -1,4 +1,4 @@
-# Zero Radar · Zerosoft
+# Ziro Radar · Zerosoft
 
 Kendi işaretlediğin hız kameralarına, kasislere, okul bölgelerine ve tehlikeli yerlere yaklaşınca **sesli uyarı** veren uygulama.
 Hem **web sitesi** hem **Android uygulaması** olarak çalışır; ikisi de aynı koddan üretilir. Üyelik yok, veriler sadece cihazda durur.
@@ -12,7 +12,7 @@ Hem **web sitesi** hem **Android uygulaması** olarak çalışır; ikisi de ayn�
   - Kameranın yönü kaydedildiyse sadece o yönde gidenleri uyarır.
   - Hıza göre erken uyarır (en az 300 m, hızlıysa ~15 saniye kala, en fazla 800 m).
   - Limiti aşıyorsan "Hızınız 82, lütfen yavaşlayın" der; kameraya 130 m kala hâlâ hızlıysan tekrar uyarır.
-- **Zero sesli komut** (Zero butonuna bas): "yetmiş beşlik kamera", "kasis", "okul bölgesi otuz", "tehlike", "geri al", "hızım kaç", "sıradaki ne".
+- **Ziro sesli komut** (Ziro butonuna bas): "yetmiş beşlik kamera", "kasis", "okul bölgesi otuz", "tehlike", "geri al", "hızım kaç", "sıradaki ne".
 - Deneme sürüşü (Menü → Ayarlar): evden uyarıları test etmek için sanal sürüş.
 - Yedek al / yükle (JSON), arkadaşınla nokta paylaşmak için de kullanılabilir.
 
@@ -22,25 +22,25 @@ Hem **web sitesi** hem **Android uygulaması** olarak çalışır; ikisi de ayn�
 |---|---|---|
 | Kurulum | Yok, link yeterli | APK indirilir |
 | Google Maps açıkken / ekran kapalıyken uyarı | ❌ Sayfa açık kalmalı | ✅ Arka planda çalışır |
-| Zero sesli komut | Chrome'da ✅ | ✅ |
+| Ziro sesli komut | Chrome'da ✅ | ✅ |
 
 ## APK'yı indirme ve kurma
 
 1. Telefondan şu bağlantıyı aç: https://github.com/baris4vnglu/School/releases/download/zero-radar-latest/zero-radar.apk
 2. İndirilen dosyaya dokun. "Bilinmeyen kaynaklardan yükleme" uyarısı gelirse Chrome'a (ya da dosya yöneticisine) izin ver.
 3. Uygulamayı aç, **Sürüşü başlat**'a bas ve izinleri ver:
-   - Konum → **"Uygulamayı kullanırken"** (bildirim çubuğundaki "Zero Radar çalışıyor" bildirimi sayesinde arka planda devam eder)
+   - Konum → **"Uygulamayı kullanırken"** (bildirim çubuğundaki "Ziro Radar çalışıyor" bildirimi sayesinde arka planda devam eder)
    - Bildirimler → İzin ver
-   - Mikrofon (Zero için) → İzin ver
+   - Mikrofon (Ziro için) → İzin ver
 4. Bazı telefonlarda (Xiaomi, Huawei, Oppo, Samsung) pil tasarrufu uygulamayı kapatabilir:
-   Ayarlar → Uygulamalar → Zero Radar → Pil → **Kısıtlama yok**.
+   Ayarlar → Uygulamalar → Ziro Radar → Pil → **Kısıtlama yok**.
 
 ## Geliştirme
 
 ```bash
 npm install
 npm run dev      # web sürümü: http://localhost:5173
-npm test         # uyarı motoru ve Zero komut testleri
+npm test         # uyarı motoru ve Ziro komut testleri
 npm run build    # dist/ (web sitesi)
 npx cap sync android   # web'i Android projesine kopyalar
 ```
@@ -51,7 +51,7 @@ APK, `zero-radar/` altında bir değişiklik push edildiğinde GitHub Actions ta
 ### Klasörler
 
 - `src/alerts.js` uyarı motoru (saf mantık, testli)
-- `src/zero.js` Zero sesli komut çözümleyici (Türkçe sayılar dahil)
+- `src/zero.js` Ziro sesli komut çözümleyici (Türkçe sayılar dahil)
 - `src/speech-text.js` Türkçe uyarı cümleleri ("65'lik", "40'lık" ekleri)
 - `src/platform.js` web / Android farkları (konum, konuşma, dinleme, ekranı açık tutma)
 - `src/main.js` arayüz

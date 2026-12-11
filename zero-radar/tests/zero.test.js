@@ -15,6 +15,13 @@ describe('Zero komutları', () => {
     expect(parseCommand(cmd)).toMatchObject({ action: 'add', type: 'camera', limit });
   });
 
+  it('Ziro adıyla çağrılır', () => {
+    expect(parseCommand("Hey Ziro, 75'lik kamera")).toMatchObject({ action: 'add', type: 'camera', limit: 75 });
+    expect(parseCommand('ziro kasis')).toMatchObject({ type: 'bump' });
+    expect(parseCommand('Ziro geri al').action).toBe('undo');
+    expect(parseCommand('Ziro').action).toBe('help');
+  });
+
   it('limitsiz kamera', () => {
     expect(parseCommand('Zero kamera var')).toMatchObject({ action: 'add', type: 'camera', limit: null });
   });

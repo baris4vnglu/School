@@ -118,7 +118,7 @@ async function startDrive() {
   $('btnDrive').textContent = '■ Sürüşü bitir';
   $('hud').hidden = false;
   await P.keepScreenOn(true);
-  P.say('Zero hazır. İyi yolculuklar.');
+  P.say('Ziro hazır. İyi yolculuklar.');
   if (!P.isNative && !localStorage.getItem('zr.webNoteSeen')) {
     localStorage.setItem('zr.webNoteSeen', '1');
     toast('Web sürümünde bu sayfa açık kalmalı. Arka planda çalışması için Android uygulamasını indir (Menü → Hakkında).', 7000);
@@ -313,12 +313,12 @@ function persist() {
   renderPoints();
 }
 
-// ---------------- Zero (sesli komut) ----------------
+// ---------------- Ziro (sesli komut) ----------------
 let listening = false;
 $('btnZero').onclick = async () => {
   if (listening) return;
   if (!P.canListen()) {
-    return toast('Bu tarayıcı sesli komutu desteklemiyor. Android\'de Chrome ya da Zero Radar uygulamasını kullan.', 6000);
+    return toast('Bu tarayıcı sesli komutu desteklemiyor. Android\'de Chrome ya da Ziro Radar uygulamasını kullan.', 6000);
   }
   listening = true;
   document.body.classList.add('listening');
@@ -492,7 +492,7 @@ function importText(text) {
     persist();
     toast(`${r.added} yeni nokta eklendi`);
   } catch {
-    toast('Dosya okunamadı. Zero Radar yedeği olduğundan emin ol.');
+    toast('Dosya okunamadı. Ziro Radar yedeği olduğundan emin ol.');
   }
 }
 $('fileImport').onchange = async (e) => {

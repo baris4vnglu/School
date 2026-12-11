@@ -1,6 +1,6 @@
 {
   "appId": "com.zerosoft.zeroradar",
-  "appName": "Zero Radar",
+  "appName": "Ziro Radar",
   "webDir": "dist",
   "android": {
     "useLegacyBridge": true

@@ -21,7 +21,7 @@ export async function startLocation(cb, onError) {
     } catch {}
     nativeWatchId = await BackgroundGeolocation.addWatcher(
       {
-        backgroundTitle: 'Zero Radar çalışıyor',
+        backgroundTitle: 'Ziro Radar çalışıyor',
         backgroundMessage: 'Kameralara yaklaşınca sesli uyaracağım.',
         requestPermissions: true,
         stale: false,
@@ -30,7 +30,7 @@ export async function startLocation(cb, onError) {
       (loc, err) => {
         if (err) {
           if (err.code === 'NOT_AUTHORIZED') {
-            if (window.confirm('Zero Radar konum izni olmadan çalışamaz. Ayarları açayım mı?')) {
+            if (window.confirm('Ziro Radar konum izni olmadan çalışamaz. Ayarları açayım mı?')) {
               BackgroundGeolocation.openSettings();
             }
           }
@@ -153,7 +153,7 @@ export function unlockAudio() {
   } catch {}
 }
 
-// ---------- Dinleme (Zero) ----------
+// ---------- Dinleme (Ziro) ----------
 export function canListen() {
   if (isNative) return true;
   return !!(window.SpeechRecognition || window.webkitSpeechRecognition);

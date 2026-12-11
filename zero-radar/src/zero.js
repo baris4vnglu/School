@@ -1,9 +1,9 @@
-// "Zero" sesli komutlarını anlar. Örnekler:
-//   "Hey Zero, burada 75'lik kamera var"  -> 75 limitli kamera ekle
-//   "Zero yetmiş beşlik kamera"            -> aynı
-//   "Zero kasis" / "Zero okul bölgesi"     -> kasis / okul ekle
-//   "Zero geri al" / "Zero sil"            -> son eklenen noktayı sil
-//   "Zero hızım kaç" / "Zero sıradaki"     -> bilgi ver
+// "Ziro" sesli komutlarını anlar. Örnekler:
+//   "Hey Ziro, burada 75'lik kamera var"  -> 75 limitli kamera ekle
+//   "Ziro yetmiş beşlik kamera"            -> aynı
+//   "Ziro kasis" / "Ziro okul bölgesi"     -> kasis / okul ekle
+//   "Ziro geri al" / "Ziro sil"            -> son eklenen noktayı sil
+//   "Ziro hızım kaç" / "Ziro sıradaki"     -> bilgi ver
 
 const UNITS = { bir: 1, iki: 2, üç: 3, dört: 4, beş: 5, altı: 6, yedi: 7, sekiz: 8, dokuz: 9 };
 const TENS = { on: 10, yirmi: 20, otuz: 30, kırk: 40, elli: 50, altmış: 60, yetmiş: 70, seksen: 80, doksan: 90 };
@@ -81,7 +81,7 @@ const TYPE_WORDS = [
 ];
 
 export function parseCommand(raw) {
-  const text = normalize(raw).replace(/^(hey |hay |hi )?(zero|ziro|sıfır)\b/, '').trim();
+  const text = normalize(raw).replace(/^(hey |hay |hi )?(ziro|zero|siro|sıfır)\b/, '').trim();
   if (!text) return { action: 'help' };
   if (/\b(geri al|iptal|sil|yanlış|vazgeç)/.test(text)) return { action: 'undo' };
   if (/\b(hızım|hız kaç|kaç gidiyorum)/.test(text)) return { action: 'speed' };
