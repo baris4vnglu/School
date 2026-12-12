@@ -30,6 +30,22 @@
             android:exported="false"
             android:foregroundServiceType="location" />
 
+        <!-- Android Auto: araba ekranında Ziro Radar -->
+        <service
+            android:name=".car.ZiroCarAppService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="androidx.car.app.CarAppService" />
+                <category android:name="androidx.car.app.category.POI" />
+            </intent-filter>
+        </service>
+        <meta-data
+            android:name="com.google.android.gms.car.application"
+            android:resource="@xml/automotive_app_desc" />
+        <meta-data
+            android:name="androidx.car.app.minCarApiLevel"
+            android:value="1" />
+
         <!-- Arabanın Bluetooth'una bağlanınca otomatik başlatma -->
         <receiver
             android:name=".CarBluetoothReceiver"

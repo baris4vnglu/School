@@ -37,12 +37,12 @@ public class ZiroPlugin extends Plugin implements DriveService.Listener {
     @Override
     public void load() {
         store = new ZiroStore(getContext());
-        DriveService.setListener(this);
+        DriveService.addListener(this);
     }
 
     @Override
     protected void handleOnDestroy() {
-        DriveService.setListener(null);
+        DriveService.removeListener(this);
     }
 
     // ---------- İzin yardımcıları (eski Android sürümlerinde bazı izinler yok sayılır) ----------
@@ -59,6 +59,14 @@ public class ZiroPlugin extends Plugin implements DriveService.Listener {
         store.saveData(call.getString("points"), call.getString("settings"));
         DriveService.reload();
         call.resolve();
+    }
+
+    /** Android Auto ekranından eklenen noktaları web tarafına verir (sonra silinir). */
+    @PluginMethod
+    public void takePendingPoints(PluginCall call) {
+        JSObject r = new JSObject();
+        r.put("points", store.takePending());
+        call.resolve(r);
     }
 
     // ---------- Sürüş ----------

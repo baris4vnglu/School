@@ -60,6 +60,27 @@ public class ZiroStore {
         return s;
     }
 
+    // ---- Android Auto ekranından eklenen noktalar ----
+    // Web tarafı açılınca bunları alıp kendi listesine ekler (takePending). O zamana kadar servis
+    // de bunları bilsin diye "points" listesine de hemen eklenir.
+    public void addPendingPoint(JSONObject p) {
+        try {
+            JSONArray pending = new JSONArray(sp.getString("pending", "[]"));
+            pending.put(p);
+            JSONArray pts = new JSONArray(sp.getString("points", "[]"));
+            pts.put(p);
+            sp.edit().putString("pending", pending.toString()).putString("points", pts.toString()).apply();
+        } catch (Exception ignored) {
+        }
+    }
+
+    /** Bekleyen noktaları JSON metni olarak verir ve listeyi boşaltır. */
+    public synchronized String takePending() {
+        String s = sp.getString("pending", "[]");
+        sp.edit().putString("pending", "[]").apply();
+        return s;
+    }
+
     // ---- Araba Bluetooth cihazları ----
     public Set<String> cars() {
         return new HashSet<>(sp.getStringSet("cars", new HashSet<>()));

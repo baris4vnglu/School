@@ -30,6 +30,7 @@ import androidx.core.content.ContextCompat;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * Sürüş servisi: GPS'i dinler, ZiroEngine ile uyarıya karar verir ve Türkçe konuşur.
@@ -51,15 +52,26 @@ public class DriveService extends Service implements LocationListener {
     }
 
     private static volatile DriveService instance;
-    private static volatile Listener listener;
+    private static final List<Listener> listeners = new CopyOnWriteArrayList<>();
+    private static volatile ZiroEngine.Fix lastFix;
+    private static volatile Double lastHeading, lastSpeed;
 
     public static boolean isRunning() {
         return instance != null;
     }
 
-    public static void setListener(Listener l) {
-        listener = l;
+    /** Uygulama ekranı (ZiroPlugin) ve Android Auto ekranı (car/ZiroCarScreen) dinler. */
+    public static void addListener(Listener l) {
+        if (!listeners.contains(l)) listeners.add(l);
     }
+
+    public static void removeListener(Listener l) {
+        listeners.remove(l);
+    }
+
+    public static ZiroEngine.Fix lastFix() { return lastFix; }
+    public static Double lastHeading() { return lastHeading; }
+    public static Double lastSpeed() { return lastSpeed; }
 
     public static void start(Context ctx, boolean byCar) {
         Intent i = new Intent(ctx, DriveService.class).putExtra(EXTRA_BY_CAR, byCar);
@@ -139,8 +151,7 @@ public class DriveService extends Service implements LocationListener {
             }
             boolean byCar = intent != null && intent.getBooleanExtra(EXTRA_BY_CAR, false);
             speak(byCar ? "Arabaya bağlandın. Ziro hazır, iyi yolculuklar." : "Ziro hazır. İyi yolculuklar.", false);
-            Listener l = listener;
-            if (l != null) l.onState(true);
+            for (Listener l : listeners) l.onState(true);
         }
         return START_NOT_STICKY;
     }
@@ -177,8 +188,10 @@ public class DriveService extends Service implements LocationListener {
             else speak(a.text, true);
             updateNotification(a.text);
         }
-        Listener l = listener;
-        if (l != null) {
+        lastFix = fix;
+        lastHeading = engine.heading;
+        lastSpeed = engine.speed;
+        for (Listener l : listeners) {
             l.onFix(fix, engine.heading, engine.speed);
             for (ZiroEngine.Alert a : alerts) l.onAlert(a);
         }
@@ -249,8 +262,7 @@ public class DriveService extends Service implements LocationListener {
         if (audio != null) audio.abandonAudioFocusRequest(focusReq);
         store.setStartedByCar(false);
         if (instance == this) instance = null;
-        Listener l = listener;
-        if (l != null) l.onState(false);
+        for (Listener l : listeners) l.onState(false);
         super.onDestroy();
     }
 

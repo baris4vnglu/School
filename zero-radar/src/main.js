@@ -776,6 +776,18 @@ async function maybeAskBackground() {
 }
 $('btnBg').onclick = maybeAskBackground;
 
+// Android Auto ekranından "+ Kamera" ile eklenenleri al
+async function takeCarPoints() {
+  try {
+    const r = await P.Ziro.takePendingPoints();
+    const pts = JSON.parse(r.points || '[]').filter(store.validPoint);
+    if (!pts.length) return;
+    for (const p of pts) if (!state.points.some((x) => x.id === p.id)) state.points.push(p);
+    persist();
+    toast(`Android Auto'dan ${pts.length} kamera eklendi`, 4000);
+  } catch {}
+}
+
 // ---------------- Başlangıç ----------------
 buildChips();
 loadSettingsUI();
@@ -795,7 +807,12 @@ if (P.isNative) {
       await P.attachNative({ ...nativeHandlers, onFix: (f) => handleFix(f, { speak: false }) });
     }
   });
-  document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && refreshCarUi());
+  takeCarPoints();
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    refreshCarUi();
+    takeCarPoints();
+  });
 }
 $('appVersion').textContent = `Sürüm ${APP_VERSION}${P.isNative ? ' (Android)' : ' (Web)'}`;
 if (P.isNative) {
