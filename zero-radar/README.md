@@ -8,18 +8,24 @@ Hem **web sitesi** hem **Android uygulaması** olarak çalışır; ikisi de ayn�
 ## Özellikler (v0.1)
 
 - Harita üzerinde nokta ekleme: uzun bas ya da ＋ (haritanın ortasına ekler).
-- Türler: hız kamerası (limitli), okul bölgesi, kasis, tehlikeli yer, çevirme noktası, ev, iş, arkadaş, diğer.
+- Türler: hız kamerası (limitli), okul bölgesi, kasis, tehlikeli yer, çevirme noktası, 🚦 trafik lambası, ev, iş, arkadaş, diğer.
 - **Akıllı uyarı:**
   - Sadece noktaya doğru giderken uyarır; yanından geçerken ya da uzaklaşırken susar.
   - Kameranın yönü kaydedildiyse sadece o yönde gidenleri uyarır.
   - Hıza göre erken uyarır (en az 300 m, hızlıysa ~15 saniye kala, en fazla 800 m).
   - Limiti aşıyorsan "Hızınız 82, lütfen yavaşlayın" der; kameraya 130 m kala hâlâ hızlıysan tekrar uyarır.
-- **Ziro sesli komut** (Ziro butonuna bas): "yetmiş beşlik kamera", "kasis", "okul bölgesi otuz", "tehlike", "geri al", "hızım kaç", "sıradaki ne".
+- **Ziro sesli komut** (Ziro butonuna bas): "yetmiş beşlik kamera", "kasis", "ışık", "okul bölgesi otuz", "tehlike", "geri al", "hızım kaç", "sıradaki ne".
 - **Arabaya binince kendiliğinden başlar** (uygulama): Menü → Ayarlar → "Arabamı seç". Telefon o Bluetooth cihazına bağlanınca sürüş başlar, kopunca durur.
 - **"Kamera hâlâ orada mı?"**: kameranın yanından geçince sorar, "evet" ya da "hayır" dersin. İki kez "hayır" denen kamera kalkar (Ziro ekranı açıkken).
 - Uygulamada konuşurken müziği ve Maps'i kısar, bitince geri açar.
 - **İpuçları** (Menü → İpuçları): haberlerde adı geçen kamera yerleri, kaynak ve tarihleriyle. Koordinat olmadığı için yaklaşık bölgedir, uyarı vermez.
 - **KKTC paketi** (Menü → Yedek): kullanıcıların işaretlediği kameralar herkesin haritasına kendiliğinden gelir.
+- **Rota** (🧭 düğmesi): kayıtlı bir yere, aranan bir adrese ya da haritanın ortasına en hızlı yol. "Trafik ışıklarından kaçın" açıksa ışıksız (ya da en az ışıklı) en hızlı yolu bulur ve ikisini süre ve ışık sayısıyla yan yana gösterir.
+  - Işıklar: senin eklediğin 🚦 noktalar + OpenStreetMap'teki trafik lambaları (7 gün saklanır).
+  - "Ziro ile git": Türkçe sesli yol tarifi, rotadan çıkınca yeniden hesaplar. Kamera uyarıları da devam eder.
+  - "Google Maps'te aç": seçilen rotayı ara duraklarla Google Maps'e (ve Android Auto'ya) aktarır.
+  - Sesle: "Ziro eve git", "Ziro işe ışıksız git", "Ziro rotayı bitir".
+  - Yol tarifi Valhalla (FOSSGIS, OpenStreetMap), adres arama Nominatim ile yapılır; ikisi de ücretsiz ve hesapsızdır.
 - Deneme sürüşü (Menü → Ayarlar): evden uyarıları test etmek için sanal sürüş.
 - Yedek al / yükle (JSON), arkadaşınla nokta paylaşmak için de kullanılabilir.
 

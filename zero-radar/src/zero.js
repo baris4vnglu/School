@@ -4,6 +4,9 @@
 //   "Ziro kasis" / "Ziro okul bölgesi"     -> kasis / okul ekle
 //   "Ziro geri al" / "Ziro sil"            -> son eklenen noktayı sil
 //   "Ziro hızım kaç" / "Ziro sıradaki"     -> bilgi ver
+//   "Ziro burada ışık var"                 -> trafik lambası ekle
+//   "Ziro eve git" / "Ziro işe ışıksız git" -> rota (ışıklardan kaçarak)
+//   "Ziro rotayı bitir"                    -> rotayı kapat
 
 const UNITS = { bir: 1, iki: 2, üç: 3, dört: 4, beş: 5, altı: 6, yedi: 7, sekiz: 8, dokuz: 9 };
 const TENS = { on: 10, yirmi: 20, otuz: 30, kırk: 40, elli: 50, altmış: 60, yetmiş: 70, seksen: 80, doksan: 90 };
@@ -74,6 +77,7 @@ const TYPE_WORDS = [
   ['school', /\bokul/],
   ['bump', /\b(kasis|tümsek|hız kesici)/],
   ['police', /\b(polis|çevirme|kontrol noktası)/],
+  ['light', /(^|\s)(ışık|lamba|sinyalizasyon)/],
   ['danger', /\b(tehlike|kaza|çukur|viraj|dikkat)/],
   ['home', /\b(evim|ev)\b/],
   ['work', /\b(işyeri|iş yeri|işim|ofis)/],
@@ -83,6 +87,9 @@ const TYPE_WORDS = [
 export function parseCommand(raw) {
   const text = normalize(raw).replace(/^(hey |hay |hi )?(ziro|zero|siro|sıfır)\b/, '').trim();
   if (!text) return { action: 'help' };
+  if (/\b(rota|navigasyon|yol tarif)\S* ?(bitir|iptal|kapat|durdur|sonlandır)/.test(text)) return { action: 'routeStop' };
+  const route = parseRoute(text);
+  if (route) return route;
   if (/\b(geri al|iptal|sil|yanlış|vazgeç)/.test(text)) return { action: 'undo' };
   if (/\b(hızım|hız kaç|kaç gidiyorum)/.test(text)) return { action: 'speed' };
   if (/\b(sıradaki|sonraki|ileride ne var|ne var)/.test(text)) return { action: 'next' };
@@ -102,8 +109,22 @@ export function parseCommand(raw) {
   return { action: 'add', type, limit: ['camera', 'school'].includes(type) ? limit : null, bothWays };
 }
 
+const ROUTE_DEST = [
+  ['home', /\b(eve|evime|ev)\b/],
+  ['work', /\b(işe|işyerine|iş yerine|ofise|işime)\b/],
+  ['friend', /\barkadaş/],
+];
+
+/** "eve git", "işe ışıksız götür", "arkadaşıma rota" gibi komutlar. */
+function parseRoute(text) {
+  if (!/\b(git|gidelim|gideceğim|götür|rota|yol tarifi)/.test(text)) return null;
+  const dest = ROUTE_DEST.find(([, re]) => re.test(text));
+  const avoidLights = /ışık(lar)?(dan|sız)|lamba(lar)?(dan|sız)/.test(text);
+  return { action: 'route', to: dest ? dest[0] : null, avoidLights };
+}
+
 export const HELP_TEXT =
-  "Bana şöyle diyebilirsin: yetmiş beşlik kamera, kasis, okul bölgesi, tehlike, geri al, hızım kaç, ya da sıradaki ne.";
+  "Bana şöyle diyebilirsin: yetmiş beşlik kamera, kasis, ışık, geri al, hızım kaç, sıradaki ne, ya da eve ışıksız git.";
 
 /** "Kamera hâlâ orada mı?" sorusunun cevabı: true (evet), false (hayır) ya da null (anlaşılmadı). */
 export function parseYesNo(raw) {

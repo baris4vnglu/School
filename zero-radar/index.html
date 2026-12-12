@@ -27,12 +27,18 @@
 
     <div id="banner" hidden></div>
 
+    <section id="navBar" hidden>
+      <div class="nav-main"><b id="navText">Rota</b><small id="navSub"></small></div>
+      <button id="navStop" class="icon-btn" aria-label="Rotayı bitir">✕</button>
+    </section>
+
     <section id="hud" hidden>
       <div class="speed"><span id="hudSpeed">–</span><small>km/sa</small></div>
       <div id="hudNext" class="next">Yol açık</div>
     </section>
 
     <div id="fabs">
+      <button id="btnRoute" class="icon-btn round" aria-label="Rota">🧭</button>
       <button id="btnLocate" class="icon-btn round" aria-label="Konumuma git">◎</button>
       <button id="btnAdd" class="icon-btn round" aria-label="Haritanın ortasına nokta ekle">＋</button>
     </div>
@@ -62,10 +68,37 @@
         <input id="nameInput" type="text" maxlength="80" placeholder="ör. Boğaz çıkışı" />
         <div class="row">
           <button id="sheetDelete" class="danger" hidden>Sil</button>
+          <button id="sheetGo" hidden>🧭 Buraya git</button>
           <span class="grow"></span>
           <button id="sheetCancel">Vazgeç</button>
           <button id="sheetSave" class="primary">Kaydet</button>
         </div>
+      </div>
+    </div>
+
+    <!-- Rota -->
+    <div id="routeSheet" class="sheet" hidden>
+      <div class="sheet-body tall">
+        <h2>🧭 Nereye gidiyoruz?</h2>
+        <div id="destChips" class="chips"></div>
+        <input id="destSearch" type="search" enterkeyhint="search" placeholder="Adres ya da yer ara (ör. Girne Limanı)" />
+        <ul id="destResults" class="plain-list"></ul>
+        <p id="destChosen" class="note" hidden></p>
+        <label class="check"><input id="setAvoid" type="checkbox" /> 🚦 Trafik ışıklarından kaçın</label>
+        <label class="check"><input id="setOsmLights" type="checkbox" /> Haritadaki (OpenStreetMap) ışıkları da kullan</label>
+        <p class="muted" id="lightInfo"></p>
+        <div id="routeResults"></div>
+        <div class="row">
+          <button id="routeClose">Kapat</button>
+          <span class="grow"></span>
+          <button id="routeFind" class="primary">Rotayı bul</button>
+        </div>
+        <div class="row" id="routeGoRow" hidden>
+          <button id="routeGmaps">Google Maps'te aç</button>
+          <span class="grow"></span>
+          <button id="routeGo" class="primary">▶ Ziro ile git</button>
+        </div>
+        <p class="muted" id="routeNote" hidden>Google Maps rotayı kendisi yeniden hesaplar; aynı yoldan gitmesi için rotadaki birkaç noktayı durak olarak ekledim. Durakları geçtikçe "durağa vardınız" diyebilir.</p>
       </div>
     </div>
 
@@ -150,7 +183,8 @@
         <div data-panel="about" hidden>
           <h3>Ziro Radar</h3>
           <p>Kendi işaretlediğin hız kameralarına, kasislere ve tehlikeli yerlere yaklaşınca seni sesli uyarır. Üyelik yok, reklam yok. Verilerin sadece senin cihazında durur.</p>
-          <p><strong>Ziro'ya ne diyebilirsin?</strong> Ziro butonuna bas ve söyle: "yetmiş beşlik kamera", "kasis", "okul bölgesi", "tehlike", "geri al", "hızım kaç", "sıradaki ne".</p>
+          <p><strong>Ziro'ya ne diyebilirsin?</strong> Ziro butonuna bas ve söyle: "yetmiş beşlik kamera", "kasis", "ışık", "okul bölgesi", "tehlike", "geri al", "hızım kaç", "sıradaki ne", "eve git", "işe ışıksız git", "rotayı bitir".</p>
+          <p><strong>Rota:</strong> 🧭 düğmesine bas, gideceğin yeri seç. "Trafik ışıklarından kaçın" açıksa ışıksız en hızlı yolu bulur. Işıkları haritaya uzun basıp 🚦 Trafik lambası olarak ekleyebilirsin; OpenStreetMap'teki ışıklar da kullanılır. Yol tarifi: Valhalla / OpenStreetMap.</p>
           <p id="webNote" class="note"></p>
           <p class="muted">Uyarılar yardımcıdır; her zaman trafik işaretlerine ve hız limitlerine uy. Sürerken telefonla uğraşma, Ziro'yu sesle kullan.</p>
           <p class="muted">Harita © OpenStreetMap katkıcıları · <span id="appVersion"></span> · Zerosoft</p>

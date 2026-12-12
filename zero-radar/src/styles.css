@@ -140,3 +140,19 @@ textarea { margin: 12px 0 8px; font-family: ui-monospace, monospace; font-size: 
 .st-removed { color: var(--warn); }
 .st-old { color: var(--muted); }
 .hint-area { fill: var(--warn); fill-opacity: .12; stroke: var(--warn); stroke-dasharray: 6 6; stroke-width: 2; }
+
+/* Rota */
+#navBar {
+  position: fixed; top: calc(56px + var(--safe-t)); left: 12px; right: 12px; z-index: 1001; display: flex; gap: 10px; align-items: center;
+  background: linear-gradient(135deg, #0f6b4f, #0b3d5c); border-radius: 16px; padding: 10px 12px; box-shadow: 0 6px 20px rgba(0,0,0,.45);
+}
+#navBar .nav-main { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+#navBar b { font-size: 18px; line-height: 1.2; }
+#navBar small { color: #cfe7ff; font-size: 13px; }
+body.navigating #hud { top: calc(130px + var(--safe-t)); }
+.route-opt { display: flex; flex-direction: column; align-items: stretch; text-align: left; width: 100%; margin-top: 10px; gap: 2px; }
+.route-opt.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent) inset; }
+.route-opt small { color: var(--muted); }
+.light-dot { background: #111; border: 2px solid #2ad18b; border-radius: 50%; font-size: 11px; display: flex; align-items: center; justify-content: center; }
+.light-dot.hit { border-color: var(--bad); }
+#destResults li { cursor: pointer; }
