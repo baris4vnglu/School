@@ -1,0 +1,93 @@
+# Ziro Radar · Zerosoft
+
+Kendi işaretlediğin hız kameralarına, kasislere, okul bölgelerine ve tehlikeli yerlere yaklaşınca **sesli uyarı** veren uygulama.
+Web: https://ziro-radar.vercel.app
+
+Hem **web sitesi** hem **Android uygulaması** olarak çalışır; ikisi de aynı koddan üretilir. Üyelik yok, veriler sadece cihazda durur.
+
+## Özellikler (v0.1)
+
+- Harita üzerinde nokta ekleme: uzun bas ya da ＋ (haritanın ortasına ekler).
+- Türler: hız kamerası (limitli), okul bölgesi, kasis, tehlikeli yer, çevirme noktası, 🚦 trafik lambası, ev, iş, arkadaş, diğer.
+- **Akıllı uyarı:**
+  - Sadece noktaya doğru giderken uyarır; yanından geçerken ya da uzaklaşırken susar.
+  - Kameranın yönü kaydedildiyse sadece o yönde gidenleri uyarır.
+  - Hıza göre erken uyarır (en az 300 m, hızlıysa ~15 saniye kala, en fazla 800 m).
+  - Limiti aşıyorsan "Hızınız 82, lütfen yavaşlayın" der; kameraya 130 m kala hâlâ hızlıysan tekrar uyarır.
+- **Ziro sesli komut** (Ziro butonuna bas): "yetmiş beşlik kamera", "kasis", "ışık", "okul bölgesi otuz", "tehlike", "geri al", "hızım kaç", "sıradaki ne".
+- **Arabaya binince kendiliğinden başlar** (uygulama): Menü → Ayarlar → "Arabamı seç". Telefon o Bluetooth cihazına bağlanınca sürüş başlar, kopunca durur.
+- **"Kamera hâlâ orada mı?"**: kameranın yanından geçince sorar, "evet" ya da "hayır" dersin. İki kez "hayır" denen kamera kalkar (Ziro ekranı açıkken).
+- Uygulamada konuşurken müziği ve Maps'i kısar, bitince geri açar.
+- **İpuçları** (Menü → İpuçları): haberlerde adı geçen kamera yerleri, kaynak ve tarihleriyle. Koordinat olmadığı için yaklaşık bölgedir, uyarı vermez.
+- **KKTC paketi** (Menü → Yedek): kullanıcıların işaretlediği kameralar herkesin haritasına kendiliğinden gelir.
+- **Rota** (🧭 düğmesi): kayıtlı bir yere, aranan bir adrese ya da haritanın ortasına en hızlı yol. "Trafik ışıklarından kaçın" açıksa ışıksız (ya da en az ışıklı) en hızlı yolu bulur ve ikisini süre ve ışık sayısıyla yan yana gösterir.
+  - Işıklar: senin eklediğin 🚦 noktalar + OpenStreetMap'teki trafik lambaları (7 gün saklanır).
+  - "Ziro ile git": Türkçe sesli yol tarifi, rotadan çıkınca yeniden hesaplar. Kamera uyarıları da devam eder.
+  - "Google Maps'te aç": seçilen rotayı ara duraklarla Google Maps'e (ve Android Auto'ya) aktarır.
+  - Sesle: "Ziro eve git", "Ziro işe ışıksız git", "Ziro rotayı bitir".
+  - Yol tarifi Valhalla (FOSSGIS, OpenStreetMap), adres arama Nominatim ile yapılır; ikisi de ücretsiz ve hesapsızdır.
+- Deneme sürüşü (Menü → Ayarlar): evden uyarıları test etmek için sanal sürüş.
+- Yedek al / yükle (JSON), arkadaşınla nokta paylaşmak için de kullanılabilir.
+
+## Web ile uygulama arasındaki fark
+
+| | Web | Android uygulaması |
+|---|---|---|
+| Kurulum | Yok, link yeterli | APK indirilir |
+| Google Maps açıkken / ekran kapalıyken uyarı | ❌ Sayfa açık kalmalı | ✅ Arka planda çalışır |
+| Ziro sesli komut | Chrome'da ✅ | ✅ |
+
+## APK'yı indirme ve kurma
+
+1. Telefondan şu bağlantıyı aç: https://github.com/baris4vnglu/School/releases/download/ziro-radar-latest/ziro-radar.apk
+2. İndirilen dosyaya dokun. "Bilinmeyen kaynaklardan yükleme" uyarısı gelirse Chrome'a (ya da dosya yöneticisine) izin ver.
+3. Uygulamayı aç, **Sürüşü başlat**'a bas ve izinleri ver:
+   - Konum → **"Uygulamayı kullanırken"** (bildirim çubuğundaki "Ziro Radar çalışıyor" bildirimi sayesinde arka planda devam eder)
+   - Bildirimler → İzin ver
+   - Mikrofon (Ziro için) → İzin ver
+4. Bazı telefonlarda (Xiaomi, Huawei, Oppo, Samsung) pil tasarrufu uygulamayı kapatabilir:
+   Ayarlar → Uygulamalar → Ziro Radar → Pil → **Kısıtlama yok**.
+
+## KKTC paketine kamera ekleme
+
+1. Kullanıcı uygulamada Menü → Yedek → **"Kameralarımı pakete gönder"** der ve gelen metni (WhatsApp vb.) gönderir.
+   Bu metinde sadece kamera/okul/kasis/tehlike/çevirme noktaları vardır; isimler ve ev/iş yerleri yoktur.
+2. Metni bir dosyaya kaydet (ör. `katki.json`) ve çalıştır:
+   ```bash
+   node scripts/add-to-pack.mjs katki.json
+   ```
+3. `public/packs/kktc.json` güncellenir (sürüm numarası artar). Commit + push sonrası site yeniden yayınlanınca
+   uygulamalar yeni kameraları kendiliğinden alır. Bir kamerayı paketten silmek için o kaydı dosyadan sil ve `version`'ı bir artır.
+
+İpuçları listesi `src/hints.js` içinde; yeni bir haber çıkınca kaynak linkiyle buraya eklenir.
+
+## Geliştirme
+
+```bash
+npm install
+npm run dev      # web sürümü: http://localhost:5173
+npm test         # uyarı motoru ve Ziro komut testleri
+npm run build    # dist/ (web sitesi)
+npx cap sync android   # web'i Android projesine kopyalar
+```
+
+APK, `zero-radar/` altında bir değişiklik push edildiğinde GitHub Actions tarafından derlenir
+(`.github/workflows/zero-radar.yml`) ve yukarıdaki indirme bağlantısına yüklenir.
+
+### Klasörler
+
+- `src/alerts.js` uyarı motoru (saf mantık, testli)
+- `src/zero.js` Ziro sesli komut çözümleyici (Türkçe sayılar dahil)
+- `src/speech-text.js` Türkçe uyarı cümleleri ("65'lik", "40'lık" ekleri)
+- `src/platform.js` web / Android farkları (konum, konuşma, dinleme, ekranı açık tutma)
+- `android/app/src/main/java/com/zerosoft/zeroradar/` yerel kısım: `DriveService` (arka plan GPS + konuşma),
+  `ZiroEngine` (alerts.js'in Java karşılığı, testli), `CarBluetoothReceiver` (araba bağlanınca başlat), `ZiroPlugin` (JS köprüsü)
+- `src/main.js` arayüz
+- `android/` Capacitor Android projesi
+
+### Not
+
+`android/app/zero-debug.keystore` herkese açık bir test anahtarıdır, sadece kişisel kurulum içindir.
+Google Play'e çıkarken yeni ve gizli bir yayın anahtarı oluşturulmalıdır.
+
+Uyarılar yardımcıdır; her zaman trafik işaretlerine ve hız limitlerine uyun.

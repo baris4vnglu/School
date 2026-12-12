@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Ziro Radar</string>
+    <string name="title_activity_main">Ziro Radar</string>
+    <string name="package_name">com.zerosoft.zeroradar</string>
+    <string name="custom_url_scheme">com.zerosoft.zeroradar</string>
+</resources>
