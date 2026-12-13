@@ -12,7 +12,9 @@ Hem **web sitesi** hem **Android uygulaması** olarak çalışır; ikisi de ayn�
 - **Akıllı uyarı:**
   - Sadece noktaya doğru giderken uyarır; yanından geçerken ya da uzaklaşırken susar.
   - Kameranın yönü kaydedildiyse sadece o yönde gidenleri uyarır.
-  - Hıza göre erken uyarır (en az 300 m, hızlıysa ~15 saniye kala, en fazla 800 m).
+  - Hıza göre erken uyarır (en az 500 m, hızlıysa ~15 saniye kala, en fazla 900 m).
+  - Kameraya 300 m kala "dıt dıt dıt" sinyali verir; limiti aşıyorsan hızını da söyler.
+  - Hız düzeltmesi: GPS hızına +6 km/sa ekler (araç göstergesiyle uyuşsun diye; Ayarlar'dan değiştirilebilir).
   - Limiti aşıyorsan "Hızınız 82, lütfen yavaşlayın" der; kameraya 130 m kala hâlâ hızlıysan tekrar uyarır.
 - **Ziro sesli komut** (Ziro butonuna bas): "yetmiş beşlik kamera", "kasis", "ışık", "okul bölgesi otuz", "tehlike", "geri al", "hızım kaç", "sıradaki ne".
 - **Arabaya binince kendiliğinden başlar** (uygulama): Menü → Ayarlar → "Arabamı seç". Telefon o Bluetooth cihazına bağlanınca sürüş başlar, kopunca durur.

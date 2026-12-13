@@ -185,8 +185,9 @@ public class DriveService extends Service implements LocationListener {
         List<ZiroEngine.Alert> alerts = engine.update(fix, points);
         for (ZiroEngine.Alert a : alerts) {
             if ("chime".equals(a.kind)) chime();
+            else if ("beep".equals(a.kind)) beeps(a.text);
             else speak(a.text, true);
-            updateNotification(a.text);
+            updateNotification(a.text.isEmpty() ? "Kamera " + Math.round(a.distance / 50) * 50 + " m" : a.text);
         }
         lastFix = fix;
         lastHeading = engine.heading;
@@ -216,6 +217,23 @@ public class DriveService extends Service implements LocationListener {
             tg.startTone(ToneGenerator.TONE_PROP_BEEP2, 300);
             new android.os.Handler(Looper.getMainLooper()).postDelayed(tg::release, 500);
         } catch (Exception ignored) {}
+    }
+
+    /** "Dıt dıt dıt", ardından (varsa) hız uyarısı. */
+    private void beeps(String then) {
+        try {
+            audio.requestAudioFocus(focusReq);
+            ToneGenerator tg = new ToneGenerator(AudioManager.STREAM_MUSIC, 90);
+            android.os.Handler h = new android.os.Handler(Looper.getMainLooper());
+            for (int i = 0; i < 3; i++) h.postDelayed(() -> tg.startTone(ToneGenerator.TONE_PROP_BEEP, 140), i * 230L);
+            h.postDelayed(() -> {
+                tg.release();
+                if ((then == null || then.isEmpty()) && !tts.isSpeaking()) audio.abandonAudioFocusRequest(focusReq);
+            }, 900);
+            if (then != null && !then.isEmpty()) h.postDelayed(() -> speak(then, true), 750);
+        } catch (Exception e) {
+            if (then != null && !then.isEmpty()) speak(then, true);
+        }
     }
 
     private void createChannel() {

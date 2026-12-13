@@ -44,8 +44,9 @@ public class ZiroEngineTest {
         List<ZiroEngine.Alert> a = drive(new ZiroEngine(), cam(null), 90, 60, 70, true);
         assertEquals(1, count(a, "approach"));
         ZiroEngine.Alert first = a.get(0);
-        assertTrue(first.distance <= 300 && first.distance > 250);
-        assertEquals("300 metre ileride 65'lik kamera var.", first.text);
+        assertTrue(first.distance <= 500 && first.distance > 450);
+        assertEquals("500 metre ileride 65'lik kamera var.", first.text);
+        assertEquals(1, count(a, "beep"));
     }
 
     @Test public void fastWarnsEarlierAndRepeats() {
@@ -53,6 +54,18 @@ public class ZiroEngineTest {
         assertTrue(a.get(0).distance > 380);
         assertTrue(a.get(0).text.contains("yavaşlayın"));
         assertEquals(1, count(a, "overspeed"));
+    }
+
+    @Test public void beepsAt300AndSaysSpeedWhenOver() {
+        // GPS 79 + 6 düzeltme = 85 > 65+3
+        List<ZiroEngine.Alert> a = drive(new ZiroEngine(), cam(null), 90, 79, 60, true);
+        ZiroEngine.Alert beep = a.stream().filter(x -> x.kind.equals("beep")).findFirst().get();
+        assertTrue(beep.distance <= 300 && beep.distance > 260);
+        assertEquals("Yavaşlayın! Hızınız 85, limit 65.", beep.text);
+        ZiroEngine e = new ZiroEngine();
+        e.settings.speedOffset = 0;
+        List<ZiroEngine.Alert> b = drive(e, cam(null), 90, 55, 70, true);
+        assertEquals("", b.stream().filter(x -> x.kind.equals("beep")).findFirst().get().text);
     }
 
     @Test public void silentWhenDrivingAway() {

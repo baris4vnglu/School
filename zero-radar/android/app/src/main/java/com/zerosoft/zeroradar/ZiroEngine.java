@@ -39,8 +39,9 @@ public class ZiroEngine {
     }
 
     public static class Settings {
-        public double warnDistance = 300, leadSeconds = 15, maxWarnDistance = 800, tolerance = 3;
-        public boolean quietWhenUnder = false, overspeedRepeat = true;
+        public double warnDistance = 500, leadSeconds = 15, maxWarnDistance = 900, tolerance = 3;
+        public double beepDistance = 300, speedOffset = 6; // speedOffset: GPS hızına eklenen km/sa
+        public boolean quietWhenUnder = false, overspeedRepeat = true, beep = true;
     }
 
     // ---------- Geo ----------
@@ -124,6 +125,10 @@ public class ZiroEngine {
     static final double SCAN_RADIUS = 2000, MIN_MOVING_SPEED = 2;
     static final long COOLDOWN_MS = 90_000;
 
+    static boolean beeps(String type) {
+        return "camera".equals(type) || "school".equals(type) || "police".equals(type);
+    }
+
     private static class State { int stage; long lastAt; }
 
     public Settings settings = new Settings();
@@ -145,7 +150,8 @@ public class ZiroEngine {
         if (hd != null && (sp == null || sp >= MIN_MOVING_SPEED)) heading = hd;
         if (sp != null && sp < MIN_MOVING_SPEED && hd == null) heading = null;
         if (prev == null || distance(prev.lat, prev.lng, fix.lat, fix.lng) >= 8 || fix.time - prev.time > 10_000) prev = fix;
-        speed = sp;
+        // Hız düzeltmesi: hareket halindeyken GPS hızına sabit km/sa ekle
+        speed = (sp != null && sp > 1.4 && settings.speedOffset != 0) ? sp + settings.speedOffset / 3.6 : sp;
     }
 
     public double warnDistanceFor(Double sp) {
@@ -178,8 +184,13 @@ public class ZiroEngine {
                 st.lastAt = now;
                 boolean quiet = settings.quietWhenUnder && p.limit != null && !over;
                 out.add(new Alert(p, quiet ? "chime" : "approach", approachText(p, d, speedKmh, over), d));
-            } else if (st.stage == 1 && settings.overspeedRepeat && over && d <= 130 && now - st.lastAt > 4000) {
+            } else if (st.stage == 1 && settings.beep && beeps(p.type) && d <= settings.beepDistance && now - st.lastAt > 3000) {
+                // 300 m: dıt dıt dıt (+ hızlıysan hızını söyle)
                 st.stage = 2;
+                st.lastAt = now;
+                out.add(new Alert(p, "beep", over ? overspeedText(p, speedKmh) : "", d));
+            } else if (st.stage >= 1 && st.stage < 3 && settings.overspeedRepeat && over && d <= 130 && now - st.lastAt > 4000) {
+                st.stage = 3;
                 st.lastAt = now;
                 out.add(new Alert(p, "overspeed", overspeedText(p, speedKmh), d));
             }

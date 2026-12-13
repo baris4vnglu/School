@@ -157,6 +157,27 @@ export function chime() {
   } catch {}
 }
 
+/** Kameraya yaklaşırken "dıt dıt dıt" (web; uygulamada yerel servis çalar). */
+export function beeps(n = 3) {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const t = audioCtx.currentTime;
+    for (let i = 0; i < n; i++) {
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type = 'square';
+      o.frequency.value = 1400;
+      const s = t + i * 0.22;
+      g.gain.setValueAtTime(0.0001, s);
+      g.gain.exponentialRampToValueAtTime(0.25, s + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, s + 0.13);
+      o.connect(g).connect(audioCtx.destination);
+      o.start(s);
+      o.stop(s + 0.14);
+    }
+  } catch {}
+}
+
 /** iOS/Chrome sesi ilk dokunuşta açar; sürüş başlarken çağrılır. */
 export function unlockAudio() {
   if (isNative) return;

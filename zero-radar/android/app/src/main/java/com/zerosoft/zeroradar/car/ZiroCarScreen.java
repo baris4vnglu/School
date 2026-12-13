@@ -156,7 +156,8 @@ public class ZiroCarScreen extends Screen implements DriveService.Listener {
 
     @Override
     public void onAlert(ZiroEngine.Alert alert) {
-        CarToast.makeText(getCarContext(), alert.text, CarToast.LENGTH_LONG).show();
+        String t = alert.text.isEmpty() ? label(alert.point) + " · " + Math.round(alert.distance / 50) * 50 + " m" : alert.text;
+        CarToast.makeText(getCarContext(), t, CarToast.LENGTH_LONG).show();
     }
 
     @Override

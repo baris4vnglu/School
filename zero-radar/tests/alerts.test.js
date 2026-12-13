@@ -48,8 +48,42 @@ describe('AlertEngine', () => {
     const alerts = drive(new AlertEngine(), [cam], { kmh: 60, seconds: 70 });
     const approach = alerts.filter((a) => a.kind === 'approach');
     expect(approach).toHaveLength(1);
-    expect(approach[0].distance).toBeLessThanOrEqual(300);
-    expect(approach[0].distance).toBeGreaterThan(250);
+    expect(approach[0].distance).toBeLessThanOrEqual(500);
+    expect(approach[0].distance).toBeGreaterThan(450);
+  });
+
+  it('300 m kala dıt dıt dıt; limit altındaysa konuşmaz', () => {
+    const alerts = drive(new AlertEngine(), [cam], { kmh: 55, seconds: 70 });
+    const beep = alerts.filter((a) => a.kind === 'beep');
+    expect(beep).toHaveLength(1);
+    expect(beep[0].distance).toBeLessThanOrEqual(300);
+    expect(beep[0].distance).toBeGreaterThan(260);
+    expect(beep[0].text).toBe('');
+  });
+
+  it('300 m kala hızlıysa hızını söyler (düzeltmeli hız)', () => {
+    // GPS 79 km/sa + 6 = 85 > 65+3
+    const alerts = drive(new AlertEngine(), [cam], { kmh: 79, seconds: 60 });
+    const beep = alerts.find((a) => a.kind === 'beep');
+    expect(beep.over).toBe(true);
+    expect(beep.text).toBe('Yavaşlayın! Hızınız 85, limit 65.');
+    expect(alerts.find((a) => a.kind === 'approach').text).toContain('Hızınız 85');
+  });
+
+  it('hız düzeltmesi kapatılabilir ve dururken eklenmez', () => {
+    const e = new AlertEngine({ speedOffset: 0 });
+    e.update({ ...START, speed: 22, heading: 90, time: T0 }, []);
+    expect(Math.round(e.speed * 3.6)).toBe(79);
+    const e2 = new AlertEngine();
+    e2.update({ ...START, speed: 22, heading: 90, time: T0 }, []);
+    expect(Math.round(e2.speed * 3.6)).toBe(85);
+    e2.update({ ...START, speed: 0, heading: null, time: T0 + 1000 }, []);
+    expect(e2.speed).toBe(0);
+  });
+
+  it('sinyal kapatılınca dıt dıt yok', () => {
+    const alerts = drive(new AlertEngine({ beep: false }), [cam], { kmh: 55, seconds: 70 });
+    expect(alerts.filter((a) => a.kind === 'beep')).toHaveLength(0);
   });
 
   it('hızlıyken daha erken uyarır ve yaklaşınca tekrar "yavaşlayın" der', () => {
@@ -107,5 +141,22 @@ describe('AlertEngine', () => {
   it('limit altındayken sessiz mod sadece sinyal verir', () => {
     const alerts = drive(new AlertEngine({ quietWhenUnder: true }), [cam], { kmh: 50, seconds: 70 });
     expect(alerts[0].kind).toBe('chime');
+    expect(alerts.filter((a) => a.kind === 'beep')).toHaveLength(1);
+  });
+});
+
+import { migrateSettings } from '../src/store.js';
+describe('ayar taşıma', () => {
+  it('eski 300 m ayarı 500 m olur, yeni ayarlar eklenir', () => {
+    const s = migrateSettings({ warnDistance: 300, tolerance: 5 });
+    expect(s.warnDistance).toBe(500);
+    expect(s.tolerance).toBe(5);
+    expect(s.speedOffset).toBe(6);
+    expect(s.beep).toBe(true);
+    expect(s.v).toBe(2);
+  });
+  it('taşındıktan sonra kullanıcının seçimine dokunmaz', () => {
+    expect(migrateSettings({ warnDistance: 300, v: 2 }).warnDistance).toBe(300);
+    expect(migrateSettings({ warnDistance: 400 }).warnDistance).toBe(400);
   });
 });

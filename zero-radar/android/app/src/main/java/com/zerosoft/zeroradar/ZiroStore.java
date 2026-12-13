@@ -55,6 +55,11 @@ public class ZiroStore {
             s.tolerance = o.optDouble("tolerance", s.tolerance);
             s.quietWhenUnder = o.optBoolean("quietWhenUnder", s.quietWhenUnder);
             s.overspeedRepeat = o.optBoolean("overspeedRepeat", s.overspeedRepeat);
+            s.beep = o.optBoolean("beep", s.beep);
+            s.beepDistance = o.optDouble("beepDistance", s.beepDistance);
+            s.speedOffset = o.optDouble("speedOffset", s.speedOffset);
+            // eski sürümden kalan 300 m varsayılanı
+            if (o.optInt("v", 0) < 2 && s.warnDistance <= 300) { s.warnDistance = 500; s.maxWarnDistance = Math.max(s.maxWarnDistance, 900); }
         } catch (Exception ignored) {
         }
         return s;

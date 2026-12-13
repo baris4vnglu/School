@@ -99,6 +99,14 @@ function handleFix(fix, { speak = true } = {}) {
         askStillThere(a.point);
         continue;
       }
+      if (a.kind === 'beep') {
+        if (speak) {
+          P.beeps(3);
+          if (a.text) setTimeout(() => P.say(a.text), 750);
+        }
+        flashBanner(a.text || `${typeOf(a.point).icon} ${Math.round(a.distance / 50) * 50} m`, a.over ? 'bad' : 'warn');
+        continue;
+      }
       if (!speak) continue;
       if (a.kind === 'chime') P.chime();
       else P.say(a.text);
@@ -202,7 +210,7 @@ async function startDrive() {
 
 // Uygulamada yerel servisten gelen olaylar
 const nativeHandlers = {
-  onAlert: (a) => flashBanner(a.text || 'Kamera', a.kind === 'overspeed' ? 'bad' : 'warn'),
+  onAlert: (a) => flashBanner(a.text || '📷 Kamera yakında', a.kind === 'overspeed' || (a.kind === 'beep' && a.text) ? 'bad' : 'warn'),
   onState: (running) => {
     if (!running && state.driving && !state.sim) stopDrive({ fromService: true });
     if (running && !state.driving) enterDrivingUi();
@@ -587,6 +595,8 @@ function loadSettingsUI() {
   $('setQuiet').checked = !!s.quietWhenUnder;
   $('setRepeat').checked = !!s.overspeedRepeat;
   $('setAsk').checked = s.askConfirm !== false;
+  $('setBeep').checked = s.beep !== false;
+  $('setOffset').value = String(s.speedOffset ?? 0);
 }
 function saveSettingsUI() {
   state.settings = {
@@ -596,14 +606,17 @@ function saveSettingsUI() {
     quietWhenUnder: $('setQuiet').checked,
     overspeedRepeat: $('setRepeat').checked,
     askConfirm: $('setAsk').checked,
+    beep: $('setBeep').checked,
+    speedOffset: Number($('setOffset').value),
   };
   store.saveSettings(state.settings);
   engine.setSettings(state.settings);
   P.syncNative(state.points.filter((p) => p.id !== 'demo'), state.settings);
 }
-for (const id of ['setWarn', 'setTol', 'setQuiet', 'setRepeat', 'setAsk']) $(id).onchange = saveSettingsUI;
+for (const id of ['setWarn', 'setTol', 'setQuiet', 'setRepeat', 'setAsk', 'setBeep', 'setOffset']) $(id).onchange = saveSettingsUI;
 $('btnVoiceTest').onclick = () => {
   P.unlockAudio();
+  if (!P.isNative) P.beeps(3);
   P.say("300 metre ileride 65'lik kamera var. Hızınız 82, lütfen yavaşlayın.");
 };
 

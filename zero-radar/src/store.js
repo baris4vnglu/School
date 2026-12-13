@@ -23,10 +23,21 @@ export function savePoints(points) {
 
 export function loadSettings() {
   try {
-    return { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem(KEY_SETTINGS) || '{}') };
+    return migrateSettings(JSON.parse(localStorage.getItem(KEY_SETTINGS) || '{}'));
   } catch {
     return { ...DEFAULT_SETTINGS };
   }
+}
+
+/** Eski ayarları yeni sürüme taşır: eski varsayılan 300 m -> 500 m. */
+export function migrateSettings(saved) {
+  const s = { ...DEFAULT_SETTINGS, ...saved };
+  if (!saved.v || saved.v < 2) {
+    if (!saved.warnDistance || saved.warnDistance <= 300) s.warnDistance = DEFAULT_SETTINGS.warnDistance;
+    s.maxWarnDistance = Math.max(s.maxWarnDistance || 0, DEFAULT_SETTINGS.maxWarnDistance);
+    s.v = 2;
+  }
+  return s;
 }
 
 export function saveSettings(s) {

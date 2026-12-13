@@ -135,10 +135,19 @@
         <div data-panel="settings" hidden>
           <label for="setWarn">En az kaç metre kala uyarsın?</label>
           <select id="setWarn">
-            <option value="200">200 m</option><option value="300">300 m</option>
-            <option value="400">400 m</option><option value="500">500 m</option>
+            <option value="300">300 m</option><option value="400">400 m</option>
+            <option value="500">500 m</option><option value="600">600 m</option>
+            <option value="700">700 m</option>
           </select>
           <p class="muted">Hızlı giderken daha erken uyarır (kameraya yaklaşık 15 saniye kala).</p>
+          <label class="check"><input id="setBeep" type="checkbox" /> Kameraya 300 m kala "dıt dıt dıt" sinyali ver, hızlıysam hızımı söyle</label>
+          <label for="setOffset">Hız düzeltmesi (GPS hızına eklenir)</label>
+          <select id="setOffset">
+            <option value="0">0 km/sa</option><option value="2">+2 km/sa</option><option value="3">+3 km/sa</option>
+            <option value="4">+4 km/sa</option><option value="5">+5 km/sa</option><option value="6">+6 km/sa</option>
+            <option value="7">+7 km/sa</option><option value="8">+8 km/sa</option><option value="10">+10 km/sa</option>
+          </select>
+          <p class="muted">Araç göstergen GPS'ten biraz yüksek gösterir. Ziro'nun söylediği hız göstergenle aynı olsun diye bu kadar ekler.</p>
           <label for="setTol">Limitin kaç km/sa üstü "hızlı" sayılsın?</label>
           <select id="setTol">
             <option value="0">0</option><option value="3">3</option><option value="5">5</option><option value="10">10</option>
