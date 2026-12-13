@@ -39,26 +39,34 @@ a { color: var(--accent); }
 .leaflet-control-attribution { background: rgba(11,18,32,.7) !important; color: var(--muted) !important; font-size: 10px; margin-bottom: calc(92px + var(--safe-b)) !important; }
 .leaflet-control-attribution a { color: var(--muted) !important; }
 
-#crosshair {
-  position: fixed; left: 50%; top: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px;
-  pointer-events: none; z-index: 400; opacity: .8;
-  background:
-    linear-gradient(var(--accent), var(--accent)) center/2px 100% no-repeat,
-    linear-gradient(var(--accent), var(--accent)) center/100% 2px no-repeat;
-}
-body.driving #crosshair, body.driving #btnAdd { display: none; }
 
 #topbar {
-  position: fixed; top: 0; left: 0; right: 0; z-index: 1000; display: flex; justify-content: space-between; align-items: center;
-  padding: calc(8px + var(--safe-t)) 12px 8px; background: linear-gradient(rgba(11,18,32,.95), rgba(11,18,32,0));
+  position: fixed; top: 0; left: 0; right: 0; z-index: 1000; display: flex; gap: 8px; align-items: center;
+  padding: calc(8px + var(--safe-t)) 12px 8px; pointer-events: none;
 }
+#topbar > * { pointer-events: auto; }
+#searchBox {
+  flex: 1; display: flex; align-items: center; gap: 8px; background: rgba(19,28,46,.97); border: 1px solid #2a3a5c;
+  border-radius: 26px; padding: 0 6px 0 12px; height: 50px; box-shadow: 0 4px 16px rgba(0,0,0,.45);
+}
+#searchBox input { border: 0; background: transparent; min-height: 0; height: 100%; padding: 0; font-size: 16px; outline: none; }
+#searchBox input::-webkit-search-cancel-button { display: none; }
+button.flat { background: transparent; border: 0; min-height: 40px; min-width: 40px; padding: 6px; color: var(--muted); font-size: 18px; }
+#searchDrop {
+  position: fixed; top: calc(64px + var(--safe-t)); left: 12px; right: 12px; z-index: 1001; max-height: 60vh; overflow: auto;
+  background: var(--panel); border: 1px solid #2a3a5c; border-radius: 16px; box-shadow: 0 8px 24px rgba(0,0,0,.5); padding: 4px 0;
+  animation: fadeIn .15s ease-out;
+}
+#searchDrop li { cursor: pointer; padding: 10px 14px; }
+#searchDrop li:active { background: var(--panel2); }
+body.driving #searchBox { opacity: .9; }
 .brand { display: flex; gap: 8px; align-items: center; }
 .brand div { display: flex; flex-direction: column; line-height: 1.1; }
 .brand small { color: var(--muted); font-size: 11px; letter-spacing: .05em; }
 .icon-btn { min-width: 44px; padding: 8px; background: rgba(19,28,46,.9); font-size: 20px; }
 .icon-btn.round { border-radius: 50%; width: 52px; height: 52px; box-shadow: 0 4px 14px rgba(0,0,0,.4); }
 
-#fabs { position: fixed; right: 12px; bottom: calc(108px + var(--safe-b)); z-index: 1000; display: flex; flex-direction: column; gap: 10px; }
+#fabs { position: fixed; right: 12px; bottom: calc(108px + var(--safe-b)); z-index: 1000; transition: opacity .2s; display: flex; flex-direction: column; gap: 10px; }
 
 #bottombar {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 1000; display: flex; gap: 12px; align-items: center;
@@ -156,3 +164,56 @@ body.navigating #hud { top: calc(130px + var(--safe-t)); }
 .light-dot { background: #111; border: 2px solid #2ad18b; border-radius: 50%; font-size: 11px; display: flex; align-items: center; justify-content: center; }
 .light-dot.hit { border-color: var(--bad); }
 #destResults li { cursor: pointer; }
+
+/* Google Maps tarzı alt kartlar */
+.panel {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 1100; background: var(--panel); border-radius: 20px 20px 0 0;
+  padding: 14px 16px calc(16px + var(--safe-b)); box-shadow: 0 -8px 30px rgba(0,0,0,.5); max-height: 70vh; overflow: auto;
+  animation: slideUp .22s cubic-bezier(.2,.8,.2,1);
+}
+.panel::before { content: ''; display: block; width: 40px; height: 4px; border-radius: 2px; background: #2a3a5c; margin: -4px auto 10px; }
+@keyframes slideUp { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+.pc-head { display: flex; align-items: flex-start; gap: 8px; }
+.pc-title { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.pc-title b { font-size: 19px; overflow: hidden; text-overflow: ellipsis; }
+.pc-title small { color: var(--muted); font-size: 13px; }
+.pc-actions { display: flex; gap: 8px; margin-top: 14px; overflow-x: auto; }
+.pc-actions button { white-space: nowrap; border-radius: 22px; }
+.pc-actions button.primary { flex: 1; }
+#routePanel .chips { margin-top: 10px; }
+button.toggle.on { background: rgba(25,211,255,.15); border-color: var(--accent); color: var(--accent); }
+.rp-row { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; margin-top: 8px; border-radius: 14px; }
+.rp-row .rp-main { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.rp-row b { font-size: 18px; }
+.rp-row small { color: var(--muted); }
+.rp-row .tag { font-size: 12px; padding: 3px 8px; border-radius: 10px; background: var(--panel); color: var(--muted); }
+.rp-row.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent) inset; }
+.rp-row.on .tag { color: var(--accent); }
+.skeleton { height: 58px; border-radius: 14px; margin-top: 8px; background: linear-gradient(90deg, #1b2740 25%, #24345a 50%, #1b2740 75%); background-size: 200% 100%; animation: shimmer 1.1s infinite; }
+@keyframes shimmer { to { background-position: -200% 0; } }
+body.panel-open #bottombar, body.panel-open #fabs { opacity: 0; pointer-events: none; }
+
+/* İşaretçi (pin) */
+.pin-wrap { filter: drop-shadow(0 3px 4px rgba(0,0,0,.5)); }
+.pin { width: 30px; height: 30px; background: var(--bad); border: 3px solid #fff; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); animation: pinDrop .3s cubic-bezier(.3,1.6,.5,1); }
+.pin::after { content: ''; position: absolute; width: 10px; height: 10px; background: #fff; border-radius: 50%; left: 7px; top: 7px; }
+@keyframes pinDrop { from { transform: translateY(-30px) rotate(-45deg); opacity: 0; } to { transform: rotate(-45deg); opacity: 1; } }
+
+/* Yol tarifi alt bilgi */
+#navInfo { flex: 1; display: flex; align-items: center; gap: 10px; background: var(--panel); border: 1px solid #2a3a5c; border-radius: 16px; padding: 8px 10px 8px 16px; min-height: 60px; }
+#navInfo .ni-main { flex: 1; display: flex; flex-direction: column; }
+#navInfo b { font-size: 20px; color: var(--ok); }
+#navInfo small { color: var(--muted); }
+body.navigating #btnDrive { display: none; }
+#btnRecenter {
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(100px + var(--safe-b)); z-index: 1000;
+  border-radius: 22px; background: var(--panel); box-shadow: 0 4px 14px rgba(0,0,0,.5); animation: fadeIn .2s;
+}
+
+/* Akıcı konum işaretçisi: konumlar arasında kayarak ilerler */
+.leaflet-marker-icon.me-wrap { transition: transform 1s linear; }
+.no-glide .leaflet-marker-icon.me-wrap, .leaflet-zoom-anim .leaflet-marker-icon.me-wrap { transition: none !important; }
+.me { transition: transform .6s ease-out; }
+body.navigating #searchBox { visibility: hidden; }
+body.navigating #navBar { top: calc(8px + var(--safe-t)); right: 70px; }

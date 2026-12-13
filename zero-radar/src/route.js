@@ -294,3 +294,15 @@ export function formatDistance(m) {
   if (m < 1000) return `${Math.round(m / 10) * 10} m`;
   return `${(m / 1000).toFixed(1).replace('.', ',')} km`;
 }
+
+/** Dokunulan yerin adı (ör. "Atatürk Caddesi", "Girne"). */
+export async function reversePlace(p, fetchFn = fetch) {
+  const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=17&accept-language=tr&lat=${p.lat}&lon=${p.lng}`;
+  const res = await fetchFn(url);
+  if (!res.ok) return null;
+  const j = await res.json();
+  const a = j.address || {};
+  const name = j.name || a.road || a.neighbourhood || a.suburb || a.village || a.town || a.city || 'İşaretli yer';
+  const area = [a.suburb || a.neighbourhood || a.village, a.town || a.city || a.county].filter((x) => x && x !== name);
+  return { name, address: [...new Set(area)].join(', ') };
+}

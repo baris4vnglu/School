@@ -33,6 +33,8 @@ const engine = new AlertEngine(state.settings);
 const map = L.map('map', { zoomControl: false, attributionControl: true }).setView(KKTC, 9);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
   maxZoom: 19,
+  keepBuffer: 6,
+  updateWhenZooming: false,
   attribution: '© OpenStreetMap',
 }).addTo(map);
 const pointLayer = L.layerGroup().addTo(map);
@@ -57,7 +59,7 @@ function renderPoints() {
   pointLayer.clearLayers();
   for (const p of state.points) {
     L.marker([p.lat, p.lng], { icon: pointIcon(p), title: typeOf(p).label })
-      .on('click', () => openSheet(p))
+      .on('click', () => showPlace({ lat: p.lat, lng: p.lng, name: p.name || typeOf(p).label, pointId: p.id }))
       .addTo(pointLayer);
   }
   renderList();
@@ -81,7 +83,6 @@ function updateMe(fix, heading) {
   }
 }
 
-map.on('contextmenu', (e) => openSheet(null, e.latlng)); // uzun basma
 
 // ---------------- Konum ve uyarılar ----------------
 // speak=false: uygulamada yerel servis zaten konuşuyor, burada sadece ekran güncellenir.
@@ -90,7 +91,7 @@ function handleFix(fix, { speak = true } = {}) {
   const r = engine.update(fix, state.points);
   updateMe(fix, r.heading);
   if (state.driving) {
-    map.setView([fix.lat, fix.lng], Math.max(map.getZoom(), 15), { animate: true });
+    followMap(fix, r.heading);
     updateHud(r);
     if (nav.guide) guideStep(fix);
     for (const a of r.alerts) {
@@ -182,6 +183,12 @@ async function startDrive() {
       await P.startLocation(
         (f) => handleFix(f, { speak: !P.isNative }),
         (e) => {
+          // GPS bir an kaybolursa (tünel, kapalı alan) sürüş devam eder; uyarıyı sık gösterme
+          if (e?.code === 2 || e?.code === 3) {
+            if (Date.now() - (state.gpsWarnAt || 0) > 60_000) toast(locErr(e), 3000);
+            state.gpsWarnAt = Date.now();
+            return;
+          }
           toast(locErr(e), 6000);
           if (P.isNative) stopDrive();
         },
@@ -224,12 +231,15 @@ async function stopDrive({ fromService = false } = {}) {
 
 function locErr(e) {
   if (e?.code === 1 || e?.code === 'NOT_AUTHORIZED') return 'Konum izni gerekli. Tarayıcı/telefon ayarlarından izin ver.';
+  if (e?.code === 2 || e?.code === 3) return 'GPS sinyali bekleniyor…';
   return 'Konum alınamadı: ' + (e?.message || 'bilinmeyen hata');
 }
 
 $('btnDrive').onclick = () => (state.driving ? stopDrive() : startDrive());
 
 $('btnLocate').onclick = async () => {
+  follow.on = true;
+  $('btnRecenter').hidden = true;
   if (state.lastFix) return map.setView([state.lastFix.lat, state.lastFix.lng], 16);
   try {
     const p = await P.getCurrentLocation();
@@ -343,7 +353,6 @@ function openSheet(p, latlng) {
   state.editing = p ? { id: p.id, lat: p.lat, lng: p.lng } : { id: null, lat: c.lat, lng: c.lng };
   $('sheetTitle').textContent = p ? 'Noktayı düzenle' : 'Nokta ekle';
   $('sheetDelete').hidden = !p;
-  $('sheetGo').hidden = !p;
   sheetLimit = p ? p.limit : null;
   $('limitInput').value = sheetLimit && !LIMITS.includes(sheetLimit) ? sheetLimit : '';
   $('nameInput').value = p?.name || '';
@@ -357,7 +366,21 @@ function closeSheet() {
   state.editing = null;
 }
 
-$('btnAdd').onclick = () => openSheet(null);
+// ＋ : bulunduğun yere nokta ekle (konum yoksa haritanın ortasına)
+$('btnAdd').onclick = async () => {
+  let at = state.lastFix && Date.now() - state.lastFix.time < 60_000 ? state.lastFix : null;
+  if (!at) {
+    try {
+      const p = await P.getCurrentLocation();
+      handleFix({ ...p, speed: null, heading: null, accuracy: 30, time: Date.now() }, { speak: false });
+      at = p;
+    } catch {
+      at = map.getCenter();
+      toast('Konum alınamadı; haritanın ortasına ekliyorum.');
+    }
+  }
+  openSheet(null, { lat: at.lat, lng: at.lng });
+};
 $('sheetCancel').onclick = closeSheet;
 $('sheet').onclick = (e) => {
   if (e.target === $('sheet')) closeSheet();
@@ -381,19 +404,19 @@ $('sheetSave').onclick = () => {
   }
   persist();
   closeSheet();
+  if (place && !place.pointId) hidePlace();
+  else if (place?.pointId === ed.id) {
+    const p = state.points.find((x) => x.id === ed.id);
+    if (p) showPlace({ lat: p.lat, lng: p.lng, name: p.name || typeOf(p).label, pointId: p.id });
+  }
   toast('Kaydedildi');
-};
-$('sheetGo').onclick = () => {
-  const ed = state.editing;
-  const p = ed && state.points.find((x) => x.id === ed.id);
-  closeSheet();
-  if (p) openRoute({ lat: p.lat, lng: p.lng, name: p.name || typeOf(p).label });
 };
 $('sheetDelete').onclick = () => {
   const id = state.editing?.id;
   if (!id || !confirm('Bu nokta silinsin mi?')) return;
   removePoint(id);
   closeSheet();
+  if (place?.pointId === id) hidePlace();
 };
 
 /** Noktayı siler. Paketten geldiyse bir daha eklenmemesi için not edilir. */
@@ -801,121 +824,190 @@ async function maybeAskBackground() {
 $('btnBg').onclick = maybeAskBackground;
 
 
-// ---------------- Rota ----------------
+// ---------------- İşaretçi, yer kartı, arama (Google Maps gibi) ----------------
 const routeLayer = L.layerGroup().addTo(map);
 const nav = {
-  dest: null, // { lat, lng, name }
-  result: null, // planRoutes sonucu
+  dest: null, // { lat, lng, name, pointId? }
+  result: null,
   chosen: null,
   guide: null,
+  from: null,
   avoid: localStorage.getItem('zr.route.avoid') === '1',
   osm: localStorage.getItem('zr.route.osm') !== '0',
   lastReroute: 0,
   busy: false,
+  reqId: 0,
 };
 const OSM_KEY = 'zr.osmLights.v1';
 const OSM_TTL = 7 * 24 * 3600 * 1000;
+let pinMarker = null;
+let place = null; // kartta gösterilen yer
 
+function setPanel(id) {
+  for (const x of ['placeCard', 'routePanel']) $(x).hidden = x !== id;
+  document.body.classList.toggle('panel-open', !!id);
+}
+
+/** Haritada bir yeri işaretler ve kartını açar. */
+function showPlace(pl, { fly = false } = {}) {
+  if (nav.guide) return;
+  place = pl;
+  closeSearch();
+  routeLayer.clearLayers();
+  nav.result = null;
+  if (pl.pointId) {
+    pinMarker?.remove();
+    pinMarker = null;
+  } else {
+    const icon = L.divIcon({ className: 'pin-wrap', html: '<div class="pin"></div>', iconSize: [30, 42], iconAnchor: [15, 40] });
+    if (!pinMarker) {
+      pinMarker = L.marker([pl.lat, pl.lng], { icon, draggable: true, zIndexOffset: 900 }).addTo(map);
+      pinMarker.on('dragend', () => {
+        const ll = pinMarker.getLatLng();
+        showPlace({ lat: ll.lat, lng: ll.lng, name: 'İşaretli yer' });
+      });
+    } else pinMarker.setLatLng([pl.lat, pl.lng]).setIcon(icon);
+  }
+  $('pcTitle').textContent = pl.name || 'İşaretli yer';
+  $('pcSub').textContent = placeSub(pl, pl.address);
+  $('pcAdd').hidden = !!pl.pointId;
+  $('pcEdit').hidden = !pl.pointId;
+  setPanel('placeCard');
+  if (fly) map.flyTo([pl.lat, pl.lng], Math.max(map.getZoom(), 15), { duration: 0.6 });
+  if (!pl.pointId && !pl.address) reverseName(pl);
+}
+
+function placeSub(pl, address) {
+  const ref = state.lastFix && Date.now() - state.lastFix.time < 120_000 ? state.lastFix : null;
+  const parts = [];
+  if (address) parts.push(address);
+  if (ref) parts.push(`${R.formatDistance(distance(ref, pl))} uzakta`);
+  if (pl.pointId) {
+    const p = state.points.find((x) => x.id === pl.pointId);
+    if (p) parts.unshift(typeOf(p).label + (p.limit ? ` · ${p.limit} km/sa` : ''));
+  }
+  return parts.join(' · ') || `${pl.lat.toFixed(5)}, ${pl.lng.toFixed(5)}`;
+}
+
+async function reverseName(pl) {
+  try {
+    const r = await R.reversePlace(pl);
+    if (place !== pl || !r) return;
+    pl.address = r.address;
+    if (!pl.custom) pl.name = r.name;
+    $('pcTitle').textContent = pl.name;
+    $('pcSub').textContent = placeSub(pl, pl.address);
+  } catch {}
+}
+
+function hidePlace() {
+  place = null;
+  pinMarker?.remove();
+  pinMarker = null;
+  routeLayer.clearLayers();
+  nav.result = null;
+  nav.reqId++;
+  setPanel(null);
+}
+
+map.on('click', (e) => {
+  if (nav.guide) return closeSearch();
+  if (!$('searchDrop').hidden) return closeSearch();
+  showPlace({ lat: e.latlng.lat, lng: e.latlng.lng, name: 'İşaretli yer' });
+});
+map.on('contextmenu', (e) => {
+  if (nav.guide) return;
+  showPlace({ lat: e.latlng.lat, lng: e.latlng.lng, name: 'İşaretli yer' });
+});
+
+$('pcClose').onclick = hidePlace;
+$('pcAdd').onclick = () => place && openSheet(null, { lat: place.lat, lng: place.lng });
+$('pcEdit').onclick = () => {
+  const p = place && state.points.find((x) => x.id === place.pointId);
+  if (p) openSheet(p);
+};
+$('pcRoute').onclick = () => place && openRoutePanel(place);
+$('pcStart').onclick = async () => {
+  if (!place) return;
+  await openRoutePanel(place);
+  if (nav.chosen) startGuidance();
+};
+
+// Arama çubuğu
+let searchTimer;
+let searchItems = [];
 function savedPlaces() {
   return state.points.filter((p) => !typeOf(p).alert && p.type !== 'light' && p.id !== 'demo');
 }
-
-function openRoute(dest = null) {
-  closeMenu();
-  $('routeSheet').hidden = false;
-  $('setAvoid').checked = nav.avoid;
-  $('setOsmLights').checked = nav.osm;
-  const places = savedPlaces();
-  $('destChips').innerHTML =
-    places.map((p) => `<button data-id="${p.id}">${typeOf(p).icon} ${escapeHtml(p.name || typeOf(p).label)}</button>`).join('') +
-    `<button data-id="center">＋ Haritanın ortası</button>`;
-  const n = state.points.filter((p) => p.type === 'light').length;
-  $('lightInfo').textContent =
-    `Senin eklediğin ışık: ${n}. Işık eklemek için haritada o yere uzun bas → 🚦 Trafik lambası, ya da sürerken Ziro'ya "ışık" de.`;
-  $('destResults').innerHTML = '';
-  if (dest) setDest(dest);
-  else if (!nav.dest) {
-    $('destChosen').hidden = true;
-  }
-  renderRouteResults();
+function renderSearch(results = null, msg = '') {
+  const q = $('searchInput').value.trim().toLocaleLowerCase('tr-TR');
+  const saved = savedPlaces()
+    .filter((p) => !q || (p.name || typeOf(p).label).toLocaleLowerCase('tr-TR').includes(q) || typeOf(p).label.toLocaleLowerCase('tr-TR').includes(q))
+    .map((p) => ({ lat: p.lat, lng: p.lng, name: p.name || typeOf(p).label, sub: typeOf(p).label, icon: typeOf(p).icon, pointId: p.id }));
+  searchItems = [...saved, ...(results || []).map((r) => ({ ...r, icon: '📍' }))];
+  const rows = searchItems.map(
+    (it, i) => `<li data-i="${i}"><span class="li-icon">${it.icon}</span><span class="li-main"><b>${escapeHtml(it.name)}</b><small>${escapeHtml(it.sub || '')}</small></span></li>`,
+  );
+  if (msg) rows.push(`<li class="muted">${escapeHtml(msg)}</li>`);
+  if (!rows.length) rows.push('<li class="muted">Kayıtlı yerin yok. Yer ara ya da haritada bir yere dokun.</li>');
+  $('searchList').innerHTML = rows.join('');
+  $('searchDrop').hidden = false;
 }
-
-function closeRoute() {
-  $('routeSheet').hidden = true;
-  if (!nav.guide) routeLayer.clearLayers();
-}
-
-function setDest(d) {
-  nav.dest = d;
-  nav.result = null;
-  nav.chosen = null;
-  $('destChosen').hidden = false;
-  $('destChosen').textContent = `Hedef: ${d.name}`;
-  $('destResults').innerHTML = '';
-  routeLayer.clearLayers();
-  renderRouteResults();
-}
-
-$('btnRoute').onclick = () => openRoute();
-$('routeClose').onclick = closeRoute;
-$('routeSheet').onclick = (e) => {
-  if (e.target === $('routeSheet')) closeRoute();
-};
-$('setAvoid').onchange = () => {
-  nav.avoid = $('setAvoid').checked;
-  localStorage.setItem('zr.route.avoid', nav.avoid ? '1' : '0');
-  if (nav.result) findRoute();
-};
-$('setOsmLights').onchange = () => {
-  nav.osm = $('setOsmLights').checked;
-  localStorage.setItem('zr.route.osm', nav.osm ? '1' : '0');
-  if (nav.result) findRoute();
-};
-$('destChips').onclick = (e) => {
-  const b = e.target.closest('button');
-  if (!b) return;
-  if (b.dataset.id === 'center') {
-    const c = map.getCenter();
-    return setDest({ lat: c.lat, lng: c.lng, name: 'Haritanın ortasındaki yer (＋)' });
-  }
-  const p = state.points.find((x) => x.id === b.dataset.id);
-  if (p) setDest({ lat: p.lat, lng: p.lng, name: p.name || typeOf(p).label });
-};
-
-let searchTimer;
-let searchResults = [];
-async function runSearch() {
-  const q = $('destSearch').value.trim();
-  if (q.length < 3) return;
-  try {
-    searchResults = await R.searchPlaces(q);
-    $('destResults').innerHTML = searchResults.length
-      ? searchResults.map((r, i) => `<li data-i="${i}"><span class="li-main"><b>${escapeHtml(r.name.split(',')[0])}</b><small>${escapeHtml(r.name)}</small></span></li>`).join('')
-      : '<li class="muted">Bulunamadı. Haritada yeri ortaya getirip "＋ Haritanın ortası"nı seçebilirsin.</li>';
-  } catch {
-    toast('Arama yapılamadı. İnternet bağlantını kontrol et.');
-  }
-}
-$('destSearch').oninput = () => {
+function closeSearch() {
   clearTimeout(searchTimer);
-  searchTimer = setTimeout(runSearch, 700);
+  $('searchDrop').hidden = true;
+  $('searchInput').blur();
+  $('searchClear').hidden = !$('searchInput').value;
+}
+const searchFocused = () => document.activeElement === $('searchInput');
+async function runSearch() {
+  const q = $('searchInput').value.trim();
+  if (!searchFocused()) return;
+  if (q.length < 3) return renderSearch();
+  renderSearch(null, 'Aranıyor…');
+  try {
+    const res = await R.searchPlaces(q);
+    if ($('searchInput').value.trim() !== q || !searchFocused()) return;
+    renderSearch(
+      res.map((r) => ({ lat: r.lat, lng: r.lng, name: r.name.split(',')[0], sub: r.name.split(',').slice(1, 3).join(',').trim() })),
+      res.length ? '' : 'Bulunamadı. Haritada yere dokunabilirsin.',
+    );
+  } catch {
+    renderSearch(null, 'Arama yapılamadı. İnternet bağlantını kontrol et.');
+  }
+}
+$('searchInput').onfocus = () => renderSearch();
+$('searchInput').oninput = () => {
+  $('searchClear').hidden = !$('searchInput').value;
+  renderSearch();
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(runSearch, 600);
 };
-$('destSearch').onkeydown = (e) => {
+$('searchInput').onkeydown = (e) => {
   if (e.key === 'Enter') {
     clearTimeout(searchTimer);
     runSearch();
-  }
+  } else if (e.key === 'Escape') closeSearch();
 };
-$('destResults').onclick = (e) => {
+$('searchClear').onclick = () => {
+  $('searchInput').value = '';
+  $('searchClear').hidden = true;
+  renderSearch();
+  $('searchInput').focus();
+};
+$('searchList').onclick = (e) => {
   const li = e.target.closest('li[data-i]');
-  const r = li && searchResults[Number(li.dataset.i)];
-  if (r) setDest({ lat: r.lat, lng: r.lng, name: r.name.split(',')[0] });
+  const it = li && searchItems[Number(li.dataset.i)];
+  if (!it) return;
+  showPlace({ lat: it.lat, lng: it.lng, name: it.name, address: it.sub, pointId: it.pointId, custom: true }, { fly: true });
 };
 
+// ---------------- Rota ----------------
 async function getOrigin() {
   const f = state.lastFix;
   if (f && Date.now() - f.time < 30_000) return { lat: f.lat, lng: f.lng, heading: engine.heading };
   const p = await P.getCurrentLocation();
+  handleFix({ ...p, speed: null, heading: null, accuracy: 30, time: Date.now() }, { speak: false });
   return { lat: p.lat, lng: p.lng };
 }
 
@@ -935,7 +1027,6 @@ async function osmLights(from, to) {
   try {
     const lights = await R.fetchOsmLights(box);
     cache[key] = { at: Date.now(), lights };
-    // en fazla 12 bölge sakla
     const keys = Object.keys(cache).sort((a, c) => cache[c].at - cache[a].at);
     for (const k of keys.slice(12)) delete cache[k];
     try {
@@ -943,7 +1034,6 @@ async function osmLights(from, to) {
     } catch {}
     return lights;
   } catch {
-    toast('Haritadaki ışıklar alınamadı; sadece senin eklediklerin kullanılıyor.', 4000);
     return hit ? hit.lights : [];
   }
 }
@@ -951,141 +1041,212 @@ async function osmLights(from, to) {
 async function allLights(from, to) {
   const mine = state.points.filter((p) => p.type === 'light').map((p) => ({ id: p.id, lat: p.lat, lng: p.lng }));
   const osm = await osmLights(from, to);
-  return [...mine, ...osm.filter((o) => !mine.some((m) => distance(m, o) < 10))];
+  return { lights: [...mine, ...osm.filter((o) => !mine.some((m) => distance(m, o) < 10))], mine: mine.length, osm: osm.length };
 }
 
 async function computeRoute(from, to) {
-  const lights = await allLights(from, to);
-  const res = await R.planRoutes({
-    from,
-    to,
-    lights,
-    avoid: nav.avoid,
-    fetchRoute: (f, t, ex) => R.fetchValhalla(f, t, ex),
-  });
-  return { ...res, lights };
+  const L2 = await allLights(from, to);
+  const res = await R.planRoutes({ from, to, lights: L2.lights, avoid: nav.avoid, fetchRoute: (f, t, ex) => R.fetchValhalla(f, t, ex) });
+  return { ...res, lights: L2.lights, mine: L2.mine, osm: L2.osm };
 }
-
-async function findRoute() {
-  if (!nav.dest) return toast('Önce nereye gideceğini seç.');
-  if (nav.busy) return;
-  nav.busy = true;
-  $('routeFind').textContent = 'Hesaplanıyor…';
-  $('routeFind').disabled = true;
-  try {
-    const from = await getOrigin();
-    nav.from = from;
-    nav.result = await computeRoute(from, nav.dest);
-    nav.chosen = nav.result.best;
-    renderRouteResults();
-    drawRoutes();
-    const all = nav.result.routes.flatMap((r) => r.line);
-    map.fitBounds(L.latLngBounds(all.map((p) => [p.lat, p.lng])).pad(0.15));
-  } catch (e) {
-    toast(e.code === 1 || e.code === 'NOT_AUTHORIZED' ? locErr(e) : `Rota bulunamadı: ${e.message || e}`, 6000);
-  } finally {
-    nav.busy = false;
-    $('routeFind').textContent = nav.result ? '↻ Yeniden hesapla' : 'Rotayı bul';
-    $('routeFind').disabled = false;
-  }
-}
-$('routeFind').onclick = findRoute;
 
 function routeOptions() {
   const r = nav.result;
   if (!r) return [];
-  const opts = [{ key: 'fastest', route: r.fastest, title: '⚡ En hızlı' }];
-  if (nav.avoid && r.best !== r.fastest) {
-    opts.push({ key: 'best', route: r.best, title: r.best.lightCount === 0 ? '🚦 Işıksız' : '🚦 En az ışıklı' });
+  const opts = [{ key: 'fastest', route: r.fastest, tag: 'En hızlı' }];
+  if (nav.avoid && r.best !== r.fastest) opts.push({ key: 'best', route: r.best, tag: r.best.lightCount === 0 ? 'Işıksız' : 'En az ışık' });
+  // Valhalla'nın önerdiği diğer yollar (ışık sayısıyla), en fazla 3 seçenek
+  for (const x of r.routes) {
+    if (opts.length >= 3) break;
+    if (opts.some((o) => o.route === x || Math.abs(o.route.time - x.time) < 30 && Math.abs(o.route.length - x.length) < 200)) continue;
+    opts.push({ key: `alt${opts.length}`, route: x, tag: 'Alternatif' });
   }
   return opts;
 }
 
-function renderRouteResults() {
-  const opts = routeOptions();
-  $('routeGoRow').hidden = !opts.length;
-  $('routeNote').hidden = !opts.length;
-  if (!opts.length) {
-    $('routeResults').innerHTML = '';
-    return;
+function toggleBtn(id, on) {
+  $(id).classList.toggle('on', on);
+}
+
+async function openRoutePanel(dest) {
+  nav.dest = { lat: dest.lat, lng: dest.lng, name: dest.name || 'İşaretli yer' };
+  $('rpTitle').textContent = nav.dest.name;
+  toggleBtn('rpAvoid', nav.avoid);
+  toggleBtn('rpOsm', nav.osm);
+  $('rpOsm').hidden = !nav.avoid;
+  setPanel('routePanel');
+  await findRoute();
+}
+
+async function findRoute() {
+  const id = ++nav.reqId;
+  nav.busy = true;
+  $('rpList').innerHTML = '<div class="skeleton"></div><div class="skeleton"></div>';
+  $('rpMsg').textContent = 'Rota hesaplanıyor…';
+  $('rpStart').disabled = true;
+  $('rpGmaps').disabled = true;
+  try {
+    const from = await getOrigin();
+    const res = await computeRoute(from, nav.dest);
+    if (id !== nav.reqId) return;
+    nav.from = from;
+    nav.result = res;
+    nav.chosen = nav.avoid ? res.best : res.fastest;
+    renderRouteList();
+    drawRoutes();
+    const all = res.routes.flatMap((r) => r.line).map((p) => [p.lat, p.lng]);
+    const panelH = $('routePanel').offsetHeight || 300;
+    map.flyToBounds(L.latLngBounds(all), { paddingTopLeft: [30, 80], paddingBottomRight: [30, panelH + 20], duration: 0.6 });
+  } catch (e) {
+    if (id !== nav.reqId) return;
+    nav.result = null;
+    $('rpList').innerHTML = '';
+    $('rpMsg').textContent = e.code === 1 || e.code === 'NOT_AUTHORIZED' ? locErr(e) : `Rota bulunamadı: ${e.message || e}`;
+  } finally {
+    if (id === nav.reqId) {
+      nav.busy = false;
+      $('rpStart').disabled = !nav.result;
+      $('rpGmaps').disabled = !nav.result;
+    }
   }
+}
+
+function renderRouteList() {
+  const r = nav.result;
   const lightTxt = (n) => (n === 0 ? 'ışık yok' : `${n} ışık`);
-  let html = opts
+  $('rpList').innerHTML = routeOptions()
     .map(
-      (o) => `<button class="route-opt ${o.route === nav.chosen ? 'on' : ''}" data-key="${o.key}">
-        <b>${o.title} · ${R.formatDuration(o.route.time)}</b>
-        <small>${R.formatDistance(o.route.length)} · 🚦 ${lightTxt(o.route.lightCount)}</small></button>`,
+      (o) => `<button class="rp-row ${o.route === nav.chosen ? 'on' : ''}" data-key="${o.key}">
+        <span class="rp-main"><b>${R.formatDuration(o.route.time)}</b><small>${R.formatDistance(o.route.length)} · 🚦 ${lightTxt(o.route.lightCount)}</small></span>
+        <span class="tag">${o.tag}</span></button>`,
     )
     .join('');
-  if (nav.avoid && nav.result.best.lightCount > 0) {
-    html += `<p class="muted">Bazı ışıklardan kaçan başka bir yol yok; en az ışıklı yol gösteriliyor.</p>`;
-  } else if (nav.avoid && nav.result.best === nav.result.fastest) {
-    html += `<p class="muted">En hızlı yol zaten ${nav.result.best.lightCount === 0 ? 'ışıksız' : 'en az ışıklı'}.</p>`;
+  let msg = '';
+  if (nav.avoid) {
+    msg = `Işıklar: senin eklediğin ${r.mine}${nav.osm ? ` + haritadan ${r.osm}` : ''}.`;
+    if (r.best.lightCount > 0) msg += ' Bazı ışıklardan kaçan başka yol yok.';
+    if (!r.mine && !r.osm) msg = 'Bu bölgede bilinen ışık yok. Işık eklemek için o yere dokun → "＋ Nokta ekle" → 🚦.';
   }
-  $('routeResults').innerHTML = html;
+  $('rpMsg').textContent = msg;
 }
-$('routeResults').onclick = (e) => {
+
+$('rpList').onclick = (e) => {
   const b = e.target.closest('[data-key]');
-  if (!b) return;
-  nav.chosen = b.dataset.key === 'best' ? nav.result.best : nav.result.fastest;
-  renderRouteResults();
+  const o = b && routeOptions().find((x) => x.key === b.dataset.key);
+  if (!o) return;
+  nav.chosen = o.route;
+  renderRouteList();
   drawRoutes();
+};
+$('rpAvoid').onclick = () => {
+  nav.avoid = !nav.avoid;
+  localStorage.setItem('zr.route.avoid', nav.avoid ? '1' : '0');
+  toggleBtn('rpAvoid', nav.avoid);
+  $('rpOsm').hidden = !nav.avoid;
+  findRoute();
+};
+$('rpOsm').onclick = () => {
+  nav.osm = !nav.osm;
+  localStorage.setItem('zr.route.osm', nav.osm ? '1' : '0');
+  toggleBtn('rpOsm', nav.osm);
+  findRoute();
+};
+$('rpClose').onclick = () => {
+  nav.reqId++;
+  routeLayer.clearLayers();
+  nav.result = null;
+  if (place) setPanel('placeCard');
+  else setPanel(null);
 };
 
 function drawRoutes() {
   routeLayer.clearLayers();
-  const ll = (line) => line.map((p) => [p.lat, p.lng]);
   const r = nav.result;
-  if (!r) return;
-  for (const o of routeOptions()) {
-    if (o.route === nav.chosen) continue;
-    L.polyline(ll(o.route.line), { color: '#8a98b8', weight: 5, opacity: 0.7, dashArray: '8 8' }).addTo(routeLayer);
+  if (!r || !nav.chosen) return;
+  const ll = (line) => line.map((p) => [p.lat, p.lng]);
+  if (!nav.guide) {
+    for (const o of routeOptions()) {
+      if (o.route === nav.chosen) continue;
+      L.polyline(ll(o.route.line), { color: '#5b6b8f', weight: 7, opacity: 0.85 })
+        .on('click', (e) => {
+          L.DomEvent.stop(e);
+          nav.chosen = o.route;
+          renderRouteList();
+          drawRoutes();
+        })
+        .addTo(routeLayer);
+    }
   }
-  L.polyline(ll(nav.chosen.line), { color: '#19d3ff', weight: 7, opacity: 0.9 }).addTo(routeLayer);
-  const hit = new Set(nav.chosen.lights);
-  // yakındaki ışıkları göster: rotadakiler kırmızı çerçeveli
-  const shown = r.lights.filter((l) => hit.has(l) || r.routes.some((x) => x.lights.includes(l)));
-  for (const l of shown) {
+  L.polyline(ll(nav.chosen.line), { color: '#0b6fa8', weight: 11, opacity: 1, interactive: false }).addTo(routeLayer);
+  L.polyline(ll(nav.chosen.line), { color: '#19d3ff', weight: 7, opacity: 1, interactive: false }).addTo(routeLayer);
+  for (const l of nav.chosen.lights) {
     L.marker([l.lat, l.lng], {
-      icon: L.divIcon({ className: `light-dot ${hit.has(l) ? 'hit' : ''}`, html: '🚦', iconSize: [22, 22], iconAnchor: [11, 11] }),
+      icon: L.divIcon({ className: 'light-dot hit', html: '🚦', iconSize: [22, 22], iconAnchor: [11, 11] }),
       interactive: false,
     }).addTo(routeLayer);
   }
-  L.marker([nav.dest.lat, nav.dest.lng], { title: nav.dest.name }).addTo(routeLayer);
+  if (!pinMarker || nav.guide) {
+    L.marker([nav.dest.lat, nav.dest.lng], {
+      icon: L.divIcon({ className: 'pin-wrap', html: '<div class="pin"></div>', iconSize: [30, 42], iconAnchor: [15, 40] }),
+      interactive: false,
+      zIndexOffset: 800,
+    }).addTo(routeLayer);
+  }
 }
 
-$('routeGmaps').onclick = () => {
+$('rpGmaps').onclick = () => {
   if (!nav.chosen || !nav.from) return;
   const url = R.googleMapsUrl(nav.from, nav.dest, nav.chosen.line, nav.chosen === nav.result.fastest ? 0 : 8);
+  if (nav.chosen !== nav.result.fastest) toast('Google Maps aynı yoldan gitsin diye rotaya ara duraklar ekledim.', 5000);
   if (P.isNative) location.href = url;
   else window.open(url, '_blank', 'noopener');
 };
-
-$('routeGo').onclick = () => startGuidance();
+$('rpStart').onclick = () => startGuidance();
 
 async function startGuidance() {
   if (!nav.chosen) return;
   P.unlockAudio();
   nav.guide = new Guide(nav.chosen);
   nav.lastReroute = Date.now();
-  $('routeSheet').hidden = true;
+  nav.startedAt = Date.now();
+  pinMarker?.remove();
+  pinMarker = null;
+  setPanel(null);
+  closeSearch();
   $('navBar').hidden = false;
+  $('navInfo').hidden = false;
   document.body.classList.add('navigating');
-  $('navText').textContent = nav.dest.name;
-  $('navSub').textContent = `${R.formatDuration(nav.chosen.time)} · ${R.formatDistance(nav.chosen.length)}`;
+  $('navText').textContent = 'Yola çık';
+  $('navSub').textContent = nav.dest.name;
+  updateEta(nav.chosen.length, nav.chosen.time);
   drawRoutes();
+  follow.on = true;
+  $('btnRecenter').hidden = true;
   if (!state.driving) await startDrive();
-  if (state.lastFix && Date.now() - state.lastFix.time < 30_000) guideStep(state.lastFix);
+  const f = state.lastFix;
+  if (f && Date.now() - f.time < 30_000) {
+    map.setView([f.lat, f.lng], 17, { animate: true });
+    guideStep(f);
+  }
+}
+
+function updateEta(remainingM, remainingS) {
+  const arrive = new Date(Date.now() + remainingS * 1000);
+  $('niEta').textContent = `${R.formatDuration(remainingS)} · ${arrive.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}`;
+  $('niRest').textContent = `${R.formatDistance(remainingM)} · ${nav.dest?.name || ''}`;
 }
 
 function stopGuidance({ quiet = false } = {}) {
   nav.guide = null;
+  nav.result = null;
+  place = null;
   $('navBar').hidden = true;
+  $('navInfo').hidden = true;
   document.body.classList.remove('navigating');
   routeLayer.clearLayers();
   if (!quiet) toast('Rota kapatıldı');
 }
-$('navStop').onclick = () => stopGuidance();
+$('niStop').onclick = () => stopGuidance();
 
 async function guideStep(fix) {
   const g = nav.guide;
@@ -1095,12 +1256,16 @@ async function guideStep(fix) {
   if (r.arrived) {
     $('navText').textContent = 'Hedefe vardın 🎉';
     $('navSub').textContent = nav.dest.name;
+    $('niEta').textContent = 'Vardın';
     setTimeout(() => nav.guide === g && stopGuidance({ quiet: true }), 8000);
     return;
   }
   if (r.next) {
     $('navText').textContent = `${R.formatDistance(r.distToNext)} · ${r.next.text}`;
-    $('navSub').textContent = `Kalan ${R.formatDistance(r.remaining)} · ${nav.dest.name}`;
+    $('navSub').textContent = r.next.street || nav.dest.name;
+    // kalan süre: rotanın ortalama hızıyla
+    const avg = nav.chosen.length / Math.max(1, nav.chosen.time);
+    updateEta(r.remaining, r.remaining / avg);
   }
   if (r.offRoute && Date.now() - nav.lastReroute > 20_000 && !nav.busy) {
     nav.lastReroute = Date.now();
@@ -1111,9 +1276,10 @@ async function guideStep(fix) {
       const from = { lat: fix.lat, lng: fix.lng, heading: engine.heading };
       nav.from = from;
       nav.result = await computeRoute(from, nav.dest);
-      nav.chosen = nav.result.best;
+      nav.chosen = nav.avoid ? nav.result.best : nav.result.fastest;
       if (nav.guide === g) {
         nav.guide = new Guide(nav.chosen);
+        nav.guide.started = true; // ilk talimatı tekrar okuma
         drawRoutes();
       }
     } catch {
@@ -1131,31 +1297,53 @@ async function voiceRoute(cmd) {
     localStorage.setItem('zr.route.avoid', '1');
   }
   if (!cmd.to) {
-    openRoute();
-    return P.say('Nereye gitmek istiyorsun? Ekrandan seç.');
+    $('searchInput').focus();
+    return P.say('Nereye gitmek istiyorsun? Haritada yere dokun ya da yukarıdan ara.');
   }
   const ref = state.lastFix || map.getCenter();
-  const p = state.points
-    .filter((x) => x.type === cmd.to)
-    .sort((a, b) => distance(ref, a) - distance(ref, b))[0];
+  const p = state.points.filter((x) => x.type === cmd.to).sort((a, b) => distance(ref, a) - distance(ref, b))[0];
   if (!p) {
     const what = { home: 'evin', work: 'işyerin', friend: 'arkadaşının yeri' }[cmd.to];
     return P.say(`Kayıtlı ${what} yok. Önce haritada işaretle.`);
   }
-  nav.dest = { lat: p.lat, lng: p.lng, name: p.name || typeOf(p).label };
   P.say('Rota hesaplanıyor.');
-  try {
-    const from = await getOrigin();
-    nav.from = from;
-    nav.result = await computeRoute(from, nav.dest);
-    nav.chosen = nav.avoid ? nav.result.best : nav.result.fastest;
-    const n = nav.chosen.lightCount;
-    await P.say(`Rota hazır. ${R.formatDuration(nav.chosen.time).replace('dk', 'dakika').replace('sa', 'saat')}, ${n === 0 ? 'ışık yok' : `${n} ışık`}.`);
-    startGuidance();
-  } catch (e) {
-    P.say('Rota bulunamadı.');
-    toast(`Rota bulunamadı: ${e.message || e}`, 5000);
+  place = { lat: p.lat, lng: p.lng, name: p.name || typeOf(p).label, pointId: p.id };
+  await openRoutePanel(place);
+  if (!nav.chosen) return P.say('Rota bulunamadı.');
+  const n = nav.chosen.lightCount;
+  await P.say(`Rota hazır. ${R.formatDuration(nav.chosen.time).replace('dk', 'dakika').replace('sa', 'saat')}, ${n === 0 ? 'ışık yok' : `${n} ışık`}.`);
+  startGuidance();
+}
+
+// ---------------- Haritayı akıcı takip ----------------
+const follow = { on: true, programmatic: false };
+map.on('dragstart', () => {
+  if (!state.driving) return;
+  follow.on = false;
+  $('btnRecenter').hidden = false;
+});
+$('btnRecenter').onclick = () => {
+  follow.on = true;
+  $('btnRecenter').hidden = true;
+  const f = state.lastFix;
+  if (f) map.setView([f.lat, f.lng], nav.guide ? 17 : Math.max(map.getZoom(), 16), { animate: true });
+};
+// Yakınlaştırma sırasında konum işaretçisi kaymasın
+map.on('zoomstart', () => map.getContainer().classList.add('no-glide'));
+map.on('zoomend', () => setTimeout(() => map.getContainer().classList.remove('no-glide'), 60));
+
+/** Sürüşte haritayı yumuşakça kaydırır; yol tarifinde konumu biraz aşağıda tutar (önünü görürsün). */
+function followMap(fix, heading) {
+  if (!follow.on) return;
+  const z = map.getZoom();
+  let target = L.latLng(fix.lat, fix.lng);
+  if (nav.guide && heading != null) {
+    const size = map.getSize();
+    const ahead = Math.min(size.x, size.y) * 0.22;
+    const px = map.project(target, z).add([Math.sin((heading * Math.PI) / 180) * ahead, -Math.cos((heading * Math.PI) / 180) * ahead]);
+    target = map.unproject(px, z);
   }
+  map.panTo(target, { animate: true, duration: 1, easeLinearity: 1, noMoveStart: true });
 }
 
 // Android Auto ekranından "+ Kamera" ile eklenenleri al

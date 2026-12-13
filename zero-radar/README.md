@@ -7,7 +7,7 @@ Hem **web sitesi** hem **Android uygulaması** olarak çalışır; ikisi de ayn�
 
 ## Özellikler (v0.1)
 
-- Harita üzerinde nokta ekleme: uzun bas ya da ＋ (haritanın ortasına ekler).
+- **Google Maps gibi kullanım:** haritada bir yere dokun → işaretçi düşer, altta kart açılır: "Yol tarifi", "Başlat", "Nokta ekle". İşaretçiyi sürükleyerek yerini düzeltebilirsin. Üstteki arama çubuğundan adres ya da kayıtlı yerlerini (ev, iş…) arayabilirsin. ＋ düğmesi bulunduğun yere nokta ekler.
 - Türler: hız kamerası (limitli), okul bölgesi, kasis, tehlikeli yer, çevirme noktası, 🚦 trafik lambası, ev, iş, arkadaş, diğer.
 - **Akıllı uyarı:**
   - Sadece noktaya doğru giderken uyarır; yanından geçerken ya da uzaklaşırken susar.
@@ -20,7 +20,7 @@ Hem **web sitesi** hem **Android uygulaması** olarak çalışır; ikisi de ayn�
 - Uygulamada konuşurken müziği ve Maps'i kısar, bitince geri açar.
 - **İpuçları** (Menü → İpuçları): haberlerde adı geçen kamera yerleri, kaynak ve tarihleriyle. Koordinat olmadığı için yaklaşık bölgedir, uyarı vermez.
 - **KKTC paketi** (Menü → Yedek): kullanıcıların işaretlediği kameralar herkesin haritasına kendiliğinden gelir.
-- **Rota** (🧭 düğmesi): kayıtlı bir yere, aranan bir adrese ya da haritanın ortasına en hızlı yol. "Trafik ışıklarından kaçın" açıksa ışıksız (ya da en az ışıklı) en hızlı yolu bulur ve ikisini süre ve ışık sayısıyla yan yana gösterir.
+- **Rota** (kartta "Yol tarifi"): bulunduğun yerden işaretlediğin yere en hızlı yol; alternatifler süre ve ışık sayısıyla listelenir, haritada gri yola dokunarak da seçebilirsin. "Trafik ışıklarından kaçın" açıksa ışıksız (ya da en az ışıklı) en hızlı yolu bulur ve ikisini süre ve ışık sayısıyla yan yana gösterir.
   - Işıklar: senin eklediğin 🚦 noktalar + OpenStreetMap'teki trafik lambaları (7 gün saklanır).
   - "Ziro ile git": Türkçe sesli yol tarifi, rotadan çıkınca yeniden hesaplar. Kamera uyarıları da devam eder.
   - "Google Maps'te aç": seçilen rotayı ara duraklarla Google Maps'e (ve Android Auto'ya) aktarır.
