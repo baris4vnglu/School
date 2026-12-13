@@ -1,0 +1,8 @@
+{
+  "app": "ziro-radar",
+  "pack": "kktc",
+  "version": 1,
+  "updated": "2026-12-11",
+  "note": "Kullanıcıların yerinde gördüğü ve Ziro ile işaretlediği kameralar. Sadece uyarı türleri (kamera, okul, kasis, tehlike, çevirme); kişisel yerler (ev, iş) asla eklenmez.",
+  "points": []
+}

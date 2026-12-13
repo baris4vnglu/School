@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#0b1220" />
+    <meta name="description" content="Ziro Radar: kendi işaretlediğin hız kameralarına yaklaşınca sesli uyarı. Üyelik yok, ücretsiz. Zerosoft." />
+    <title>Ziro Radar · Zerosoft</title>
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+  </head>
+  <body>
+    <div id="map" aria-label="Harita"></div>
+
+    <header id="topbar">
+      <div id="searchBox">
+        <img src="/icons/icon.svg" alt="Ziro" width="24" height="24" />
+        <input id="searchInput" type="search" enterkeyhint="search" autocomplete="off" placeholder="Nereye gidiyoruz?" />
+        <button id="searchClear" class="flat" aria-label="Temizle" hidden>✕</button>
+      </div>
+      <button id="btnMenu" class="icon-btn" aria-label="Menü">☰</button>
+    </header>
+    <div id="searchDrop" hidden><ul id="searchList" class="plain-list"></ul></div>
+
+    <div id="banner" hidden></div>
+
+    <section id="navBar" hidden>
+      <div class="nav-main"><b id="navText">Rota</b><small id="navSub"></small></div>
+    </section>
+
+    <section id="hud" hidden>
+      <div class="speed"><span id="hudSpeed">–</span><small>km/sa</small></div>
+      <div id="hudNext" class="next">Yol açık</div>
+    </section>
+
+    <div id="fabs">
+      <button id="btnLocate" class="icon-btn round" aria-label="Konumuma git">◎</button>
+      <button id="btnAdd" class="icon-btn round" aria-label="Bulunduğum yere nokta ekle">＋</button>
+    </div>
+
+    <button id="btnRecenter" hidden>◎ Ortala</button>
+
+    <!-- Haritada dokunulan yer -->
+    <section id="placeCard" class="panel" hidden>
+      <div class="pc-head">
+        <div class="pc-title"><b id="pcTitle">İşaretli yer</b><small id="pcSub"></small></div>
+        <button id="pcClose" class="flat" aria-label="Kapat">✕</button>
+      </div>
+      <div class="pc-actions">
+        <button id="pcRoute" class="primary">🧭 Yol tarifi</button>
+        <button id="pcStart">▶ Başlat</button>
+        <button id="pcAdd">＋ Nokta ekle</button>
+        <button id="pcEdit" hidden>✏️ Düzenle</button>
+      </div>
+    </section>
+
+    <!-- Rota seçenekleri -->
+    <section id="routePanel" class="panel" hidden>
+      <div class="pc-head">
+        <div class="pc-title"><small>Konumundan</small><b id="rpTitle">Hedef</b></div>
+        <button id="rpClose" class="flat" aria-label="Kapat">✕</button>
+      </div>
+      <div class="chips">
+        <button id="rpAvoid" class="toggle">🚦 Işıklardan kaçın</button>
+        <button id="rpOsm" class="toggle">🗺️ Haritadaki ışıklar</button>
+      </div>
+      <div id="rpList"></div>
+      <p id="rpMsg" class="muted"></p>
+      <div class="pc-actions">
+        <button id="rpGmaps">Google Maps</button>
+        <button id="rpStart" class="primary">▶ Başlat</button>
+      </div>
+    </section>
+
+    <footer id="bottombar">
+      <button id="btnDrive" class="primary">▶ Sürüşü başlat</button>
+      <div id="navInfo" hidden>
+        <div class="ni-main"><b id="niEta">–</b><small id="niRest"></small></div>
+        <button id="niStop" class="danger">Bitir</button>
+      </div>
+      <button id="btnZero" class="zero" aria-label="Ziro'ya sesli komut ver">
+        <span class="zero-ring"></span><span class="zero-label">Ziro</span>
+      </button>
+    </footer>
+
+    <!-- Nokta ekle / düzenle -->
+    <div id="sheet" class="sheet" hidden>
+      <div class="sheet-body">
+        <h2 id="sheetTitle">Nokta ekle</h2>
+        <div id="typeChips" class="chips"></div>
+        <div id="limitRow">
+          <label>Hız limiti</label>
+          <div id="limitChips" class="chips small"></div>
+          <input id="limitInput" type="number" inputmode="numeric" min="10" max="150" placeholder="Diğer limit" />
+        </div>
+        <div id="dirRow">
+          <label for="dirSelect">Hangi yönde gidenleri uyarsın?</label>
+          <select id="dirSelect"></select>
+        </div>
+        <label for="nameInput">İsim / not (isteğe bağlı)</label>
+        <input id="nameInput" type="text" maxlength="80" placeholder="ör. Boğaz çıkışı" />
+        <div class="row">
+          <button id="sheetDelete" class="danger" hidden>Sil</button>
+          <span class="grow"></span>
+          <button id="sheetCancel">Vazgeç</button>
+          <button id="sheetSave" class="primary">Kaydet</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Menü -->
+    <div id="menu" class="sheet" hidden>
+      <div class="sheet-body tall">
+        <div class="tabs">
+          <button data-tab="list" class="active">Noktalarım</button>
+          <button data-tab="hints">İpuçları</button>
+          <button data-tab="settings">Ayarlar</button>
+          <button data-tab="backup">Yedek</button>
+          <button data-tab="about">Hakkında</button>
+          <button id="menuClose" class="icon-btn" aria-label="Kapat">✕</button>
+        </div>
+
+        <div data-panel="list">
+          <p class="muted" id="listEmpty">Henüz nokta yok. Haritada bir yere dokun, açılan kartta "＋ Nokta ekle"ye bas. ＋ düğmesi bulunduğun yere ekler.</p>
+          <ul id="pointList" class="plain-list"></ul>
+        </div>
+
+        <div data-panel="hints" hidden>
+          <p class="note">Haberlerde adı geçen kamera yerleri. Haberlerde koordinat olmadığı için bunlar <b>yaklaşık bölgelerdir</b> ve uyarı vermezler. O yoldan geçerken kamerayı görünce Ziro butonuna basıp "elli kamera" gibi söyle, tam yerine kaydedilir.</p>
+          <p class="muted">Son güncelleme: <span id="hintsUpdated"></span></p>
+          <ul id="hintList" class="plain-list"></ul>
+        </div>
+
+        <div data-panel="settings" hidden>
+          <label for="setWarn">En az kaç metre kala uyarsın?</label>
+          <select id="setWarn">
+            <option value="300">300 m</option><option value="400">400 m</option>
+            <option value="500">500 m</option><option value="600">600 m</option>
+            <option value="700">700 m</option>
+          </select>
+          <p class="muted">Hızlı giderken daha erken uyarır (kameraya yaklaşık 15 saniye kala).</p>
+          <label class="check"><input id="setBeep" type="checkbox" /> Kameraya 300 m kala "dıt dıt dıt" sinyali ver, hızlıysam hızımı söyle</label>
+          <label for="setOffset">Hız düzeltmesi (GPS hızına eklenir)</label>
+          <select id="setOffset">
+            <option value="0">0 km/sa</option><option value="2">+2 km/sa</option><option value="3">+3 km/sa</option>
+            <option value="4">+4 km/sa</option><option value="5">+5 km/sa</option><option value="6">+6 km/sa</option>
+            <option value="7">+7 km/sa</option><option value="8">+8 km/sa</option><option value="10">+10 km/sa</option>
+          </select>
+          <p class="muted">Araç göstergen GPS'ten biraz yüksek gösterir. Ziro'nun söylediği hız göstergenle aynı olsun diye bu kadar ekler.</p>
+          <label for="setTol">Limitin kaç km/sa üstü "hızlı" sayılsın?</label>
+          <select id="setTol">
+            <option value="0">0</option><option value="3">3</option><option value="5">5</option><option value="10">10</option>
+          </select>
+          <label class="check"><input id="setQuiet" type="checkbox" /> Limitin altındaysam konuşma, sadece kısa sinyal ver</label>
+          <label class="check"><input id="setRepeat" type="checkbox" /> Kameraya çok yaklaşınca hâlâ hızlıysam tekrar uyar</label>
+          <label class="check"><input id="setAsk" type="checkbox" /> Kameranın yanından geçince "hâlâ orada mı?" diye sor</label>
+          <p class="muted">"Evet" ya da "hayır" de. İki kez "hayır" denen kamera haritadan kalkar. Aynı kamerayı haftada en fazla bir kez sorar. Sadece Ziro ekranı açıkken sorar.</p>
+
+          <div id="carSection" class="card" hidden>
+            <h3>🚗 Arabaya binince kendiliğinden başlasın</h3>
+            <p class="muted">Telefon seçtiğin araba Bluetooth'una bağlanınca Ziro sürüşü kendisi başlatır, bağlantı kopunca durdurur. Hiçbir şeye dokunmana gerek kalmaz.</p>
+            <label class="check"><input id="setAuto" type="checkbox" /> Otomatik başlatma açık</label>
+            <div class="row">
+              <button id="btnPickCar" class="primary">Arabamı seç</button>
+              <span id="carCount" class="muted"></span>
+            </div>
+            <div id="carList" hidden></div>
+            <p id="bgWarn" class="note" hidden>Ekran kapalıyken de başlaması için konum izni "Her zaman izin ver" olmalı. <button id="btnBg">İzni ayarla</button></p>
+          </div>
+          <div class="row">
+            <button id="btnVoiceTest">🔊 Sesi dene</button>
+            <button id="btnSimulate">🚗 Deneme sürüşü</button>
+          </div>
+          <p class="muted">Deneme sürüşü: en yakın kameraya doğru sanal olarak sürer, uyarıları evden test edebilirsin.</p>
+        </div>
+
+        <div data-panel="backup" hidden>
+          <div class="card">
+            <h3>🇨🇾 KKTC paketi</h3>
+            <p class="muted">Kullanıcıların yolda görüp işaretlediği kameralar. Yeni kamera eklendikçe haritana kendiliğinden gelir. Kişisel yerler (ev, iş) pakete asla girmez.</p>
+            <p id="packInfo" class="muted"></p>
+            <label class="check"><input id="setPack" type="checkbox" /> Paketi kullan ve otomatik güncelle</label>
+            <div class="row">
+              <button id="btnPackSync">↻ Şimdi güncelle</button>
+              <button id="btnContribute" class="primary">📤 Kameralarımı pakete gönder</button>
+            </div>
+            <p class="muted">"Pakete gönder" sadece kamera, okul, kasis, tehlike ve çevirme noktalarını isimleri olmadan paylaşır.</p>
+          </div>
+          <p>Noktaların sadece bu cihazda saklanır. Telefon değiştirirken ya da arkadaşınla paylaşmak için yedek al.</p>
+          <div class="row">
+            <button id="btnExport" class="primary">⬇ Yedeği indir / kopyala</button>
+            <label class="button">⬆ Dosyadan yükle<input id="fileImport" type="file" accept=".json,application/json" hidden /></label>
+          </div>
+          <textarea id="backupText" rows="6" placeholder="Yedek metnini buraya yapıştırıp 'Metinden yükle'ye basabilirsin"></textarea>
+          <button id="btnImportText">Metinden yükle</button>
+        </div>
+
+        <div data-panel="about" hidden>
+          <h3>Ziro Radar</h3>
+          <p>Kendi işaretlediğin hız kameralarına, kasislere ve tehlikeli yerlere yaklaşınca seni sesli uyarır. Üyelik yok, reklam yok. Verilerin sadece senin cihazında durur.</p>
+          <p><strong>Ziro'ya ne diyebilirsin?</strong> Ziro butonuna bas ve söyle: "yetmiş beşlik kamera", "kasis", "ışık", "okul bölgesi", "tehlike", "geri al", "hızım kaç", "sıradaki ne", "eve git", "işe ışıksız git", "rotayı bitir".</p>
+          <p><strong>Rota:</strong> Haritada gideceğin yere dokun (ya da üstten ara) ve "Yol tarifi"ne bas. "Trafik ışıklarından kaçın" açıksa ışıksız en hızlı yolu bulur. Işık eklemek için o yere dokun → "＋ Nokta ekle" → 🚦 Trafik lambası; OpenStreetMap'teki ışıklar da kullanılır. Yol tarifi: Valhalla / OpenStreetMap.</p>
+          <p id="webNote" class="note"></p>
+          <p class="muted">Uyarılar yardımcıdır; her zaman trafik işaretlerine ve hız limitlerine uy. Sürerken telefonla uğraşma, Ziro'yu sesle kullan.</p>
+          <p class="muted">Harita © OpenStreetMap katkıcıları · <span id="appVersion"></span> · Zerosoft</p>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast" role="status" aria-live="polite"></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
