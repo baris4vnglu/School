@@ -41,3 +41,15 @@ class AssistantTests(TestCase):
         data = self.ask("Hava nasıl?")
         self.assertEqual(data["items"], [])
         self.assertIn("anlayamadım", data["answer"])
+
+    def test_logged_in_user_can_ask_without_csrf_token(self):
+        from django.contrib.auth import get_user_model
+        from django.test import Client
+
+        get_user_model().objects.create_user("staff", password="pass12345", is_staff=True)
+        client = Client(enforce_csrf_checks=True)
+        client.login(username="staff", password="pass12345")
+        response = client.post(
+            "/api/assistant/ask/", {"question": "SWE488 vizesi"}, content_type="application/json"
+        )
+        self.assertEqual(response.status_code, 200)

@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from rest_framework.decorators import api_view, permission_classes
+from rest_framework.decorators import api_view, authentication_classes, permission_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
@@ -11,6 +11,9 @@ class QuestionSerializer(serializers.Serializer):
 
 
 @api_view(["POST"])
+# Read-only question answering: no login needed, so skip session auth (and its
+# CSRF check, which would otherwise reject logged-in admins using the chat).
+@authentication_classes([])
 @permission_classes([AllowAny])
 def ask(request):
     """POST /api/assistant/ask/  {"question": "..."}"""

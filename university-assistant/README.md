@@ -23,6 +23,17 @@ Demo hesaplar (yalnızca yerel geliştirme için):
 | `admin` | `admin12345` | Yönetici (`is_staff=True`), `/admin/` paneline girer, veri değiştirebilir |
 | `ogrenci` | `ogrenci12345` | Öğrenci, sadece okuyabilir |
 
+## Vercel'de yayınlama
+
+Proje Vercel'e hazır: `api/index.py` Django uygulamasını sunucusuz fonksiyon olarak açıyor,
+`vercel.json` bütün istekleri oraya yönlendiriyor. Vercel projesinde **Root Directory**
+`university-assistant` olmalı ve `DJANGO_SECRET_KEY` ortam değişkeni tanımlanmalı.
+
+Vercel'de kalıcı disk yok. SQLite veritabanı her soğuk başlangıçta `/tmp` içinde
+örnek verilerle yeniden kuruluyor, yani yönetim panelinden yapılan değişiklikler
+bir süre sonra kayboluyor. Gösterim için yeterli. Kalıcı veri için PostgreSQL gibi
+bir veritabanı bağlanmalı.
+
 ## Elle kurulum
 
 ```bash
