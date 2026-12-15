@@ -1,0 +1,143 @@
+{% load static %}<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Öğrenci Asistanı</title>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-mark">ÖA</div>
+      <div>
+        <div class="brand-title">Öğrenci Asistanı</div>
+        <div class="brand-sub">Yazılım Mühendisliği</div>
+      </div>
+    </div>
+    <nav class="nav">
+      <a href="#dashboard" data-page="dashboard"><span class="ico">▦</span>Ana Sayfa</a>
+      <a href="#courses" data-page="courses"><span class="ico">◷</span>Ders Programı</a>
+      <a href="#exams" data-page="exams"><span class="ico">✎</span>Sınav Takvimi</a>
+      <a href="#announcements" data-page="announcements"><span class="ico">✉</span>Duyurular</a>
+      <a href="#assistant" data-page="assistant"><span class="ico">✦</span>Asistan</a>
+    </nav>
+    <div class="sidebar-foot">
+      {% if user.is_authenticated %}
+        <div class="user">{{ user.username }}{% if user.is_staff %} · Yönetici{% endif %}</div>
+      {% endif %}
+      <a class="admin-link" href="/admin/">Yönetim paneli</a>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="menu-btn" id="menuBtn" aria-label="Menü">☰</button>
+      <h1 id="pageTitle">Ana Sayfa</h1>
+      <div class="term">2026-2027 Güz Dönemi</div>
+    </header>
+
+    <main class="content">
+      <!-- Dashboard -->
+      <section class="page" id="page-dashboard">
+        <div class="stats">
+          <div class="stat"><div class="stat-num" id="statCourses">–</div><div class="stat-label">Ders</div></div>
+          <div class="stat"><div class="stat-num" id="statExams">–</div><div class="stat-label">Yaklaşan sınav</div></div>
+          <div class="stat"><div class="stat-num" id="statAnn">–</div><div class="stat-label">Önemli duyuru</div></div>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head">Yaklaşan Sınavlar</div>
+            <ul class="list" id="dashExams"></ul>
+          </div>
+          <div class="card">
+            <div class="card-head">Önemli Duyurular</div>
+            <ul class="list" id="dashAnn"></ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- Courses -->
+      <section class="page" id="page-courses" hidden>
+        <div class="card">
+          <div class="filters">
+            <label>Gün
+              <select id="courseDay">
+                <option value="">Tümü</option>
+                <option value="Monday">Pazartesi</option>
+                <option value="Tuesday">Salı</option>
+                <option value="Wednesday">Çarşamba</option>
+                <option value="Thursday">Perşembe</option>
+                <option value="Friday">Cuma</option>
+              </select>
+            </label>
+            <label>Ders kodu
+              <input id="courseCode" placeholder="örn. SWE488" autocomplete="off">
+            </label>
+            <button class="btn" id="courseFilterBtn">Filtrele</button>
+          </div>
+          <div class="week" id="week"></div>
+        </div>
+      </section>
+
+      <!-- Exams -->
+      <section class="page" id="page-exams" hidden>
+        <div class="card">
+          <div class="filters">
+            <label>Ders kodu
+              <input id="examCode" placeholder="örn. SWE488" autocomplete="off">
+            </label>
+            <label>Sınav türü
+              <select id="examType">
+                <option value="">Tümü</option>
+                <option value="Midterm">Vize</option>
+                <option value="Final">Final</option>
+                <option value="Quiz">Kısa sınav</option>
+                <option value="Makeup">Bütünleme</option>
+              </select>
+            </label>
+            <button class="btn" id="examFilterBtn">Filtrele</button>
+          </div>
+          <div class="table-wrap">
+            <table class="table">
+              <thead><tr><th>Ders</th><th>Tür</th><th>Tarih</th><th>Saat</th><th>Süre</th><th>Derslik</th></tr></thead>
+              <tbody id="examRows"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Announcements -->
+      <section class="page" id="page-announcements" hidden>
+        <div class="card">
+          <div class="filters">
+            <label class="check"><input type="checkbox" id="annImportant"> Sadece önemli duyurular</label>
+          </div>
+          <div id="annList" class="ann-list"></div>
+        </div>
+      </section>
+
+      <!-- Assistant -->
+      <section class="page" id="page-assistant" hidden>
+        <div class="card chat">
+          <div class="chat-log" id="chatLog">
+            <div class="msg bot">Merhaba! Ders programın, sınav tarihlerin veya duyurular hakkında soru sorabilirsin.</div>
+          </div>
+          <div class="chips">
+            <button class="chip">Çarşamba hangi derslerim var?</button>
+            <button class="chip">SWE488 vizesi ne zaman?</button>
+            <button class="chip">Final sınavları</button>
+            <button class="chip">Önemli duyurular neler?</button>
+          </div>
+          <form class="chat-form" id="chatForm">
+            <input id="chatInput" placeholder="Sorunu yaz..." autocomplete="off">
+            <button class="btn" type="submit">Gönder</button>
+          </form>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="{% static 'js/app.js' %}"></script>
+</body>
+</html>
