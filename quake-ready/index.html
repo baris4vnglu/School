@@ -79,13 +79,36 @@ form.ask input{flex:1;font:16px Barlow;padding:0 14px;min-height:50px;border-rad
 form.ask input:focus{outline:none;border-color:var(--or)}
 form.ask .btn{margin:0}
 footer{text-align:center;color:var(--muted);font-size:13px;padding:0 16px 28px}
+.hdr{display:flex;align-items:center;gap:10px}
+.prem{background:#ffd43b;color:#1d1f22;border:0;border-radius:10px;padding:0 14px;min-height:40px;font:700 16px Barlow;cursor:pointer}
+.prem:hover{filter:brightness(1.05)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-start;justify-content:center;padding:4vh 14px;overflow-y:auto;z-index:10}
+.modal.on{display:flex}
+.sheet{background:var(--bg);color:var(--ink);border-radius:20px;max-width:760px;width:100%;padding:22px;position:relative;animation:in .25s ease}
+.x{position:absolute;top:10px;right:10px;width:44px;height:44px;border-radius:50%;border:0;background:var(--soft);color:var(--ink);font:600 22px Barlow;cursor:pointer}
+.plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+.plan{border:2px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:6px}
+.plan.hot{border-color:var(--or)}
+.plan .tag{align-self:flex-start;background:var(--or);color:#fff;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:600}
+.plan .pr{font:700 30px "Barlow Semi Condensed";line-height:1.1}
+.plan .pr small{font-size:15px;font-weight:600;color:var(--muted)}
+.plan p{margin:0;color:var(--muted);font-size:15px;flex:1}
+.plan .btn{margin-top:10px;width:100%}
+.payout{margin-top:18px;background:var(--soft);border-radius:16px;padding:16px 18px;display:none}
+.payout.on{display:block}
+.iban{font:700 clamp(18px,3.4vw,24px) "Barlow Semi Condensed";letter-spacing:.5px;padding:6px 8px;border:2px dashed var(--line);border-radius:10px;outline:none;word-break:break-all;margin:4px 0}
+.iban:focus{border-color:var(--or)}
+.payout .lbl{font-size:14px;color:var(--muted);margin-top:8px}
+.demo{color:var(--muted);font-size:13px;margin:12px 0 0}
+@media(max-width:600px){.plans{grid-template-columns:1fr}header b{font-size:20px}.prem{padding:0 10px}}
 @media(max-width:600px){.hero{grid-template-columns:1fr}.hero svg{max-height:170px;order:-1}.res{grid-template-columns:1fr;text-align:center}.res svg{margin:0 auto}}
 </style>
 </head>
 <body>
 <header>
   <b id="logo">QuakeReady</b>
-  <div class="lang"><button data-l="tr">TR</button><button data-l="en">EN</button></div>
+  <div class="hdr"><button class="prem" id="premBtn" data-t="prem"></button>
+  <div class="lang"><button data-l="tr">TR</button><button data-l="en">EN</button></div></div>
 </header>
 
 <main>
@@ -131,6 +154,21 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:0 16px 28px}
 </main>
 <footer data-t="foot"></footer>
 
+<div class="modal" id="pay" role="dialog" aria-modal="true" aria-labelledby="payTitle">
+  <div class="sheet">
+    <button class="x" id="payClose" aria-label="Close">×</button>
+    <h2 id="payTitle" data-t="payTitle"></h2>
+    <p class="lead" style="margin:4px 0 0" data-t="payLead"></p>
+    <div class="plans">
+      <div class="plan"><b data-t="p1"></b><div class="pr" data-t="p1p"></div><p data-t="p1d"></p><button class="btn ghost" data-plan="free" data-t="p1b"></button></div>
+      <div class="plan hot"><span class="tag" data-t="pop"></span><b data-t="p2"></b><div class="pr"><span data-t="p2p"></span> <small data-t="mo"></small></div><p data-t="p2d"></p><button class="btn" data-plan="iban" data-t="buy"></button></div>
+      <div class="plan"><b data-t="p3"></b><div class="pr" data-t="p3p"></div><p data-t="p3d"></p><button class="btn" data-plan="grade" data-t="p3b"></button></div>
+    </div>
+    <div class="payout" id="payout"></div>
+    <p class="demo" data-t="demo"></p>
+  </div>
+</div>
+
 <script>
 {
 const T = {
@@ -148,6 +186,14 @@ const T = {
     hi: "Merhaba! Depremle ilgili sorunu yaz ya da aşağıdan birini seç.",
     unknown: "Bunu henüz bilmiyorum. Deprem anı, enkaz, deprem çantası, toplanma alanı, riskli bina başvurusu veya DASK hakkında sorabilirsin. Acil durumda 112'yi ara.",
     chips: ["Deprem anında ne yapmalıyım?", "Enkaz altında kalırsam?", "Toplanma alanım nerede?", "Riskli bina başvurusu nasıl yapılır?", "Kapı eşiğinde durmalı mıyım?"],
+    prem: "Premium", payTitle: "QuakeReady Premium", payLead: "Depreme hazırlığın en lüks hali. Lütfen bir paket seçin.",
+    p1: "Vatandaş", p1p: "Ücretsiz", p1d: "Tüm özellikler. Hayat kurtaran bilgi asla paralı olmaz.", p1b: "Zaten kullanıyorum",
+    pop: "En popüler", p2: "Premium", p2p: "₺49", mo: "/ ay", p2d: "Her şey aynı. Ama paran gitti, o yüzden daha güvende hissedersin.", buy: "Satın al",
+    p3: "Hoca Paketi", p3p: "1 × AA", p3d: "Sınırsız deprem güvenliği + çok mutlu bir öğrenci. Sadece AI452 hocalarına özel.", p3b: "Notla öde",
+    ibanTitle: "Havale / EFT ile ödeme", ibanHint: "Dokun ve IBAN'ını yaz — sadece bu cihazda kalır.", recv: "Alıcı", note2: "Açıklama: QuakeReady Premium",
+    copy: "IBAN'ı kopyala", copied: "Kopyalandı!", gradeMsg: "Teşekkürler hocam! Ödemeniz not sistemine yansıdığında Hoca Paketi'niz otomatik olarak aktifleşecektir.",
+    freeMsg: "Harika seçim. Ücretsiz paket zaten aktif.",
+    demo: "Bu bir demo: uygulama gerçek ödeme almaz, kart bilgisi istemez.",
     foot: "QuakeReady · AI452 projesi · Bilgilendirme amaçlıdır; mühendis veya AFAD'ın yerini tutmaz.",
   },
   en: {
@@ -164,6 +210,14 @@ const T = {
     hi: "Hi! Type your earthquake question or pick one below.",
     unknown: "I don't know that one yet. Ask me about what to do during a quake, being trapped, the emergency bag, assembly areas, risky-building checks or DASK. In an emergency call 112.",
     chips: ["What should I do during an earthquake?", "What if I'm trapped under rubble?", "Where is my assembly area?", "How do I get my building checked?", "Should I stand in a doorway?"],
+    prem: "Premium", payTitle: "QuakeReady Premium", payLead: "The most luxurious way to prepare for an earthquake. Please choose a plan.",
+    p1: "Citizen", p1p: "Free", p1d: "Every feature. Life-saving information is never paid.", p1b: "I already use it",
+    pop: "Most popular", p2: "Premium", p2p: "₺49", mo: "/ month", p2d: "Exactly the same. But you paid, so you'll feel safer.", buy: "Buy now",
+    p3: "Professor Plan", p3p: "1 × AA", p3d: "Unlimited earthquake safety + one very happy student. AI452 professors only.", p3b: "Pay with a grade",
+    ibanTitle: "Pay by bank transfer", ibanHint: "Tap and type your IBAN — it stays on this device only.", recv: "Recipient", note2: "Reference: QuakeReady Premium",
+    copy: "Copy IBAN", copied: "Copied!", gradeMsg: "Thank you, professor! Your Professor Plan activates automatically once the payment appears in the grading system.",
+    freeMsg: "Great choice. The free plan is already active.",
+    demo: "This is a demo: the app takes no real payments and never asks for card details.",
     foot: "QuakeReady · AI452 project · For information only; not a substitute for an engineer or AFAD.",
   },
 };
@@ -316,6 +370,7 @@ function setLang(l) {
   document.querySelectorAll(".lang button").forEach((b) => b.classList.toggle("on", b.dataset.l === l));
   document.querySelectorAll("[data-t]").forEach((el) => (el.textContent = T[l][el.dataset.t]));
   $("#q").placeholder = T[l].ph;
+  if (typeof renderPay === "function") renderPay();
   renderCheck(); renderKit(); renderChat(); drawHouse($("#heroPic"), "var(--or)", false);
 }
 
@@ -384,6 +439,38 @@ document.addEventListener("click", (e) => {
   if (e.target.closest("#chips button")) return ask(e.target.textContent);
 });
 $("#logo").onclick = () => go("home");
+
+/* ── joke payment screen: the IBAN is typed on the device and saved there only, never in the code ── */
+const pay = store.get("qr-pay", { iban: "", name: "" });
+let plan = null;
+function renderPay() {
+  const t = T[L], box = $("#payout");
+  box.classList.toggle("on", !!plan);
+  if (plan === "iban") {
+    box.innerHTML = `<h3 style="margin-top:0">${t.ibanTitle}</h3>
+      <div class="lbl">IBAN</div><div class="iban" id="ibanTxt" contenteditable="true" spellcheck="false"></div>
+      <div class="lbl">${t.recv}</div><div class="iban" id="nameTxt" contenteditable="true" spellcheck="false" style="font-size:18px"></div>
+      <div class="lbl">${t.note2}</div><p class="demo">${t.ibanHint}</p>
+      <button class="btn" id="copyIban">${t.copy}</button>`;
+    $("#ibanTxt").textContent = pay.iban || "TR00 0000 0000 0000 0000 0000 00";
+    $("#nameTxt").textContent = pay.name || "—";
+  } else if (plan) box.innerHTML = `<p style="margin:0;font-size:18px">${plan === "grade" ? t.gradeMsg : t.freeMsg}</p>`;
+}
+$("#premBtn").onclick = () => { plan = null; renderPay(); $("#pay").classList.add("on"); };
+$("#payClose").onclick = () => $("#pay").classList.remove("on");
+$("#pay").addEventListener("click", (e) => {
+  if (e.target.id === "pay") return $("#pay").classList.remove("on");
+  const b = e.target.closest("[data-plan]"); if (b) { plan = b.dataset.plan; renderPay(); return $("#payout").scrollIntoView({ behavior: "smooth", block: "nearest" }); }
+  if (e.target.id === "copyIban") {
+    navigator.clipboard.writeText($("#ibanTxt").textContent.trim()).then(() => (e.target.textContent = T[L].copied)).catch(() => {});
+  }
+});
+$("#pay").addEventListener("input", (e) => {
+  if (e.target.id === "ibanTxt") pay.iban = e.target.textContent.trim();
+  if (e.target.id === "nameTxt") pay.name = e.target.textContent.trim();
+  store.set("qr-pay", pay);
+});
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") $("#pay").classList.remove("on"); });
 $("#minus").onclick = () => { kit.n = Math.max(1, kit.n - 1); renderKit(); };
 $("#plus").onclick = () => { kit.n = Math.min(15, kit.n + 1); renderKit(); };
 $("#kitList").addEventListener("change", (e) => { kit.done[e.target.dataset.i] = e.target.checked; renderKit(); });

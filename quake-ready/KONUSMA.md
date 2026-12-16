@@ -40,6 +40,16 @@ Sınıf uluslararası olduğu için sınıfa **İngilizce**, hocaya istersen **T
 > So I don't have to type the exact words: "what if I'm stuck under the building" still finds the answer about rubble.
 > The building check is a points system inspired by the screening method engineers use in Turkey.
 
+**4b. Business model + the joke (30 sec)** — *click the yellow **Premium** button*
+> "How will this make money?" Good question. Here is our Premium page.
+> The **Citizen** plan is free — life-saving information should never be paid.
+> **Premium** is 49 lira a month… and it's exactly the same app. But you paid, so you feel safer.
+> And professor, there is a special **Professor Plan**: the price is just one AA. *(click "Pay with a grade")*
+> Or, if you prefer, you can pay by bank transfer — here is my IBAN. *(click "Buy now")*
+>
+> *(after the laugh)* Seriously: the real plan is to keep the app free and earn from **commissions** —
+> sending users with a red result to licensed building-check companies, and affiliate links for emergency bags.
+
 **5. Closing (10 sec)**
 > It is not a replacement for an engineer — it's the **first step**. The goal is simple:
 > more people prepared, and more risky buildings checked **before** the next earthquake. Thank you!
@@ -74,6 +84,16 @@ Sınıf uluslararası olduğu için sınıfa **İngilizce**, hocaya istersen **T
 > o yüzden "enkazda kalırsam" yazınca da "enkaz" konusunu buluyor.
 > Bina kontrolü ise Türkiye'de mühendislerin binaları ön elemede kullandığı yöntemden esinlenen bir puan sistemi.
 
+**4b. İş modeli + şaka** — *sarı **Premium** butonuna bas*
+> "Bu sistem nasıl para kazanacak?" diye sorabilirsiniz. Premium sayfamız burada.
+> **Vatandaş** paketi ücretsiz, çünkü hayat kurtaran bilgi paralı olmamalı.
+> **Premium** ayda 49 lira… ve tamamen aynı uygulama. Ama para ödediğiniz için kendinizi daha güvende hissediyorsunuz.
+> Hocam, size özel bir de **Hoca Paketi** var: fiyatı sadece bir AA. *("Notla öde"ye bas)*
+> İsterseniz havale de olur, IBAN'ım burada. *("Satın al"a bas)*
+>
+> *(gülüşmelerden sonra)* Ciddi kısmı şu: uygulama ücretsiz kalacak, gelir **komisyondan** gelecek. Sonucu kırmızı çıkan
+> kullanıcıları lisanslı riskli yapı tespiti firmalarına yönlendirmek ve deprem çantası ürünlerinde ortaklık linkleri.
+
 **5. Kapanış**
 > Mühendisin yerini tutmuyor, **ilk adım** olmayı amaçlıyor. Hedef: bir sonraki depremden **önce** daha çok insanın
 > hazırlıklı olması ve daha çok riskli binanın kontrol ettirilmesi. Teşekkürler.
@@ -89,9 +109,12 @@ Sınıf uluslararası olduğu için sınıfa **İngilizce**, hocaya istersen **T
 | **Where do the points come from?** / Puanlar nereden geliyor? | Inspired by the street-survey (rapid visual screening) method used in Turkey: soft story, overhangs, building age, number of floors, soil. / Türkiye'de kullanılan sokak taraması yönteminden esinlendim. |
 | **Why no internet?** / Neden internetsiz? | After a big earthquake the network often fails. A single offline page still works. / Büyük depremden sonra internet çoğu zaman çöküyor. |
 | **How is it different from the AFAD app?** / AFAD uygulamasından farkı? | AFAD is for emergency calls and alerts. QuakeReady is for **before** the earthquake: checking your building and preparing. / AFAD acil çağrı içindir; QuakeReady deprem **öncesi** hazırlık içindir. |
+| **How will it make money?** / Nasıl para kazanacak? | Free for citizens; commission from licensed building-check firms (referrals) and affiliate links for emergency-bag products; later, paid plans for companies and site managements. / Vatandaşa ücretsiz; lisanslı firmalardan yönlendirme komisyonu, çanta ürünlerinde ortaklık linki, ileride şirket ve site yönetimlerine abonelik. |
 | **What would you add next?** / Sonra ne eklersin? | Learn the weights from real damage data (2023 surveys) with machine learning, and a photo feature that spots a soft story from a picture. / Gerçek hasar verisiyle makine öğrenmesi, fotoğraftan zayıf kat tespiti. |
 
 ## Demo için ipuçları
+- **IBAN'ı sınıftan önce yaz:** Sarı Premium butonu → "Satın al" → IBAN kutusuna dokun, kendi IBAN'ını ve adını yaz.
+  Sadece o bilgisayarda kayıtlı kalır, koda veya GitHub'a gitmez. Okulda başka bir bilgisayar kullanacaksan orada tekrar yaz.
 - Sunumdan önce uygulamayı bir kez aç, dil düğmesinin çalıştığını kontrol et.
 - Demoda kırmızı sonuç göstermek için: İstanbul **Evet** → **4–7 kat** → **2000'den önce** → zemin kat dükkân **Evet** → çıkma **Evet** → kalan üçüne **Hayır**.
 - Chatbot için hazır sorular: "Kapı eşiğinde durmalı mıyım?" / "What if I'm trapped under rubble?"
