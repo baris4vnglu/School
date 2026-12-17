@@ -100,6 +100,41 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:0 16px 28px}
 .iban:focus{border-color:var(--or)}
 .payout .lbl{font-size:14px;color:var(--muted);margin-top:8px}
 .demo{color:var(--muted);font-size:13px;margin:12px 0 0}
+.testbar{background:#ffd43b;color:#1d1f22;font:700 13px Barlow;letter-spacing:.3px;text-align:center;border-radius:8px;padding:5px 10px;margin-bottom:12px}
+.tabs{display:flex;gap:8px;margin-bottom:14px}
+.tabs button{flex:1;min-height:46px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:600 16px Barlow;cursor:pointer}
+.tabs button.on{border-color:var(--or);color:var(--or)}
+.co{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:18px;align-items:start}
+.sum{background:var(--bg);border-radius:14px;padding:14px 16px}
+.sum .ln{display:flex;justify-content:space-between;gap:10px;padding:4px 0;font-size:15px}
+.sum .ln b{white-space:nowrap}.sum .tot{border-top:1px solid var(--line);margin-top:6px;padding-top:8px;font-size:18px}
+.ccard{aspect-ratio:1.586;border-radius:14px;padding:14px 16px;color:#fff;background:linear-gradient(135deg,#3a3f47,#1d1f22);display:flex;flex-direction:column;justify-content:space-between;margin-top:12px;font-family:"Barlow Semi Condensed"}
+.ccard .num{font-size:clamp(17px,3vw,21px);letter-spacing:1.5px}
+.ccard .bot{display:flex;justify-content:space-between;font-size:13px;opacity:.85;gap:8px}
+.ccard .brand{align-self:flex-end;font-weight:700;font-size:18px}
+.fld{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--muted);margin-bottom:10px}
+.fld input{font:16px Barlow;min-height:48px;padding:0 12px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.fld input:focus{outline:none;border-color:var(--or)}
+.fld input.bad{border-color:var(--red)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.agree{display:flex;gap:10px;align-items:flex-start;font-size:14px;margin:6px 0 4px;cursor:pointer}
+.agree input{width:20px;height:20px;accent-color:var(--or);flex:none;margin-top:1px}
+.err{color:var(--red);font-weight:600;font-size:15px;min-height:22px;margin:6px 0 0}
+.tc{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.tc button{border:1px dashed var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:6px 12px;font:500 14px Barlow;cursor:pointer;min-height:38px}
+.wide{width:100%}
+.spin{width:44px;height:44px;border-radius:50%;border:5px solid var(--line);border-top-color:var(--or);animation:sp .8s linear infinite;margin:18px auto}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spin{animation-duration:3s}}
+.ds{max-width:380px;margin:0 auto;text-align:center;background:var(--bg);border-radius:16px;padding:18px}
+.ds .code{font:700 26px "Barlow Semi Condensed";letter-spacing:4px;text-align:center}
+.ds .hint{background:#fff3bf;color:#1d1f22;border-radius:8px;padding:6px;font-size:14px;margin:10px 0}
+.rcpt{max-width:420px;margin:0 auto;background:var(--bg);border-radius:16px;padding:18px}
+.rcpt .ok{width:56px;height:56px;border-radius:50%;background:var(--grn);color:#fff;display:grid;place-items:center;font:700 30px Barlow;margin:0 auto 8px}
+.rcpt .no{background:var(--red)}
+.rcpt h3{text-align:center;margin:4px 0 12px}
+.prem.active{background:var(--grn);color:#fff}
+@media(max-width:600px){.co{grid-template-columns:1fr}}
 @media(max-width:600px){.plans{grid-template-columns:1fr}header b{font-size:20px}.prem{padding:0 10px}}
 @media(max-width:600px){.hero{grid-template-columns:1fr}.hero svg{max-height:170px;order:-1}.res{grid-template-columns:1fr;text-align:center}.res svg{margin:0 auto}}
 </style>
@@ -161,7 +196,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:0 16px 28px}
     <p class="lead" style="margin:4px 0 0" data-t="payLead"></p>
     <div class="plans">
       <div class="plan"><b data-t="p1"></b><div class="pr" data-t="p1p"></div><p data-t="p1d"></p><button class="btn ghost" data-plan="free" data-t="p1b"></button></div>
-      <div class="plan hot"><span class="tag" data-t="pop"></span><b data-t="p2"></b><div class="pr"><span data-t="p2p"></span> <small data-t="mo"></small></div><p data-t="p2d"></p><button class="btn" data-plan="iban" data-t="buy"></button></div>
+      <div class="plan hot"><span class="tag" data-t="pop"></span><b data-t="p2"></b><div class="pr"><span data-t="p2p"></span> <small data-t="mo"></small></div><p data-t="p2d"></p><button class="btn" data-plan="buy" data-t="buy"></button></div>
       <div class="plan"><b data-t="p3"></b><div class="pr" data-t="p3p"></div><p data-t="p3d"></p><button class="btn" data-plan="grade" data-t="p3b"></button></div>
     </div>
     <div class="payout" id="payout"></div>
@@ -193,7 +228,20 @@ const T = {
     ibanTitle: "Havale / EFT ile ödeme", ibanHint: "Dokun ve IBAN'ını yaz — sadece bu cihazda kalır.", recv: "Alıcı", note2: "Açıklama: QuakeReady Premium",
     copy: "IBAN'ı kopyala", copied: "Kopyalandı!", gradeMsg: "Teşekkürler hocam! Ödemeniz not sistemine yansıdığında Hoca Paketi'niz otomatik olarak aktifleşecektir.",
     freeMsg: "Harika seçim. Ücretsiz paket zaten aktif.",
-    demo: "Bu bir demo: uygulama gerçek ödeme almaz, kart bilgisi istemez.",
+    testMode: "TEST MODU — gerçek ödeme alınmaz, sadece test kartları kabul edilir", byCard: "Kart ile öde", byIban: "Havale / EFT",
+    order: "Sipariş özeti", item: "QuakeReady Premium (1 ay)", vat: "KDV (%20) dahil", total: "Toplam",
+    cName: "Kart üzerindeki isim", cNum: "Kart numarası", cExp: "Son kullanma (AA/YY)", cCvc: "CVC",
+    useOk: "Başarılı test kartı", useFail: "Bakiyesi yetersiz test kartı",
+    agree: "Mesafeli satış sözleşmesini ve iade koşullarını okudum, kabul ediyorum.", payNow: (a) => `${a} öde`,
+    eName: "Kart üzerindeki ismi yaz.", eNum: "Kart numarası geçersiz.", eExp: "Son kullanma tarihi geçersiz veya geçmiş.", eCvc: "CVC 3 haneli olmalı.", eAgree: "Sözleşmeyi onaylaman gerekiyor.",
+    eReal: "Bu bir test sayfası: gerçek kart kabul edilmez ve numara silindi. Lütfen yukarıdaki test kartlarından birini kullan.",
+    processing: "Ödeme işleniyor…", ds: "3D Secure doğrulama", dsBank: "QuakeBank (test)", dsAmount: "Tutar", dsCard: "Kart",
+    dsMsg: "Telefonuna gönderilen 6 haneli kodu gir.", dsTest: (c) => `Test modu: SMS kodu ${c}`, dsLeft: (s) => `Kalan süre: ${s} sn`,
+    confirm: "Onayla", cancel: "İptal", eCode: "Kod hatalı, tekrar dene.", eTime: "Süre doldu. Ödeme iptal edildi.",
+    paid: "Ödeme başarılı", premOn: "Premium aktif!", orderNo: "Sipariş no", dateL: "Tarih", planL: "Paket", cardL: "Kart", amountL: "Tutar",
+    declined: "Ödeme reddedildi", declinedWhy: "Bankadan gelen yanıt: Yetersiz bakiye (test kartı).", retry: "Tekrar dene",
+    unsub: "Aboneliği iptal et", done: "Kapat", premActive: "Premium ✓",
+    demo: "Test modu: gerçek ödeme alınmaz. Kart bilgileri hiçbir yere gönderilmez ve saklanmaz.",
     foot: "QuakeReady · AI452 projesi · Bilgilendirme amaçlıdır; mühendis veya AFAD'ın yerini tutmaz.",
   },
   en: {
@@ -217,7 +265,20 @@ const T = {
     ibanTitle: "Pay by bank transfer", ibanHint: "Tap and type your IBAN — it stays on this device only.", recv: "Recipient", note2: "Reference: QuakeReady Premium",
     copy: "Copy IBAN", copied: "Copied!", gradeMsg: "Thank you, professor! Your Professor Plan activates automatically once the payment appears in the grading system.",
     freeMsg: "Great choice. The free plan is already active.",
-    demo: "This is a demo: the app takes no real payments and never asks for card details.",
+    testMode: "TEST MODE — no real payment is taken; only test cards are accepted", byCard: "Pay by card", byIban: "Bank transfer",
+    order: "Order summary", item: "QuakeReady Premium (1 month)", vat: "Incl. 20% VAT", total: "Total",
+    cName: "Name on card", cNum: "Card number", cExp: "Expiry (MM/YY)", cCvc: "CVC",
+    useOk: "Successful test card", useFail: "Insufficient-funds test card",
+    agree: "I have read and accept the distance sales agreement and refund terms.", payNow: (a) => `Pay ${a}`,
+    eName: "Enter the name on the card.", eNum: "Invalid card number.", eExp: "Expiry date is invalid or in the past.", eCvc: "CVC must be 3 digits.", eAgree: "You need to accept the agreement.",
+    eReal: "This is a test page: real cards are not accepted and the number was cleared. Please use one of the test cards above.",
+    processing: "Processing payment…", ds: "3D Secure verification", dsBank: "QuakeBank (test)", dsAmount: "Amount", dsCard: "Card",
+    dsMsg: "Enter the 6-digit code sent to your phone.", dsTest: (c) => `Test mode: SMS code ${c}`, dsLeft: (s) => `Time left: ${s} s`,
+    confirm: "Confirm", cancel: "Cancel", eCode: "Wrong code, try again.", eTime: "Time is up. The payment was cancelled.",
+    paid: "Payment successful", premOn: "Premium is active!", orderNo: "Order no", dateL: "Date", planL: "Plan", cardL: "Card", amountL: "Amount",
+    declined: "Payment declined", declinedWhy: "Bank response: Insufficient funds (test card).", retry: "Try again",
+    unsub: "Cancel subscription", done: "Close", premActive: "Premium ✓",
+    demo: "Test mode: no real payment is taken. Card details are never sent anywhere or stored.",
     foot: "QuakeReady · AI452 project · For information only; not a substitute for an engineer or AFAD.",
   },
 };
@@ -440,37 +501,153 @@ document.addEventListener("click", (e) => {
 });
 $("#logo").onclick = () => go("home");
 
-/* ── joke payment screen: the IBAN is typed on the device and saved there only, never in the code ── */
+/* ── payment screen (TEST MODE) ──
+   A simulated checkout: order summary → card form → 3D Secure → receipt.
+   Only the well-known public test card numbers below are accepted; any other card number is rejected and cleared.
+   Nothing is sent anywhere and card details are never stored. The IBAN is typed on the device and kept there only. */
 const pay = store.get("qr-pay", { iban: "", name: "" });
-let plan = null;
+const TEST_CARDS = { "4242424242424242": { ok: true, brand: "VISA" }, "5555555555554444": { ok: true, brand: "Mastercard" }, "4000000000000002": { ok: false, brand: "VISA" } };
+const PRICE = 49, money = (n) => (L === "tr" ? `₺${n.toFixed(2).replace(".", ",")}` : `₺${n.toFixed(2)}`);
+let plan = null, method = "card", pstep = "form", tx = null, timer = null;
+const digits = (v) => v.replace(/\D/g, "");
+const luhn = (n) => { let s = 0; [...n].reverse().forEach((d, i) => { let x = +d; if (i % 2) { x *= 2; if (x > 9) x -= 9; } s += x; }); return n.length >= 13 && s % 10 === 0; };
+const brandOf = (n) => (/^4/.test(n) ? "VISA" : /^(5[1-5]|2[2-7])/.test(n) ? "Mastercard" : /^9792/.test(n) ? "Troy" : "");
+const premium = () => store.get("qr-premium", null);
+function setPremBtn() { const on = !!premium(); $("#premBtn").classList.toggle("active", on); $("#premBtn").textContent = on ? T[L].premActive : T[L].prem; }
+
 function renderPay() {
   const t = T[L], box = $("#payout");
+  setPremBtn();
   box.classList.toggle("on", !!plan);
-  if (plan === "iban") {
-    box.innerHTML = `<h3 style="margin-top:0">${t.ibanTitle}</h3>
+  clearInterval(timer);
+  if (!plan) return;
+  if (plan !== "buy") { box.innerHTML = `<p style="margin:0;font-size:18px">${plan === "grade" ? t.gradeMsg : t.freeMsg}</p>`; return; }
+  const vat = PRICE - PRICE / 1.2;
+  const head = `<div class="testbar">${t.testMode}</div>`;
+  if (pstep === "processing") { box.innerHTML = head + `<div class="spin"></div><p style="text-align:center">${t.processing}</p>`; return; }
+  if (pstep === "3ds") {
+    box.innerHTML = head + `<div class="ds"><h3 style="margin:0 0 4px">${t.ds}</h3><div class="demo" style="margin:0 0 12px">${t.dsBank}</div>
+      <div class="sum" style="background:var(--soft);text-align:left"><div class="ln"><span>${t.dsAmount}</span><b>${money(PRICE)}</b></div><div class="ln"><span>${t.dsCard}</span><b>${tx.brand} •••• ${tx.last4}</b></div></div>
+      <p>${t.dsMsg}</p><div class="hint">${t.dsTest(tx.code)}</div>
+      <div class="fld"><input id="dsCode" class="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></div>
+      <div class="err" id="dsErr"></div><div class="demo" id="dsLeft"></div>
+      <div class="two" style="margin-top:10px"><button class="btn ghost" id="dsCancel" style="margin:0">${t.cancel}</button><button class="btn" id="dsOk" style="margin:0">${t.confirm}</button></div></div>`;
+    let left = 180; const tick = () => { $("#dsLeft").textContent = t.dsLeft(left); if (left-- <= 0) { clearInterval(timer); pstep = "form"; renderPay(); $("#payErr").textContent = t.eTime; } };
+    tick(); timer = setInterval(tick, 1000); $("#dsCode").focus(); return;
+  }
+  if (pstep === "done" || pstep === "fail") {
+    const ok = pstep === "done";
+    box.innerHTML = head + `<div class="rcpt"><div class="ok ${ok ? "" : "no"}">${ok ? "✓" : "!"}</div><h3>${ok ? t.paid : t.declined}</h3>
+      ${ok ? `<div class="sum" style="background:var(--soft)">
+        <div class="ln"><span>${t.orderNo}</span><b>${tx.order}</b></div><div class="ln"><span>${t.dateL}</span><b>${tx.date}</b></div>
+        <div class="ln"><span>${t.planL}</span><b>Premium</b></div><div class="ln"><span>${t.cardL}</span><b>${tx.brand} •••• ${tx.last4}</b></div>
+        <div class="ln tot"><span>${t.amountL}</span><b>${money(PRICE)}</b></div></div>
+        <p style="text-align:center;font-weight:600">${t.premOn}</p>
+        <div class="two"><button class="btn ghost" id="unsub" style="margin:0">${t.unsub}</button><button class="btn" id="payDone" style="margin:0">${t.done}</button></div>`
+      : `<p style="text-align:center">${t.declinedWhy}</p><button class="btn wide" id="payRetry">${t.retry}</button>`}</div>`;
+    return;
+  }
+  // form
+  const tabs = `<div class="tabs"><button data-m="card" class="${method === "card" ? "on" : ""}">${t.byCard}</button><button data-m="iban" class="${method === "iban" ? "on" : ""}">${t.byIban}</button></div>`;
+  if (method === "iban") {
+    box.innerHTML = head + tabs + `<h3 style="margin-top:0">${t.ibanTitle}</h3>
       <div class="lbl">IBAN</div><div class="iban" id="ibanTxt" contenteditable="true" spellcheck="false"></div>
       <div class="lbl">${t.recv}</div><div class="iban" id="nameTxt" contenteditable="true" spellcheck="false" style="font-size:18px"></div>
       <div class="lbl">${t.note2}</div><p class="demo">${t.ibanHint}</p>
       <button class="btn" id="copyIban">${t.copy}</button>`;
     $("#ibanTxt").textContent = pay.iban || "TR00 0000 0000 0000 0000 0000 00";
     $("#nameTxt").textContent = pay.name || "—";
-  } else if (plan) box.innerHTML = `<p style="margin:0;font-size:18px">${plan === "grade" ? t.gradeMsg : t.freeMsg}</p>`;
-}
-$("#premBtn").onclick = () => { plan = null; renderPay(); $("#pay").classList.add("on"); };
-$("#payClose").onclick = () => $("#pay").classList.remove("on");
-$("#pay").addEventListener("click", (e) => {
-  if (e.target.id === "pay") return $("#pay").classList.remove("on");
-  const b = e.target.closest("[data-plan]"); if (b) { plan = b.dataset.plan; renderPay(); return $("#payout").scrollIntoView({ behavior: "smooth", block: "nearest" }); }
-  if (e.target.id === "copyIban") {
-    navigator.clipboard.writeText($("#ibanTxt").textContent.trim()).then(() => (e.target.textContent = T[L].copied)).catch(() => {});
+    return;
   }
+  box.innerHTML = head + tabs + `<div class="co">
+    <div><div class="sum"><b>${t.order}</b>
+      <div class="ln"><span>${t.item}</span><b>${money(PRICE)}</b></div><div class="ln"><span>${t.vat}</span><span>${money(vat)}</span></div>
+      <div class="ln tot"><span>${t.total}</span><b>${money(PRICE)}</b></div></div>
+      <div class="ccard"><span class="brand" id="ccBrand"></span><span class="num" id="ccNum">•••• •••• •••• ••••</span>
+        <div class="bot"><span id="ccName">AD SOYAD</span><span id="ccExp">AA/YY</span></div></div></div>
+    <form id="cardForm" novalidate autocomplete="off">
+      <div class="tc"><button type="button" data-tc="4242424242424242">${t.useOk}</button><button type="button" data-tc="4000000000000002">${t.useFail}</button></div>
+      <label class="fld">${t.cName}<input id="fName" autocomplete="off"></label>
+      <label class="fld">${t.cNum}<input id="fNum" inputmode="numeric" maxlength="19" autocomplete="off"></label>
+      <div class="two"><label class="fld">${t.cExp}<input id="fExp" inputmode="numeric" maxlength="5" autocomplete="off"></label>
+        <label class="fld">${t.cCvc}<input id="fCvc" inputmode="numeric" maxlength="3" autocomplete="off"></label></div>
+      <label class="agree"><input type="checkbox" id="fAgree"><span>${t.agree}</span></label>
+      <div class="err" id="payErr"></div>
+      <button class="btn wide" style="margin-top:8px">${t.payNow(money(PRICE))}</button>
+    </form></div>`;
+}
+function updatePreview() {
+  const n = digits($("#fNum").value);
+  $("#ccNum").textContent = (n.padEnd(16, "•").match(/.{1,4}/g) || []).join(" ");
+  $("#ccBrand").textContent = brandOf(n);
+  $("#ccName").textContent = $("#fName").value.toLocaleUpperCase(L) || "AD SOYAD";
+  $("#ccExp").textContent = $("#fExp").value || "AA/YY";
+}
+function rejectIfReal() {
+  const n = digits($("#fNum").value);
+  if (n.length >= 16 && !TEST_CARDS[n]) { $("#fNum").value = ""; updatePreview(); $("#payErr").textContent = T[L].eReal; return true; }
+  return false;
+}
+function submitCard() {
+  const t = T[L], n = digits($("#fNum").value), [mm, yy] = $("#fExp").value.split("/").map(Number);
+  const now = new Date(), expOk = mm >= 1 && mm <= 12 && yy >= 0 && new Date(2000 + yy, mm, 1) > now;
+  document.querySelectorAll("#cardForm input").forEach((i) => i.classList.remove("bad"));
+  const fail = (id, msg) => { $(id).classList.add("bad"); $("#payErr").textContent = msg; };
+  if (!$("#fName").value.trim()) return fail("#fName", t.eName);
+  if (rejectIfReal()) return $("#fNum").classList.add("bad");
+  if (!luhn(n) || !TEST_CARDS[n]) return fail("#fNum", t.eNum);
+  if (!expOk) return fail("#fExp", t.eExp);
+  if (!/^\d{3}$/.test($("#fCvc").value)) return fail("#fCvc", t.eCvc);
+  if (!$("#fAgree").checked) return $("#payErr").textContent = t.eAgree;
+  const card = TEST_CARDS[n];
+  tx = { ok: card.ok, brand: card.brand, last4: n.slice(-4), code: String(Math.floor(100000 + Math.random() * 900000)) };
+  pstep = "processing"; renderPay();             // card details are not kept: the form is gone after this render
+  setTimeout(() => { pstep = "3ds"; renderPay(); }, 1200);
+}
+function confirm3ds() {
+  if ($("#dsCode").value.trim() !== tx.code) { $("#dsErr").textContent = T[L].eCode; return; }
+  pstep = "processing"; renderPay();
+  setTimeout(() => {
+    if (tx.ok) {
+      const d = new Date();
+      tx.order = "QR-" + d.getFullYear() + String(Math.floor(Math.random() * 1e6)).padStart(6, "0");
+      tx.date = d.toLocaleString(L === "tr" ? "tr-TR" : "en-GB", { dateStyle: "medium", timeStyle: "short" });
+      store.set("qr-premium", { order: tx.order, date: tx.date, brand: tx.brand, last4: tx.last4 });
+    }
+    pstep = tx.ok ? "done" : "fail"; renderPay();
+  }, 1400);
+}
+function openPay() { plan = null; pstep = "form"; const p = premium(); if (p) { plan = "buy"; pstep = "done"; tx = p; } renderPay(); $("#pay").classList.add("on"); }
+function closePay() { clearInterval(timer); $("#pay").classList.remove("on"); }
+$("#premBtn").onclick = openPay;
+$("#payClose").onclick = closePay;
+$("#pay").addEventListener("click", (e) => {
+  if (e.target.id === "pay") return closePay();
+  const b = e.target.closest("[data-plan]");
+  if (b) { plan = b.dataset.plan; if (pstep !== "done") pstep = "form"; if (plan === "buy" && premium()) { pstep = "done"; tx = premium(); } renderPay(); return $("#payout").scrollIntoView({ behavior: "smooth", block: "nearest" }); }
+  const m = e.target.closest("[data-m]"); if (m) { method = m.dataset.m; return renderPay(); }
+  const tc = e.target.closest("[data-tc]");
+  if (tc) { $("#fNum").value = tc.dataset.tc.match(/.{4}/g).join(" "); $("#fName").value ||= L === "tr" ? "Test Kullanıcı" : "Test User"; $("#fExp").value = "12/" + String((new Date().getFullYear() + 3) % 100).padStart(2, "0"); $("#fCvc").value = "123"; $("#payErr").textContent = ""; document.querySelectorAll("#cardForm input").forEach((i) => i.classList.remove("bad")); return updatePreview(); }
+  if (e.target.id === "dsOk") return confirm3ds();
+  if (e.target.id === "dsCancel") { pstep = "form"; return renderPay(); }
+  if (e.target.id === "payRetry") { pstep = "form"; return renderPay(); }
+  if (e.target.id === "payDone") return closePay();
+  if (e.target.id === "unsub") { store.set("qr-premium", null); pstep = "form"; return renderPay(); }
+  if (e.target.id === "copyIban") navigator.clipboard.writeText($("#ibanTxt").textContent.trim()).then(() => (e.target.textContent = T[L].copied)).catch(() => {});
 });
+$("#pay").addEventListener("submit", (e) => { e.preventDefault(); if (e.target.id === "cardForm") submitCard(); });
+$("#pay").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.id === "dsCode") { e.preventDefault(); confirm3ds(); } });
 $("#pay").addEventListener("input", (e) => {
-  if (e.target.id === "ibanTxt") pay.iban = e.target.textContent.trim();
-  if (e.target.id === "nameTxt") pay.name = e.target.textContent.trim();
-  store.set("qr-pay", pay);
+  const id = e.target.id;
+  if (id === "ibanTxt") { pay.iban = e.target.textContent.trim(); store.set("qr-pay", pay); }
+  if (id === "nameTxt") { pay.name = e.target.textContent.trim(); store.set("qr-pay", pay); }
+  if (id === "fNum") { e.target.value = (digits(e.target.value).slice(0, 16).match(/.{1,4}/g) || []).join(" "); $("#payErr").textContent = ""; rejectIfReal(); }
+  if (id === "fExp") { const d = digits(e.target.value).slice(0, 4); e.target.value = d.length > 2 ? d.slice(0, 2) + "/" + d.slice(2) : d; }
+  if (id === "fCvc" || id === "dsCode") e.target.value = digits(e.target.value);
+  if (e.target.closest && e.target.closest("#cardForm")) e.target.classList.remove("bad");
+  if (["fNum", "fName", "fExp"].includes(id)) updatePreview();
 });
-document.addEventListener("keydown", (e) => { if (e.key === "Escape") $("#pay").classList.remove("on"); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closePay(); });
 $("#minus").onclick = () => { kit.n = Math.max(1, kit.n - 1); renderKit(); };
 $("#plus").onclick = () => { kit.n = Math.min(15, kit.n + 1); renderKit(); };
 $("#kitList").addEventListener("change", (e) => { kit.done[e.target.dataset.i] = e.target.checked; renderKit(); });

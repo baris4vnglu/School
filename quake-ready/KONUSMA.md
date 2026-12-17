@@ -45,7 +45,10 @@ Sınıf uluslararası olduğu için sınıfa **İngilizce**, hocaya istersen **T
 > The **Citizen** plan is free — life-saving information should never be paid.
 > **Premium** is 49 lira a month… and it's exactly the same app. But you paid, so you feel safer.
 > And professor, there is a special **Professor Plan**: the price is just one AA. *(click "Pay with a grade")*
-> Or, if you prefer, you can pay by bank transfer — here is my IBAN. *(click "Buy now")*
+> Or you can buy Premium. *(click "Buy now")* It works like a real checkout: order summary with VAT, card form,
+> 3D Secure SMS code, and a receipt. *(click "Successful test card" → tick the agreement → Pay → type the SMS code shown → Confirm)*
+> It's in **test mode**: only test cards work, a real card number is rejected, and nothing is sent or stored.
+> And if you prefer, there's bank transfer too — here is my IBAN. *(click "Bank transfer")*
 >
 > *(after the laugh)* Seriously: the real plan is to keep the app free and earn from **commissions** —
 > sending users with a red result to licensed building-check companies, and affiliate links for emergency bags.
@@ -89,7 +92,10 @@ Sınıf uluslararası olduğu için sınıfa **İngilizce**, hocaya istersen **T
 > **Vatandaş** paketi ücretsiz, çünkü hayat kurtaran bilgi paralı olmamalı.
 > **Premium** ayda 49 lira… ve tamamen aynı uygulama. Ama para ödediğiniz için kendinizi daha güvende hissediyorsunuz.
 > Hocam, size özel bir de **Hoca Paketi** var: fiyatı sadece bir AA. *("Notla öde"ye bas)*
-> İsterseniz havale de olur, IBAN'ım burada. *("Satın al"a bas)*
+> Ya da Premium satın alabilirsiniz. *("Satın al"a bas)* Gerçek bir ödeme sayfası gibi çalışıyor: KDV'li sipariş özeti,
+> kart formu, 3D Secure SMS kodu ve makbuz. *("Başarılı test kartı" → sözleşme kutusu → Öde → ekrandaki SMS kodunu yaz → Onayla)*
+> **Test modunda**: sadece test kartları geçiyor, gerçek kart numarası yazılırsa reddediliyor, hiçbir bilgi gönderilmiyor.
+> İsterseniz havale de olur, IBAN'ım burada. *("Havale / EFT" sekmesine bas)*
 >
 > *(gülüşmelerden sonra)* Ciddi kısmı şu: uygulama ücretsiz kalacak, gelir **komisyondan** gelecek. Sonucu kırmızı çıkan
 > kullanıcıları lisanslı riskli yapı tespiti firmalarına yönlendirmek ve deprem çantası ürünlerinde ortaklık linkleri.
@@ -110,10 +116,12 @@ Sınıf uluslararası olduğu için sınıfa **İngilizce**, hocaya istersen **T
 | **Why no internet?** / Neden internetsiz? | After a big earthquake the network often fails. A single offline page still works. / Büyük depremden sonra internet çoğu zaman çöküyor. |
 | **How is it different from the AFAD app?** / AFAD uygulamasından farkı? | AFAD is for emergency calls and alerts. QuakeReady is for **before** the earthquake: checking your building and preparing. / AFAD acil çağrı içindir; QuakeReady deprem **öncesi** hazırlık içindir. |
 | **How will it make money?** / Nasıl para kazanacak? | Free for citizens; commission from licensed building-check firms (referrals) and affiliate links for emergency-bag products; later, paid plans for companies and site managements. / Vatandaşa ücretsiz; lisanslı firmalardan yönlendirme komisyonu, çanta ürünlerinde ortaklık linki, ileride şirket ve site yönetimlerine abonelik. |
+| **Is the payment real?** / Ödeme gerçek mi? | No — a test-mode checkout that copies the real flow (summary, card, 3D Secure, receipt). For real money we would plug in a licensed payment provider such as iyzico; card data would never touch our own server. / Hayır, gerçek akışı taklit eden test modu. Gerçek para için iyzico gibi lisanslı bir ödeme kuruluşu bağlanır; kart bilgisi bizim sunucumuza hiç gelmez. |
 | **What would you add next?** / Sonra ne eklersin? | Learn the weights from real damage data (2023 surveys) with machine learning, and a photo feature that spots a soft story from a picture. / Gerçek hasar verisiyle makine öğrenmesi, fotoğraftan zayıf kat tespiti. |
 
 ## Demo için ipuçları
-- **IBAN'ı sınıftan önce yaz:** Sarı Premium butonu → "Satın al" → IBAN kutusuna dokun, kendi IBAN'ını ve adını yaz.
+- **Başarısız ödeme göstermek istersen:** "Bakiyesi yetersiz test kartı" → "Ödeme reddedildi". Ödeme yaptıktan sonra tekrar denemek için makbuzdaki "Aboneliği iptal et"e bas.
+- **IBAN'ı sınıftan önce yaz:** Sarı Premium butonu → "Satın al" → "Havale / EFT" sekmesi → IBAN kutusuna dokun, kendi IBAN'ını ve adını yaz.
   Sadece o bilgisayarda kayıtlı kalır, koda veya GitHub'a gitmez. Okulda başka bir bilgisayar kullanacaksan orada tekrar yaz.
 - Sunumdan önce uygulamayı bir kez aç, dil düğmesinin çalıştığını kontrol et.
 - Demoda kırmızı sonuç göstermek için: İstanbul **Evet** → **4–7 kat** → **2000'den önce** → zemin kat dükkân **Evet** → çıkma **Evet** → kalan üçüne **Hayır**.
