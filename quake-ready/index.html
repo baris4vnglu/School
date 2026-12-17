@@ -134,6 +134,17 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:0 16px 28px}
 .rcpt .no{background:var(--red)}
 .rcpt h3{text-align:center;margin:4px 0 12px}
 .prem.active{background:var(--grn);color:#fff}
+.card.pro{border-color:#ffd43b}.card.pro .n{background:#ffd43b;color:#1d1f22}
+.lock{display:inline-block;background:#ffd43b;color:#1d1f22;border-radius:999px;padding:1px 9px;font:700 12px Barlow;margin-left:6px;vertical-align:middle}
+.fhint{font-size:13px;color:var(--muted);margin:-4px 0 10px}
+.pgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 14px}
+.mem{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 44px;gap:8px;margin-bottom:8px}
+.mem input,.pgrid input,.pnote{font:16px Barlow;min-height:48px;padding:0 12px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+.pnote{min-height:90px;padding:10px 12px;resize:vertical}
+.mem input:focus,.pgrid input:focus,.pnote:focus{outline:none;border-color:var(--or)}
+.mem .del{width:44px;height:48px;border-radius:10px;border:0;background:var(--soft);color:var(--ink);font:600 20px Barlow;cursor:pointer}
+.saved{color:var(--grn);font-weight:600;font-size:14px;min-height:20px}
+@media(max-width:600px){.pgrid{grid-template-columns:1fr}.mem{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px}}
 @media(max-width:600px){.co{grid-template-columns:1fr}}
 @media(max-width:600px){.plans{grid-template-columns:1fr}header b{font-size:20px}.prem{padding:0 10px}}
 @media(max-width:600px){.hero{grid-template-columns:1fr}.hero svg{max-height:170px;order:-1}.res{grid-template-columns:1fr;text-align:center}.res svg{margin:0 auto}}
@@ -159,6 +170,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:0 16px 28px}
       <button class="card" data-go="check"><span class="n">1</span><span><span class="t" data-t="m1"></span><br><span class="d" data-t="m1d"></span></span></button>
       <button class="card" data-go="kit"><span class="n">2</span><span><span class="t" data-t="m2"></span><br><span class="d" data-t="m2d"></span></span></button>
       <button class="card" data-go="ask"><span class="n">3</span><span><span class="t" data-t="m3"></span><br><span class="d" data-t="m3d"></span></span></button>
+      <button class="card pro" data-go="plan"><span class="n">★</span><span><span class="t"><span data-t="m4"></span><span class="lock" id="planLock"></span></span><br><span class="d" id="m4d"></span></span></button>
     </div>
     <div class="sos"><span class="big">112</span><span data-t="sos"></span></div>
   </section>
@@ -177,6 +189,13 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:0 16px 28px}
     <p class="prog" id="prog"></p>
     <div class="bar"><i id="progBar"></i></div>
     <div class="kit" id="kitList"></div>
+  </section>
+
+  <section class="view" id="plan">
+    <button class="back" data-go="home" data-t="back"></button>
+    <h2 data-t="m4"></h2>
+    <p class="lead" data-t="planLead"></p>
+    <div id="planBody"></div>
   </section>
 
   <section class="view" id="ask">
@@ -233,14 +252,22 @@ const T = {
     cName: "Kart üzerindeki isim", cNum: "Kart numarası", cExp: "Son kullanma (AA/YY)", cCvc: "CVC",
     useOk: "Başarılı test kartı", useFail: "Bakiyesi yetersiz test kartı",
     agree: "Mesafeli satış sözleşmesini ve iade koşullarını okudum, kabul ediyorum.", payNow: (a) => `${a} öde`,
-    eName: "Kart üzerindeki ismi yaz.", eNum: "Kart numarası geçersiz.", eExp: "Son kullanma tarihi geçersiz veya geçmiş.", eCvc: "CVC 3 haneli olmalı.", eAgree: "Sözleşmeyi onaylaman gerekiyor.",
-    eReal: "Bu bir test sayfası: gerçek kart kabul edilmez ve numara silindi. Lütfen yukarıdaki test kartlarından birini kullan.",
+    eName: "Kart üzerindeki ismi yaz.", eNum: "Bu numara bir test kartı değil. Test modunda 4242 4242 4242 4242 kullan.", eExp: "Son kullanma tarihi geçersiz veya geçmiş.", eCvc: "CVC 3 haneli olmalı.", eAgree: "Sözleşmeyi onaylaman gerekiyor.",
+    eReal: "Bu gerçek bir kart numarası olabilir: test modunda gerçek kart kabul edilmez, numarayı sildik. 4242 4242 4242 4242 kullan.",
     processing: "Ödeme işleniyor…", ds: "3D Secure doğrulama", dsBank: "QuakeBank (test)", dsAmount: "Tutar", dsCard: "Kart",
     dsMsg: "Telefonuna gönderilen 6 haneli kodu gir.", dsTest: (c) => `Test modu: SMS kodu ${c}`, dsLeft: (s) => `Kalan süre: ${s} sn`,
     confirm: "Onayla", cancel: "İptal", eCode: "Kod hatalı, tekrar dene.", eTime: "Süre doldu. Ödeme iptal edildi.",
     paid: "Ödeme başarılı", premOn: "Premium aktif!", orderNo: "Sipariş no", dateL: "Tarih", planL: "Paket", cardL: "Kart", amountL: "Tutar",
     declined: "Ödeme reddedildi", declinedWhy: "Bankadan gelen yanıt: Yetersiz bakiye (test kartı).", retry: "Tekrar dene",
-    unsub: "Aboneliği iptal et", done: "Kapat", premActive: "Premium ✓",
+    unsub: "Aboneliği iptal et", done: "Kapat", premActive: "Premium ✓", openPlan: "Aile Deprem Planı'nı aç",
+    m4: "Aile Deprem Planı", m4dLocked: "Premium ile açılır: ailenin acil durum planı tek sayfada", m4dOpen: "Aileni, telefonları ve buluşma yerlerini tek sayfada topla", lockTxt: "PREMIUM",
+    planLead: "Deprem anında herkes ne yapacağını bilsin. Doldur, kopyala ve aile WhatsApp grubuna gönder. Bilgiler sadece bu cihazda kalır.",
+    pMembers: "Aile üyeleri", pName: "İsim", pPhone: "Telefon", pAdd: "+ Kişi ekle",
+    pPlaces: "Buluşma yerleri", pMeet1: "1. buluşma yeri (evin yakını)", pMeet2: "2. buluşma yeri (mahalle dışı)", pAssembly: "Resmi toplanma alanı (e-Devlet'ten öğren)",
+    pOut: "Şehir dışındaki irtibat kişisi ve telefonu", pHome: "Evde", pGas: "Gaz vanasının yeri", pWater: "Su vanasının yeri", pFuse: "Sigorta kutusunun yeri",
+    pNotes: "Notlar (ilaçlar, kim kimi okuldan alacak, evcil hayvan…)", pCopy: "Planı kopyala", pCopied: "Kopyalandı! WhatsApp'a yapıştırabilirsin.", pSaved: "Kaydedildi",
+    pTitle: "AİLE DEPREM PLANIMIZ", pEmergency: "Acil durum: 112", pRule: "Deprem anında: ÇÖK – KAPAN – TUTUN. Sonra merdivenle çık, buluşma yerine git, SMS ile haber ver.",
+    tcHint: "Test kartları: 4242 4242 4242 4242 (başarılı) · 4000 0000 0000 0002 (yetersiz bakiye). Son kullanma: ileri bir tarih, CVC: herhangi 3 rakam.",
     demo: "Test modu: gerçek ödeme alınmaz. Kart bilgileri hiçbir yere gönderilmez ve saklanmaz.",
     foot: "QuakeReady · AI452 projesi · Bilgilendirme amaçlıdır; mühendis veya AFAD'ın yerini tutmaz.",
   },
@@ -270,14 +297,22 @@ const T = {
     cName: "Name on card", cNum: "Card number", cExp: "Expiry (MM/YY)", cCvc: "CVC",
     useOk: "Successful test card", useFail: "Insufficient-funds test card",
     agree: "I have read and accept the distance sales agreement and refund terms.", payNow: (a) => `Pay ${a}`,
-    eName: "Enter the name on the card.", eNum: "Invalid card number.", eExp: "Expiry date is invalid or in the past.", eCvc: "CVC must be 3 digits.", eAgree: "You need to accept the agreement.",
-    eReal: "This is a test page: real cards are not accepted and the number was cleared. Please use one of the test cards above.",
+    eName: "Enter the name on the card.", eNum: "That's not a test card. In test mode use 4242 4242 4242 4242.", eExp: "Expiry date is invalid or in the past.", eCvc: "CVC must be 3 digits.", eAgree: "You need to accept the agreement.",
+    eReal: "This may be a real card number: real cards aren't accepted in test mode, so we cleared it. Use 4242 4242 4242 4242.",
     processing: "Processing payment…", ds: "3D Secure verification", dsBank: "QuakeBank (test)", dsAmount: "Amount", dsCard: "Card",
     dsMsg: "Enter the 6-digit code sent to your phone.", dsTest: (c) => `Test mode: SMS code ${c}`, dsLeft: (s) => `Time left: ${s} s`,
     confirm: "Confirm", cancel: "Cancel", eCode: "Wrong code, try again.", eTime: "Time is up. The payment was cancelled.",
     paid: "Payment successful", premOn: "Premium is active!", orderNo: "Order no", dateL: "Date", planL: "Plan", cardL: "Card", amountL: "Amount",
     declined: "Payment declined", declinedWhy: "Bank response: Insufficient funds (test card).", retry: "Try again",
-    unsub: "Cancel subscription", done: "Close", premActive: "Premium ✓",
+    unsub: "Cancel subscription", done: "Close", premActive: "Premium ✓", openPlan: "Open the Family Plan",
+    m4: "Family Earthquake Plan", m4dLocked: "Unlocked with Premium: your family's emergency plan on one page", m4dOpen: "Your family, phone numbers and meeting points on one page", lockTxt: "PREMIUM",
+    planLead: "So everyone knows what to do in a quake. Fill it in, copy it and send it to your family WhatsApp group. It stays on this device only.",
+    pMembers: "Family members", pName: "Name", pPhone: "Phone", pAdd: "+ Add person",
+    pPlaces: "Meeting points", pMeet1: "Meeting point 1 (near home)", pMeet2: "Meeting point 2 (outside the neighbourhood)", pAssembly: "Official assembly area (check e-Devlet)",
+    pOut: "Out-of-town contact and phone", pHome: "At home", pGas: "Where the gas valve is", pWater: "Where the water valve is", pFuse: "Where the fuse box is",
+    pNotes: "Notes (medicines, who picks up the kids, pets…)", pCopy: "Copy the plan", pCopied: "Copied! You can paste it into WhatsApp.", pSaved: "Saved",
+    pTitle: "OUR FAMILY EARTHQUAKE PLAN", pEmergency: "Emergency: 112", pRule: "During a quake: DROP – COVER – HOLD ON. Then leave by the stairs, go to the meeting point, send an SMS.",
+    tcHint: "Test cards: 4242 4242 4242 4242 (success) · 4000 0000 0000 0002 (insufficient funds). Expiry: any future date, CVC: any 3 digits.",
     demo: "Test mode: no real payment is taken. Card details are never sent anywhere or stored.",
     foot: "QuakeReady · AI452 project · For information only; not a substitute for an engineer or AFAD.",
   },
@@ -422,6 +457,8 @@ const kit = store.get("qr-kit", { n: 3, o: {}, done: {} });
 let chat = [];
 
 function go(id) {
+  if (id === "plan" && !store.get("qr-premium", null)) return openPay("buy");
+  if (id === "plan") renderPlan();
   document.querySelectorAll(".view").forEach((v) => v.classList.toggle("on", v.id === id));
   if (id === "check") { answers = []; renderCheck(); }
   window.scrollTo(0, 0);
@@ -432,6 +469,7 @@ function setLang(l) {
   document.querySelectorAll("[data-t]").forEach((el) => (el.textContent = T[l][el.dataset.t]));
   $("#q").placeholder = T[l].ph;
   if (typeof renderPay === "function") renderPay();
+  if (typeof renderPlan === "function" && $("#plan").classList.contains("on")) renderPlan();
   renderCheck(); renderKit(); renderChat(); drawHouse($("#heroPic"), "var(--or)", false);
 }
 
@@ -513,7 +551,13 @@ const digits = (v) => v.replace(/\D/g, "");
 const luhn = (n) => { let s = 0; [...n].reverse().forEach((d, i) => { let x = +d; if (i % 2) { x *= 2; if (x > 9) x -= 9; } s += x; }); return n.length >= 13 && s % 10 === 0; };
 const brandOf = (n) => (/^4/.test(n) ? "VISA" : /^(5[1-5]|2[2-7])/.test(n) ? "Mastercard" : /^9792/.test(n) ? "Troy" : "");
 const premium = () => store.get("qr-premium", null);
-function setPremBtn() { const on = !!premium(); $("#premBtn").classList.toggle("active", on); $("#premBtn").textContent = on ? T[L].premActive : T[L].prem; }
+function setPremBtn() {
+  const on = !!premium(), t = T[L];
+  $("#premBtn").classList.toggle("active", on); $("#premBtn").textContent = on ? t.premActive : t.prem;
+  $("#planLock").textContent = on ? "" : t.lockTxt; $("#planLock").style.display = on ? "none" : "";
+  $("#m4d").textContent = on ? t.m4dOpen : t.m4dLocked;
+  if (!on && $("#plan").classList.contains("on")) go("home");
+}
 
 function renderPay() {
   const t = T[L], box = $("#payout");
@@ -543,7 +587,7 @@ function renderPay() {
         <div class="ln"><span>${t.planL}</span><b>Premium</b></div><div class="ln"><span>${t.cardL}</span><b>${tx.brand} •••• ${tx.last4}</b></div>
         <div class="ln tot"><span>${t.amountL}</span><b>${money(PRICE)}</b></div></div>
         <p style="text-align:center;font-weight:600">${t.premOn}</p>
-        <div class="two"><button class="btn ghost" id="unsub" style="margin:0">${t.unsub}</button><button class="btn" id="payDone" style="margin:0">${t.done}</button></div>`
+        <div class="two"><button class="btn ghost" id="unsub" style="margin:0">${t.unsub}</button><button class="btn" id="goPlan" style="margin:0">${t.openPlan}</button></div>`
       : `<p style="text-align:center">${t.declinedWhy}</p><button class="btn wide" id="payRetry">${t.retry}</button>`}</div>`;
     return;
   }
@@ -568,7 +612,7 @@ function renderPay() {
     <form id="cardForm" novalidate autocomplete="off">
       <div class="tc"><button type="button" data-tc="4242424242424242">${t.useOk}</button><button type="button" data-tc="4000000000000002">${t.useFail}</button></div>
       <label class="fld">${t.cName}<input id="fName" autocomplete="off"></label>
-      <label class="fld">${t.cNum}<input id="fNum" inputmode="numeric" maxlength="19" autocomplete="off"></label>
+      <label class="fld">${t.cNum}<input id="fNum" inputmode="numeric" autocomplete="off"></label><p class="fhint">${t.tcHint}</p>
       <div class="two"><label class="fld">${t.cExp}<input id="fExp" inputmode="numeric" maxlength="5" autocomplete="off"></label>
         <label class="fld">${t.cCvc}<input id="fCvc" inputmode="numeric" maxlength="3" autocomplete="off"></label></div>
       <label class="agree"><input type="checkbox" id="fAgree"><span>${t.agree}</span></label>
@@ -583,9 +627,10 @@ function updatePreview() {
   $("#ccName").textContent = $("#fName").value.toLocaleUpperCase(L) || "AD SOYAD";
   $("#ccExp").textContent = $("#fExp").value || "AA/YY";
 }
+// A number that passes the Luhn check but isn't a test card could be a real card: clear it. Runs on submit only.
 function rejectIfReal() {
   const n = digits($("#fNum").value);
-  if (n.length >= 16 && !TEST_CARDS[n]) { $("#fNum").value = ""; updatePreview(); $("#payErr").textContent = T[L].eReal; return true; }
+  if (!TEST_CARDS[n] && luhn(n)) { $("#fNum").value = ""; updatePreview(); $("#payErr").textContent = T[L].eReal; return true; }
   return false;
 }
 function submitCard() {
@@ -617,7 +662,7 @@ function confirm3ds() {
     pstep = tx.ok ? "done" : "fail"; renderPay();
   }, 1400);
 }
-function openPay() { plan = null; pstep = "form"; const p = premium(); if (p) { plan = "buy"; pstep = "done"; tx = p; } renderPay(); $("#pay").classList.add("on"); }
+function openPay(pre) { plan = typeof pre === "string" ? pre : null; pstep = "form"; const p = premium(); if (p) { plan = "buy"; pstep = "done"; tx = p; } renderPay(); $("#pay").classList.add("on"); }
 function closePay() { clearInterval(timer); $("#pay").classList.remove("on"); }
 $("#premBtn").onclick = openPay;
 $("#payClose").onclick = closePay;
@@ -632,6 +677,7 @@ $("#pay").addEventListener("click", (e) => {
   if (e.target.id === "dsCancel") { pstep = "form"; return renderPay(); }
   if (e.target.id === "payRetry") { pstep = "form"; return renderPay(); }
   if (e.target.id === "payDone") return closePay();
+  if (e.target.id === "goPlan") { closePay(); return go("plan"); }
   if (e.target.id === "unsub") { store.set("qr-premium", null); pstep = "form"; return renderPay(); }
   if (e.target.id === "copyIban") navigator.clipboard.writeText($("#ibanTxt").textContent.trim()).then(() => (e.target.textContent = T[L].copied)).catch(() => {});
 });
@@ -641,13 +687,50 @@ $("#pay").addEventListener("input", (e) => {
   const id = e.target.id;
   if (id === "ibanTxt") { pay.iban = e.target.textContent.trim(); store.set("qr-pay", pay); }
   if (id === "nameTxt") { pay.name = e.target.textContent.trim(); store.set("qr-pay", pay); }
-  if (id === "fNum") { e.target.value = (digits(e.target.value).slice(0, 16).match(/.{1,4}/g) || []).join(" "); $("#payErr").textContent = ""; rejectIfReal(); }
+  if (id === "fNum") { e.target.value = (digits(e.target.value).slice(0, 16).match(/.{1,4}/g) || []).join(" "); $("#payErr").textContent = ""; }
   if (id === "fExp") { const d = digits(e.target.value).slice(0, 4); e.target.value = d.length > 2 ? d.slice(0, 2) + "/" + d.slice(2) : d; }
   if (id === "fCvc" || id === "dsCode") e.target.value = digits(e.target.value);
   if (e.target.closest && e.target.closest("#cardForm")) e.target.classList.remove("bad");
   if (["fNum", "fName", "fExp"].includes(id)) updatePreview();
 });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") closePay(); });
+/* ── Premium feature: Family Earthquake Plan (saved on this device only) ── */
+const fam = store.get("qr-plan", { members: [{ n: "", p: "" }, { n: "", p: "" }], meet1: "", meet2: "", assembly: "", out: "", gas: "", water: "", fuse: "", notes: "" });
+const escA = (v) => String(v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+function renderPlan() {
+  const t = T[L], f = (k, label) => `<label class="fld">${label}<input data-f="${k}" value="${escA(fam[k])}"></label>`;
+  $("#planBody").innerHTML = `
+    <h3>${t.pMembers}</h3>
+    ${fam.members.map((m, i) => `<div class="mem"><input data-mn="${i}" placeholder="${t.pName}" value="${escA(m.n)}"><input data-mp="${i}" inputmode="tel" placeholder="${t.pPhone}" value="${escA(m.p)}"><button class="del" data-del="${i}" aria-label="-">×</button></div>`).join("")}
+    <button class="btn ghost" id="addMem" style="margin-top:4px">${t.pAdd}</button>
+    <h3>${t.pPlaces}</h3><div class="pgrid">${f("meet1", t.pMeet1)}${f("meet2", t.pMeet2)}${f("assembly", t.pAssembly)}${f("out", t.pOut)}</div>
+    <h3>${t.pHome}</h3><div class="pgrid">${f("gas", t.pGas)}${f("water", t.pWater)}${f("fuse", t.pFuse)}</div>
+    <label class="fld" style="margin-top:6px">${t.pNotes}<textarea class="pnote" data-f="notes">${escA(fam.notes)}</textarea></label>
+    <div class="saved" id="planSaved"></div>
+    <button class="btn" id="copyPlan">${t.pCopy}</button>`;
+}
+function planText() {
+  const t = T[L], line = (label, v) => (v ? `${label}: ${v}` : "");
+  return [t.pTitle, t.pEmergency, "", t.pRule, "", t.pMembers + ":",
+    ...fam.members.filter((m) => m.n || m.p).map((m) => `- ${m.n}${m.p ? " — " + m.p : ""}`), "",
+    line(t.pMeet1, fam.meet1), line(t.pMeet2, fam.meet2), line(t.pAssembly, fam.assembly), line(t.pOut, fam.out),
+    line(t.pGas, fam.gas), line(t.pWater, fam.water), line(t.pFuse, fam.fuse), line(t.pNotes.split(" (")[0], fam.notes)]
+    .filter((x, i, a) => x !== "" || (a[i - 1] !== "" && i > 0)).join("\n").trim();
+}
+let savedT = null;
+$("#planBody").addEventListener("input", (e) => {
+  const d = e.target.dataset;
+  if (d.f) fam[d.f] = e.target.value;
+  if (d.mn) fam.members[+d.mn].n = e.target.value;
+  if (d.mp) fam.members[+d.mp].p = e.target.value;
+  store.set("qr-plan", fam);
+  $("#planSaved").textContent = T[L].pSaved; clearTimeout(savedT); savedT = setTimeout(() => ($("#planSaved").textContent = ""), 1500);
+});
+$("#planBody").addEventListener("click", (e) => {
+  if (e.target.id === "addMem") { fam.members.push({ n: "", p: "" }); store.set("qr-plan", fam); renderPlan(); return $(`[data-mn="${fam.members.length - 1}"]`).focus(); }
+  if (e.target.dataset.del) { fam.members.splice(+e.target.dataset.del, 1); if (!fam.members.length) fam.members.push({ n: "", p: "" }); store.set("qr-plan", fam); return renderPlan(); }
+  if (e.target.id === "copyPlan") navigator.clipboard.writeText(planText()).then(() => ($("#planSaved").textContent = T[L].pCopied)).catch(() => {});
+});
 $("#minus").onclick = () => { kit.n = Math.max(1, kit.n - 1); renderKit(); };
 $("#plus").onclick = () => { kit.n = Math.min(15, kit.n + 1); renderKit(); };
 $("#kitList").addEventListener("change", (e) => { kit.done[e.target.dataset.i] = e.target.checked; renderKit(); });
