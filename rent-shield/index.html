@@ -109,6 +109,26 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:0 16px 28px}
 .steps span.on{background:var(--co);color:#fff}
 .badge{display:inline-flex;align-items:center;gap:6px;background:var(--grn);color:#fff;border-radius:999px;padding:6px 14px;font:600 15px Inter;margin:8px 0}
 .iban{font:700 clamp(17px,3.4vw,22px) Outfit;letter-spacing:.5px;padding:6px 8px;border:2px dashed var(--line);border-radius:10px;outline:none;word-break:break-all;margin:4px 0}
+.drop{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;border:2px dashed var(--co);border-radius:16px;padding:14px 16px;margin-bottom:12px;background:var(--bg);cursor:pointer}
+.drop.over{background:var(--hl)}
+.drop .ico{width:52px;height:52px;border-radius:14px;background:var(--co);display:grid;place-items:center}
+.drop .ico svg{width:28px;height:28px}
+.drop b{font:700 19px Outfit;display:block}
+.drop .small{display:block;line-height:1.4;margin-top:3px}
+.shot{display:none;grid-template-columns:72px minmax(0,1fr);gap:12px;align-items:center;margin-bottom:12px}
+.shot.on{display:grid}
+.shot img{width:72px;height:96px;object-fit:cover;border-radius:10px;border:1.5px solid var(--line)}
+.or{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px;margin:0 0 10px}
+.or::before,.or::after{content:"";flex:1;border-top:1px solid var(--line)}
+.how{margin-top:30px}
+.how .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
+.how .c{border:1.5px solid var(--line);border-radius:16px;padding:14px 16px}
+.how .c .n{font:700 30px Outfit;color:var(--co)}
+.how .c h3{margin:2px 0 6px;font-size:18px}
+.how .c p{margin:0;font-size:14px;color:var(--muted)}
+.how ul{margin:8px 0 0;padding-left:18px;font-size:14px}
+.formula{margin-top:12px;background:var(--soft);border-radius:14px;padding:12px 16px;font-size:15px}
+@media(max-width:700px){.how .three{grid-template-columns:1fr}}
 @media(max-width:700px){.grid4{grid-template-columns:1fr 1fr}.cols,.co,.plans{grid-template-columns:1fr}.cta{grid-template-columns:1fr}.score{grid-template-columns:1fr;text-align:center}}
 @media(prefers-reduced-motion:reduce){.spin{animation-duration:3s}}
 </style>
@@ -125,7 +145,13 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:0 16px 28px}
   <p class="lead" data-t="lead"></p>
 
   <div class="box">
+    <label class="drop" id="drop"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="15" rx="2"/><circle cx="12" cy="12.5" r="3.5"/><path d="M8 5l1.5-2h5L16 5"/></svg></span>
+      <span><b data-t="shot"></b><span class="small" data-t="shotSub"></span></span>
+      <input type="file" id="file" accept="image/*" hidden></label>
+    <div class="shot" id="shot"><img id="shotImg" alt=""><div><div class="stat"><span id="ocrMsg"></span><span class="v" id="ocrPct" style="font-size:20px"></span></div><div class="bar"><i id="ocrBar" style="width:0;background:var(--co)"></i></div></div></div>
+    <div class="or" data-t="orPaste"></div>
     <div class="demo-row"><span class="small" data-t="try"></span>
+      <button class="chip" data-t="demoShot" id="demoShot"></button>
       <button class="chip" data-demo="scam" data-t="demoScam"></button><button class="chip" data-demo="ok" data-t="demoOk"></button></div>
     <textarea id="txt"></textarea>
     <div class="grid4">
@@ -139,6 +165,17 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:0 16px 28px}
   </div>
 
   <div id="result"></div>
+
+  <section class="how">
+    <h2 data-t="howT"></h2>
+    <p class="lead" data-t="howLead"></p>
+    <div class="three">
+      <div class="c"><div class="n">1</div><h3 data-t="h1"></h3><p data-t="h1p"></p><ul id="ruleList"></ul></div>
+      <div class="c"><div class="n">2</div><h3 data-t="h2"></h3><p data-t="h2p"></p></div>
+      <div class="c"><div class="n">3</div><h3 data-t="h3"></h3><p data-t="h3p"></p></div>
+    </div>
+    <div class="formula" data-t="formula"></div>
+  </section>
 </main>
 <footer data-t="foot"></footer>
 
@@ -152,7 +189,15 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:0 16px 28px}
 const T = {
   tr: {
     prices: "Fiyatlar", title: "Bu kiralık ev ilanı güvenilir mi?",
-    lead: "İlan metnini veya ev sahibiyle yazışmanı yapıştır. RentShield dolandırıcılık işaretlerini bulur, işaretler ve sana ne yapman gerektiğini söyler.",
+    lead: "İlanın veya ev sahibiyle yazışmanın ekran görüntüsünü yükle ya da metnini yapıştır. RentShield dolandırıcılık işaretlerini bulur, işaretler ve sana ne yapman gerektiğini söyler.",
+    shot: "Ekran görüntüsü yükle", shotSub: "WhatsApp, Instagram veya Facebook'taki ilanın / yazışmanın ekran görüntüsü. Yazıyı okuyup kontrol ederiz.",
+    orPaste: "ya da metni yapıştır", demoShot: "Örnek ekran görüntüsü",
+    ocrLoad: "Yazı okuyucu hazırlanıyor…", ocrRead: "Resimdeki yazı okunuyor…", ocrDone: "Yazı okundu, kontrol edildi ✓", ocrFail: "Resimde yazı bulunamadı. Daha net bir ekran görüntüsü dene.", ocrErr: "Resim okunamadı. Metni elle yapıştırabilirsin.",
+    howT: "Neye göre karar veriyor?", howLead: "Üç ayrı kontrol yapılır ve sonuçlar 0–100 arası tek bir risk puanında birleşir. Resim yüklersen önce resimdeki yazı telefonda/bilgisayarda okunur (OCR); resim hiçbir yere gönderilmez.",
+    h1: "Uyarı işaretleri", h1p: "Polisin ve tüketici derneklerinin kapora dolandırıcılığı için uyardığı kalıplar aranır. Her biri puan ekler:",
+    h2: "Yapay zekâ benzerliği", h2p: "Naive Bayes modeli, dolandırıcılık ve normal ilan örnekleriyle eğitildi. Metnin kelimelerine bakıp 'bu, dolandırıcılık ilanlarına ne kadar benziyor?' sorusuna yüzde verir. Kurallar kaçırsa bile benzer dili yakalar.",
+    h3: "Fiyat karşılaştırması", h3p: "Kira, o şehirde aynı oda sayısındaki ortalamayla karşılaştırılır. Ortalamanın %60'ının altındaysa güçlü uyarı, %80'inin altındaysa hafif uyarı. Resimdeki fiyat ve oda sayısı otomatik bulunur.",
+    formula: "Risk puanı = uyarı işaretleri × 0,7 + yapay zekâ benzerliği × 30 + fiyat puanı − güven işaretleri (evi görmeye davet, sözleşme, tapu, emlak ofisi, makbuz). 60 ve üstü yüksek risk, 30–59 dikkat.",
     try: "Dene:", demoScam: "Şüpheli örnek ilan", demoOk: "Normal örnek ilan", ph: "İlan metnini veya mesajı buraya yapıştır…",
     city: "Şehir", rooms: "Oda", price: (c) => `Kira (${c} / ay)`, avg: (c) => `Bölgede ortalama (${c})`,
     avgNote: "Ortalama değerler yaklaşık örnektir; kendi bölgende bildiğin değeri yazabilirsin.",
@@ -200,7 +245,15 @@ const T = {
   },
   en: {
     prices: "Pricing", title: "Can you trust this rental listing?",
-    lead: "Paste the listing or your chat with the landlord. RentShield finds the scam signs, marks them and tells you what to do.",
+    lead: "Upload a screenshot of the listing or your chat with the landlord, or paste the text. RentShield finds the scam signs, marks them and tells you what to do.",
+    shot: "Upload a screenshot", shotSub: "A screenshot of the listing or chat from WhatsApp, Instagram or Facebook. We read the text and check it.",
+    orPaste: "or paste the text", demoShot: "Example screenshot",
+    ocrLoad: "Getting the text reader ready…", ocrRead: "Reading the text in the image…", ocrDone: "Text read and checked ✓", ocrFail: "No text found in the image. Try a sharper screenshot.", ocrErr: "Couldn't read the image. You can paste the text instead.",
+    howT: "How does it decide?", howLead: "Three separate checks are combined into one risk score from 0 to 100. If you upload an image, its text is read on your own device (OCR); the image is never sent anywhere.",
+    h1: "Warning signs", h1p: "It looks for the patterns police and consumer groups warn about in deposit scams. Each one adds points:",
+    h2: "AI similarity", h2p: "A Naive Bayes model trained on scam and genuine listing examples. It looks at the words and gives a percentage for 'how much does this look like a scam listing?'. It catches similar language even when the rules miss it.",
+    h3: "Price check", h3p: "The rent is compared with the average for the same room count in that city. Below 60% of the average is a strong warning, below 80% a mild one. Price and room count are found in the image automatically.",
+    formula: "Risk score = warning signs × 0.7 + AI similarity × 30 + price points − trust signs (invites a viewing, contract, title deed, agency, receipt). 60+ is high risk, 30–59 be careful.",
     try: "Try:", demoScam: "Suspicious example", demoOk: "Normal example", ph: "Paste the listing or message here…",
     city: "City", rooms: "Rooms", price: (c) => `Rent (${c} / month)`, avg: (c) => `Area average (${c})`,
     avgNote: "Average values are rough examples; type the value you know for your area.",
@@ -547,12 +600,65 @@ $("#pricesBtn").onclick = () => openModal("plans");
 $("#mClose").onclick = closeModal;
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModal(); });
 
+/* ───────────── screenshot → text (OCR, runs on the device with Tesseract.js) ───────────── */
+let ocrWorker = null, ocrMsgKey = "";
+const loadScript = (src) => new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+function ocrStatus(key, pct) {
+  ocrMsgKey = key; $("#ocrMsg").textContent = key ? T[L][key] : "";
+  if (pct !== undefined) { $("#ocrPct").textContent = pct === null ? "" : "%" + pct; $("#ocrBar").style.width = (pct || 0) + "%"; }
+}
+async function getWorker() {
+  if (ocrWorker) return ocrWorker;
+  if (!window.Tesseract) await loadScript("ocr/tesseract.min.js");
+  ocrWorker = await Tesseract.createWorker(["tur", "eng"], 1, {
+    workerPath: "ocr/worker.min.js", corePath: "ocr/", langPath: "ocr/", cacheMethod: "none",
+    logger: (m) => { if (m.status === "recognizing text") ocrStatus("ocrRead", Math.round(m.progress * 100)); },
+  });
+  return ocrWorker;
+}
+/* Find the rent and the room count in the text, and fill the form. */
+function readNumber(s) { const d = s.replace(/[.,\s](?=\d{3}\b)/g, "").replace(/[.,]\d{1,2}$/, ""); return +d.replace(/\D/g, ""); }
+function autofill(text) {
+  const low = text.toLocaleLowerCase("tr");
+  const room = low.match(/\b([123])\s?\+\s?1\b/); if (room) $("#rooms").value = room[1] + "+1";
+  const CITY_RE = [/lefkoşa|nicosia/, /girne|kyrenia/, /mağusa|magusa|famagusta/, /iskele|i̇skele|trikomo/, /istanbul|i̇stanbul/, /ankara/, /izmir|i̇zmir/];
+  const ci = CITY_RE.findIndex((r) => r.test(low)); if (ci >= 0) $("#city").value = ci;
+  const N = "(\\d{1,3}(?:[.,\\s]\\d{3})+|\\d+)";
+  const gbp = low.match(new RegExp(`£\\s?${N}|${N}\\s?(?:£|stg|sterlin|gbp|pound)`)), try_ = low.match(new RegExp(`₺\\s?${N}|${N}\\s?(?:tl|₺|lira)\\b`));
+  const m = gbp || try_;
+  if (m) {
+    const cur = gbp ? "£" : "₺";
+    if (city()[1] !== cur) $("#city").value = CITIES.findIndex((c) => c[1] === cur);
+    fillAvg(); const n = readNumber(m[1] || m[2]); if (n) $("#price").value = n;
+  } else fillAvg();
+}
+async function readImage(src) {
+  $("#shot").classList.add("on"); $("#shotImg").src = src; $("#result").innerHTML = "";
+  ocrStatus("ocrLoad", null); $("#ocrBar").style.width = "0";
+  try {
+    const w = await getWorker(); ocrStatus("ocrRead", 0);
+    const { data } = await w.recognize(src);
+    const text = data.text.replace(/[ \t]*\n[ \t]*/g, " ").replace(/\s{2,}/g, " ").trim();
+    if (text.length < 8) return ocrStatus("ocrFail", null);
+    $("#txt").value = text; autofill(text); ocrStatus("ocrDone", 100); runCheck();
+  } catch (e) { console.warn(e); ocrStatus("ocrErr", null); }
+}
+function takeFile(f) { if (f && f.type.startsWith("image/")) { const r = new FileReader(); r.onload = () => readImage(r.result); r.readAsDataURL(f); } }
+$("#file").onchange = (e) => { takeFile(e.target.files[0]); e.target.value = ""; };
+$("#demoShot").onclick = () => readImage("ornek-ilan.png");
+const drop = $("#drop");
+["dragenter", "dragover"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", (e) => takeFile(e.dataTransfer.files[0]));
+document.addEventListener("paste", (e) => { const it = [...(e.clipboardData?.items || [])].find((i) => i.type.startsWith("image/")); if (it) { e.preventDefault(); takeFile(it.getAsFile()); } });
+
 /* ───────────── language ───────────── */
 function setLang(l) {
   L = l; store.set("rs-lang", l); document.documentElement.lang = l;
   document.querySelectorAll(".lang button").forEach((b) => b.classList.toggle("on", b.dataset.l === l));
   document.querySelectorAll("[data-t]").forEach((el) => (el.textContent = T[l][el.dataset.t]));
-  $("#txt").placeholder = T[l].ph; setCurrencyLabels(); renderResult();
+  $("#txt").placeholder = T[l].ph; setCurrencyLabels(); renderResult(); if (ocrMsgKey) $("#ocrMsg").textContent = T[l][ocrMsgKey];
+  $("#ruleList").innerHTML = RULES.map((r) => `<li>${r[l]} <b>+${r.w}</b></li>`).join("");
   if ($("#modal").classList.contains("on") && !["3ds", "processing"].includes(view)) renderModal();
 }
 document.querySelectorAll(".lang button").forEach((b) => (b.onclick = () => setLang(b.dataset.l)));

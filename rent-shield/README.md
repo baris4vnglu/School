@@ -6,11 +6,13 @@ Students in Northern Cyprus and renters in Turkey regularly lose deposits to fak
 "I'm abroad, send the deposit and I'll ship the keys". RentShield checks a listing in seconds and offers a safe way
 to pay the deposit.
 
-One page, no installation: **double-click `index.html`**, or open the Vercel link. TR / EN switch at the top.
+One page, no installation: open the Vercel link. TR / EN switch at the top.
+Double-clicking `index.html` also works for pasted text, but **screenshot reading needs the page to be served** (Vercel link, or `python3 -m http.server` in this folder), because browsers block the OCR worker on `file://`.
 
 ## What it does
 
-1. **Check a listing (free):** paste the listing or the chat with the landlord, choose the city and rooms, enter the rent.
+1. **Check a listing (free):** upload a **screenshot** of the listing or the chat (WhatsApp, Instagram, Facebook…), or paste the text.
+   From a screenshot the text is read on the device (OCR) and the city, rooms and rent are filled in automatically.
    You get a 0–100 risk score, the warning signs found, the phrases marked in the text, and what to do next.
 2. **Safe Deposit (3% fee):** the deposit is held by RentShield and released to the landlord only after the renter has
    seen the home and got the keys; otherwise it is refunded.
@@ -23,6 +25,7 @@ nothing is sent or stored.
 
 | Part | Method |
 |---|---|
+| Screenshot → text | **OCR** with Tesseract.js (Turkish + English models), running in the browser; files in `ocr/`. The image is never uploaded. |
 | Warning signs | Pattern matching (regular expressions) for 10 scam signals and 5 trust signals in Turkish and English, each with a weight. The matched phrases are highlighted. |
 | "Similarity to scam listings" | A **Naive Bayes text classifier** (the classic spam-filter method), trained in the browser on 24 hand-written example listings (12 scam, 12 genuine). |
 | Price anomaly | Rent ÷ area average; under 60% is a strong warning, under 80% a weak one. Area averages are rough examples and editable. |

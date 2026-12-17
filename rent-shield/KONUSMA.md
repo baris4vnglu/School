@@ -12,15 +12,17 @@ Toplam süre: **yaklaşık 3 dakika**. Sınıfa **İngilizce**, hocaya istersen 
 > The story is always the same: "I'm abroad, I can't show you the flat, send the deposit and I'll send the keys by courier."
 > Students lose hundreds of pounds, and the scammer disappears. My project, **RentShield**, stops this.
 
-**2. Demo: checking a listing (1 min)** — *open the app, click "Suspicious example"*
-> I paste a listing and click **Check**. Risk score: **100, high risk**.
-> It shows **why**: the landlord is "abroad", asks for a deposit before viewing, keys by courier, money to his brother's account,
-> and the rent is **46% of the area average**. All these phrases are **marked in the text**.
+**2. Demo: checking a screenshot (1 min)** — *open the app, click "Example screenshot"* (or upload a real screenshot from your phone)
+> Here listings are mostly on Facebook groups and WhatsApp, so you don't copy text — you take a **screenshot**.
+> I upload it. The app **reads the text in the image** on my own device, finds the city (Girne), the rooms (2+1) and the rent (£250) by itself,
+> and checks it. Risk score: **100, high risk**.
+> It shows **why**: the landlord is "abroad", can't show the flat, keys by courier, money to his brother's account,
+> "decide today", messages only — and the rent is **far below the Girne average**. All these phrases are **marked in the text**.
 > Now the **normal example**: viewing by appointment, contract with the title-deed owner, receipt — **low risk**.
 > And it works in **Turkish and English**. *(click EN)*
 
-**3. Where is the AI? (30 sec)**
-> Three parts. First, **pattern matching** finds known scam phrases in both languages.
+**3. Where is the AI? (30 sec)** — *scroll down to "How does it decide?"*
+> Four parts. Zero: **OCR** reads the text from the screenshot. First, **pattern matching** finds known scam phrases in both languages.
 > Second, a **Naive Bayes classifier** — the same idea as an email spam filter — learned from example listings and says
 > how similar this text is to scam listings. Third, a **price anomaly** check: a flat at half the normal price is a red flag.
 > The final score combines all three, and every point is explained.
@@ -45,15 +47,16 @@ Toplam süre: **yaklaşık 3 dakika**. Sınıfa **İngilizce**, hocaya istersen 
 > "Yurt dışındayım, evi gösteremiyorum, kaporayı gönder, anahtarı kargoyla yollarım." Öğrenci parasını kaybediyor,
 > dolandırıcı kayboluyor. Projem **RentShield** bunu önlüyor.
 
-**2. Demo**
-> İlan metnini yapıştırıp **Kontrol et**'e basıyorum. Risk puanı **100, yüksek risk**. **Nedenlerini** gösteriyor:
-> ev sahibi "yurt dışında", evi görmeden kapora istiyor, anahtar kargoyla, para kardeşinin hesabına ve kira
-> **bölge ortalamasının %46'sı**. Bu ifadelerin hepsi **metinde işaretleniyor**.
+**2. Demo** — *"Örnek ekran görüntüsü"ne bas (ya da telefondan gerçek bir ekran görüntüsü yükle)*
+> Hocam, burada ilanlar çoğunlukla Facebook gruplarında ve WhatsApp'ta dönüyor; o yüzden metin değil **ekran görüntüsü** yüklüyoruz.
+> Uygulama **resimdeki yazıyı okuyor** (OCR), şehri (Girne), oda sayısını (2+1) ve kirayı (£250) kendisi buluyor ve kontrol ediyor.
+> Risk puanı **100, yüksek risk**. **Nedenlerini** gösteriyor: ev sahibi "yurt dışında", evi gösteremiyor, anahtar kargoyla,
+> para kardeşinin hesabına, "bugün karar verin", sadece mesaj ve kira **Girne ortalamasının çok altında**. Bu ifadelerin hepsi **metinde işaretleniyor**.
 > Normal örnek ilanda ise randevuyla gezme, tapu sahibiyle sözleşme, makbuz var; sonuç **düşük risk**.
 > Türkçe ve İngilizce çalışıyor.
 
-**3. Yapay zekâ kısmı**
-> Üç parça var. Birincisi **desen tanıma**: bilinen dolandırıcılık ifadelerini iki dilde buluyor.
+**3. Yapay zekâ kısmı** — *aşağıdaki "Neye göre karar veriyor?" bölümünü göster*
+> Önce **OCR** resimdeki yazıyı okuyor. Sonra üç kontrol var. Birincisi **desen tanıma**: bilinen dolandırıcılık ifadelerini iki dilde buluyor.
 > İkincisi **Naive Bayes sınıflandırıcı**: e-posta spam filtrelerinin kullandığı yöntem; örnek ilanlardan öğrenip bu metnin
 > dolandırıcılık ilanlarına ne kadar benzediğini söylüyor. Üçüncüsü **fiyat anomalisi**: normalin yarı fiyatına bir ev şüphelidir.
 > Sonuç puanı üçünü birleştiriyor ve her puanın nedeni görünüyor.
@@ -74,6 +77,10 @@ Toplam süre: **yaklaşık 3 dakika**. Sınıfa **İngilizce**, hocaya istersen 
 | Soru / Question | Cevap / Answer |
 |---|---|
 | **Where is the AI?** / Yapay zekâ nerede? | Naive Bayes text classifier + pattern matching (NLP) + price anomaly detection. / Naive Bayes metin sınıflandırıcı, desen tanıma ve fiyat anomalisi. |
+| **Neye göre dolandırıcılık diyor?** / How does it decide it's a scam? | 1) Polisin ve tüketici derneklerinin uyardığı 10 kalıp (evi görmeden kapora, yurt dışındayım, anahtar kargoyla, başkasının IBAN'ı, acele ettirme…), her biri puan ekliyor. 2) Naive Bayes modeli: metin dolandırıcılık ilanlarına yüzde kaç benziyor. 3) Fiyat bölge ortalamasının çok altında mı. Evi görmeye davet, sözleşme, tapu, makbuz gibi güven işaretleri puanı düşürüyor. / 10 warning patterns, a Naive Bayes similarity score and a price check; trust signs lower the score. |
+| **Is the screenshot uploaded somewhere?** / Ekran görüntüsü bir yere gidiyor mu? | No. OCR (Tesseract) runs in the browser, on the device. / Hayır, yazı okuma tarayıcıda, cihazın kendisinde yapılıyor. |
+| **Can it read links?** / Link okuyabilir mi? | Not in this prototype. Sites like sahibinden block automatic reading and Facebook needs a login, so a screenshot works everywhere. / Bu prototipte yok; sahibinden otomatik okumayı engelliyor, Facebook giriş istiyor. Ekran görüntüsü her platformda çalışıyor. |
+| **Does this really happen?** / Gerçekten oluyor mu? | Yes — Turkish news reports deposit scams with fake listings every year, especially at university enrolment time, and KKTC police have caught people renting non-existent flats on Facebook. / Evet; Türkiye'de her yıl, özellikle kayıt döneminde haber oluyor, KKTC polisi de Facebook'ta olmayan daireyi kiraya veren birini yakaladı. |
 | **How big is the training data?** / Eğitim verisi ne kadar? | 24 example listings we wrote ourselves, as a prototype. A real product would learn from thousands of listings reported by users. / Prototip için yazdığımız 24 örnek ilan; gerçekte kullanıcıların bildirdiği binlerce ilanla eğitilir. |
 | **Can it be wrong?** / Yanılabilir mi? | Yes — it's a first check. That's why the real protection is Safe Deposit: even if a scam passes the check, the money isn't released. / Evet, ön kontrol. Asıl koruma Güvenli Kapora: kontrolden kaçan bir dolandırıcılıkta bile para ev sahibine geçmez. |
 | **Why would landlords pay?** / Ev sahipleri neden ödesin? | Honest landlords lose renters because people are afraid of scams. The badge gets them renters faster. / Dürüst ev sahipleri, insanlar korktuğu için kiracı kaybediyor; rozet onlara daha hızlı kiracı getirir. |
