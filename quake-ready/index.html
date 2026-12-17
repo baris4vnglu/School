@@ -247,13 +247,12 @@ const T = {
     ibanTitle: "Havale / EFT ile ödeme", ibanHint: "Dokun ve IBAN'ını yaz — sadece bu cihazda kalır.", recv: "Alıcı", note2: "Açıklama: QuakeReady Premium",
     copy: "IBAN'ı kopyala", copied: "Kopyalandı!", gradeMsg: "Teşekkürler hocam! Ödemeniz not sistemine yansıdığında Hoca Paketi'niz otomatik olarak aktifleşecektir.",
     freeMsg: "Harika seçim. Ücretsiz paket zaten aktif.",
-    testMode: "TEST MODU — gerçek ödeme alınmaz, sadece test kartları kabul edilir", byCard: "Kart ile öde", byIban: "Havale / EFT",
+    testMode: "TEST MODU — gerçek ödeme alınmaz. Gerçek kart bilgisi girmeyin, uydurma bir numara yeterli.", byCard: "Kart ile öde", byIban: "Havale / EFT",
     order: "Sipariş özeti", item: "QuakeReady Premium (1 ay)", vat: "KDV (%20) dahil", total: "Toplam",
     cName: "Kart üzerindeki isim", cNum: "Kart numarası", cExp: "Son kullanma (AA/YY)", cCvc: "CVC",
     useOk: "Başarılı test kartı", useFail: "Bakiyesi yetersiz test kartı",
     agree: "Mesafeli satış sözleşmesini ve iade koşullarını okudum, kabul ediyorum.", payNow: (a) => `${a} öde`,
-    eName: "Kart üzerindeki ismi yaz.", eNum: "Bu numara bir test kartı değil. Test modunda 4242 4242 4242 4242 kullan.", eExp: "Son kullanma tarihi geçersiz veya geçmiş.", eCvc: "CVC 3 haneli olmalı.", eAgree: "Sözleşmeyi onaylaman gerekiyor.",
-    eReal: "Bu gerçek bir kart numarası olabilir: test modunda gerçek kart kabul edilmez, numarayı sildik. 4242 4242 4242 4242 kullan.",
+    eName: "Kart üzerindeki ismi yaz.", eNum: "Kart numarası 16 haneli olmalı.", eExp: "Son kullanma tarihi geçersiz veya geçmiş.", eCvc: "CVC 3 haneli olmalı.", eAgree: "Sözleşmeyi onaylaman gerekiyor.",
     processing: "Ödeme işleniyor…", ds: "3D Secure doğrulama", dsBank: "QuakeBank (test)", dsAmount: "Tutar", dsCard: "Kart",
     dsMsg: "Telefonuna gönderilen 6 haneli kodu gir.", dsTest: (c) => `Test modu: SMS kodu ${c}`, dsLeft: (s) => `Kalan süre: ${s} sn`,
     confirm: "Onayla", cancel: "İptal", eCode: "Kod hatalı, tekrar dene.", eTime: "Süre doldu. Ödeme iptal edildi.",
@@ -267,7 +266,7 @@ const T = {
     pOut: "Şehir dışındaki irtibat kişisi ve telefonu", pHome: "Evde", pGas: "Gaz vanasının yeri", pWater: "Su vanasının yeri", pFuse: "Sigorta kutusunun yeri",
     pNotes: "Notlar (ilaçlar, kim kimi okuldan alacak, evcil hayvan…)", pCopy: "Planı kopyala", pCopied: "Kopyalandı! WhatsApp'a yapıştırabilirsin.", pSaved: "Kaydedildi",
     pTitle: "AİLE DEPREM PLANIMIZ", pEmergency: "Acil durum: 112", pRule: "Deprem anında: ÇÖK – KAPAN – TUTUN. Sonra merdivenle çık, buluşma yerine git, SMS ile haber ver.",
-    tcHint: "Test kartları: 4242 4242 4242 4242 (başarılı) · 4000 0000 0000 0002 (yetersiz bakiye). Son kullanma: ileri bir tarih, CVC: herhangi 3 rakam.",
+    tcHint: "Test modu: 16 haneli herhangi bir numara geçer. 4000 0000 0000 0002 ise 'yetersiz bakiye' örneğidir. Son kullanma: ileri bir tarih, CVC: herhangi 3 rakam.",
     demo: "Test modu: gerçek ödeme alınmaz. Kart bilgileri hiçbir yere gönderilmez ve saklanmaz.",
     foot: "QuakeReady · AI452 projesi · Bilgilendirme amaçlıdır; mühendis veya AFAD'ın yerini tutmaz.",
   },
@@ -292,13 +291,12 @@ const T = {
     ibanTitle: "Pay by bank transfer", ibanHint: "Tap and type your IBAN — it stays on this device only.", recv: "Recipient", note2: "Reference: QuakeReady Premium",
     copy: "Copy IBAN", copied: "Copied!", gradeMsg: "Thank you, professor! Your Professor Plan activates automatically once the payment appears in the grading system.",
     freeMsg: "Great choice. The free plan is already active.",
-    testMode: "TEST MODE — no real payment is taken; only test cards are accepted", byCard: "Pay by card", byIban: "Bank transfer",
+    testMode: "TEST MODE — no real payment is taken. Don't enter a real card; any made-up number works.", byCard: "Pay by card", byIban: "Bank transfer",
     order: "Order summary", item: "QuakeReady Premium (1 month)", vat: "Incl. 20% VAT", total: "Total",
     cName: "Name on card", cNum: "Card number", cExp: "Expiry (MM/YY)", cCvc: "CVC",
     useOk: "Successful test card", useFail: "Insufficient-funds test card",
     agree: "I have read and accept the distance sales agreement and refund terms.", payNow: (a) => `Pay ${a}`,
-    eName: "Enter the name on the card.", eNum: "That's not a test card. In test mode use 4242 4242 4242 4242.", eExp: "Expiry date is invalid or in the past.", eCvc: "CVC must be 3 digits.", eAgree: "You need to accept the agreement.",
-    eReal: "This may be a real card number: real cards aren't accepted in test mode, so we cleared it. Use 4242 4242 4242 4242.",
+    eName: "Enter the name on the card.", eNum: "The card number must have 16 digits.", eExp: "Expiry date is invalid or in the past.", eCvc: "CVC must be 3 digits.", eAgree: "You need to accept the agreement.",
     processing: "Processing payment…", ds: "3D Secure verification", dsBank: "QuakeBank (test)", dsAmount: "Amount", dsCard: "Card",
     dsMsg: "Enter the 6-digit code sent to your phone.", dsTest: (c) => `Test mode: SMS code ${c}`, dsLeft: (s) => `Time left: ${s} s`,
     confirm: "Confirm", cancel: "Cancel", eCode: "Wrong code, try again.", eTime: "Time is up. The payment was cancelled.",
@@ -312,7 +310,7 @@ const T = {
     pOut: "Out-of-town contact and phone", pHome: "At home", pGas: "Where the gas valve is", pWater: "Where the water valve is", pFuse: "Where the fuse box is",
     pNotes: "Notes (medicines, who picks up the kids, pets…)", pCopy: "Copy the plan", pCopied: "Copied! You can paste it into WhatsApp.", pSaved: "Saved",
     pTitle: "OUR FAMILY EARTHQUAKE PLAN", pEmergency: "Emergency: 112", pRule: "During a quake: DROP – COVER – HOLD ON. Then leave by the stairs, go to the meeting point, send an SMS.",
-    tcHint: "Test cards: 4242 4242 4242 4242 (success) · 4000 0000 0000 0002 (insufficient funds). Expiry: any future date, CVC: any 3 digits.",
+    tcHint: "Test mode: any 16-digit number works. 4000 0000 0000 0002 is the 'insufficient funds' example. Expiry: any future date, CVC: any 3 digits.",
     demo: "Test mode: no real payment is taken. Card details are never sent anywhere or stored.",
     foot: "QuakeReady · AI452 project · For information only; not a substitute for an engineer or AFAD.",
   },
@@ -541,14 +539,13 @@ $("#logo").onclick = () => go("home");
 
 /* ── payment screen (TEST MODE) ──
    A simulated checkout: order summary → card form → 3D Secure → receipt.
-   Only the well-known public test card numbers below are accepted; any other card number is rejected and cleared.
-   Nothing is sent anywhere and card details are never stored. The IBAN is typed on the device and kept there only. */
+   Any 16-digit number is accepted (4000 0000 0000 0002 shows a declined payment).
+   Nothing is sent anywhere and card details are never stored; the receipt keeps only the last 4 digits. The IBAN is typed on the device and kept there only. */
 const pay = store.get("qr-pay", { iban: "", name: "" });
-const TEST_CARDS = { "4242424242424242": { ok: true, brand: "VISA" }, "5555555555554444": { ok: true, brand: "Mastercard" }, "4000000000000002": { ok: false, brand: "VISA" } };
+const DECLINE_CARD = "4000000000000002"; // the one number that shows a failed payment
 const PRICE = 49, money = (n) => (L === "tr" ? `₺${n.toFixed(2).replace(".", ",")}` : `₺${n.toFixed(2)}`);
 let plan = null, method = "card", pstep = "form", tx = null, timer = null;
 const digits = (v) => v.replace(/\D/g, "");
-const luhn = (n) => { let s = 0; [...n].reverse().forEach((d, i) => { let x = +d; if (i % 2) { x *= 2; if (x > 9) x -= 9; } s += x; }); return n.length >= 13 && s % 10 === 0; };
 const brandOf = (n) => (/^4/.test(n) ? "VISA" : /^(5[1-5]|2[2-7])/.test(n) ? "Mastercard" : /^9792/.test(n) ? "Troy" : "");
 const premium = () => store.get("qr-premium", null);
 function setPremBtn() {
@@ -627,25 +624,17 @@ function updatePreview() {
   $("#ccName").textContent = $("#fName").value.toLocaleUpperCase(L) || "AD SOYAD";
   $("#ccExp").textContent = $("#fExp").value || "AA/YY";
 }
-// A number that passes the Luhn check but isn't a test card could be a real card: clear it. Runs on submit only.
-function rejectIfReal() {
-  const n = digits($("#fNum").value);
-  if (!TEST_CARDS[n] && luhn(n)) { $("#fNum").value = ""; updatePreview(); $("#payErr").textContent = T[L].eReal; return true; }
-  return false;
-}
 function submitCard() {
   const t = T[L], n = digits($("#fNum").value), [mm, yy] = $("#fExp").value.split("/").map(Number);
   const now = new Date(), expOk = mm >= 1 && mm <= 12 && yy >= 0 && new Date(2000 + yy, mm, 1) > now;
   document.querySelectorAll("#cardForm input").forEach((i) => i.classList.remove("bad"));
   const fail = (id, msg) => { $(id).classList.add("bad"); $("#payErr").textContent = msg; };
   if (!$("#fName").value.trim()) return fail("#fName", t.eName);
-  if (rejectIfReal()) return $("#fNum").classList.add("bad");
-  if (!luhn(n) || !TEST_CARDS[n]) return fail("#fNum", t.eNum);
+  if (n.length !== 16) return fail("#fNum", t.eNum);
   if (!expOk) return fail("#fExp", t.eExp);
   if (!/^\d{3}$/.test($("#fCvc").value)) return fail("#fCvc", t.eCvc);
   if (!$("#fAgree").checked) return $("#payErr").textContent = t.eAgree;
-  const card = TEST_CARDS[n];
-  tx = { ok: card.ok, brand: card.brand, last4: n.slice(-4), code: String(Math.floor(100000 + Math.random() * 900000)) };
+  tx = { ok: n !== DECLINE_CARD, brand: brandOf(n) || (L === "tr" ? "Kart" : "Card"), last4: n.slice(-4), code: String(Math.floor(100000 + Math.random() * 900000)) };
   pstep = "processing"; renderPay();             // card details are not kept: the form is gone after this render
   setTimeout(() => { pstep = "3ds"; renderPay(); }, 1200);
 }

@@ -47,7 +47,7 @@ Sınıf uluslararası olduğu için sınıfa **İngilizce**, hocaya istersen **T
 > And professor, there is a special **Professor Plan**: the price is just one AA. *(click "Pay with a grade")*
 > Or you can buy Premium. *(click "Buy now")* It works like a real checkout: order summary with VAT, card form,
 > 3D Secure SMS code, and a receipt. *(click "Successful test card" → tick the agreement → Pay → type the SMS code shown → Confirm)*
-> It's in **test mode**: only test cards work, a real card number is rejected, and nothing is sent or stored.
+> It's in **test mode**: any made-up card number works, no money is taken, and nothing is sent or stored.
 > And what do you get? *(click "Open the Family Plan")* The **Family Earthquake Plan**: family members and phones,
 > meeting points, where the gas valve is — and one button copies it all for the family WhatsApp group.
 > And if you prefer, there's bank transfer too — here is my IBAN. *(click "Bank transfer")*
@@ -96,7 +96,7 @@ Sınıf uluslararası olduğu için sınıfa **İngilizce**, hocaya istersen **T
 > Hocam, size özel bir de **Hoca Paketi** var: fiyatı sadece bir AA. *("Notla öde"ye bas)*
 > Ya da Premium satın alabilirsiniz. *("Satın al"a bas)* Gerçek bir ödeme sayfası gibi çalışıyor: KDV'li sipariş özeti,
 > kart formu, 3D Secure SMS kodu ve makbuz. *("Başarılı test kartı" → sözleşme kutusu → Öde → ekrandaki SMS kodunu yaz → Onayla)*
-> **Test modunda**: sadece test kartları geçiyor, gerçek kart numarası yazılırsa reddediliyor, hiçbir bilgi gönderilmiyor.
+> **Test modunda**: uydurma herhangi bir kart numarası geçiyor, para çekilmiyor, hiçbir bilgi gönderilmiyor veya saklanmıyor.
 > Peki ne alıyorsunuz? *("Aile Deprem Planı'nı aç"a bas)* **Aile Deprem Planı**: aile üyeleri ve telefonları, buluşma
 > yerleri, gaz vanasının yeri… Tek tuşla hepsini kopyalayıp ailenin WhatsApp grubuna atabiliyorsunuz.
 > İsterseniz havale de olur, IBAN'ım burada. *("Havale / EFT" sekmesine bas)*
@@ -124,7 +124,7 @@ Sınıf uluslararası olduğu için sınıfa **İngilizce**, hocaya istersen **T
 | **What would you add next?** / Sonra ne eklersin? | Learn the weights from real damage data (2023 surveys) with machine learning, and a photo feature that spots a soft story from a picture. / Gerçek hasar verisiyle makine öğrenmesi, fotoğraftan zayıf kat tespiti. |
 
 ## Demo için ipuçları
-- **Test kartı:** 4242 4242 4242 4242, son kullanma ileri bir tarih (ör. 12/29), CVC herhangi 3 rakam. Uydurma bir numara kabul edilmez; "Başarılı test kartı" butonu hepsini otomatik doldurur.
+- **Kart:** Test modunda 16 haneli herhangi bir numara geçer; son kullanma ileri bir tarih (ör. 12/29), CVC herhangi 3 rakam. Gerçek kartını yazma. "Başarılı test kartı" butonu hepsini otomatik doldurur.
 - **Başarısız ödeme göstermek istersen:** "Bakiyesi yetersiz test kartı" → "Ödeme reddedildi". Ödeme yaptıktan sonra tekrar denemek için makbuzdaki "Aboneliği iptal et"e bas.
 - **IBAN'ı sınıftan önce yaz:** Sarı Premium butonu → "Satın al" → "Havale / EFT" sekmesi → IBAN kutusuna dokun, kendi IBAN'ını ve adını yaz.
   Sadece o bilgisayarda kayıtlı kalır, koda veya GitHub'a gitmez. Okulda başka bir bilgisayar kullanacaksan orada tekrar yaz.
