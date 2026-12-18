@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QuakeReady</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, direct, like an emergency instruction card — short sentences, big buttons.
+   IDEA: a public safety sign / AFAD-style instruction card.
+   PICTURE: a simple apartment block drawing that changes colour with the result.
+   COLOUR and TYPE: safety orange, charcoal, white; Barlow Semi Condensed (signage) + Barlow.
+   LAYOUT: one column, one step per screen, thumb-sized buttons. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#16181b);--ink:light-dark(#1d1f22,#f1f1ef);--soft:light-dark(#f2f1ee,#22252a);
+  --line:light-dark(#dedcd6,#33373d);--muted:light-dark(#62656b,#a7aab0);
+  --or:#e8590c;--orInk:#fff;--red:#c92a2a;--yel:#e8a400;--grn:#2f9e44}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Barlow Semi Condensed",Barlow,sans-serif;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:clamp(34px,6vw,50px)}h2{font-size:clamp(26px,4.5vw,36px);margin-bottom:8px}
+header{background:var(--or);color:var(--orInk);display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px max(4vw,16px)}
+header b{font-family:"Barlow Semi Condensed";font-size:24px;letter-spacing:.2px;cursor:pointer}
+.lang{display:flex;border:2px solid #fff;border-radius:10px;overflow:hidden}
+.lang button{background:transparent;color:#fff;border:0;padding:6px 14px;font:600 16px Barlow;cursor:pointer;min-height:40px}
+.lang button.on{background:#fff;color:var(--or)}
+main{max-width:760px;margin:0 auto;padding:24px max(4vw,16px) 40px}
+.view{display:none}.view.on{display:block;animation:in .25s ease}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+@media(prefers-reduced-motion:reduce){.view.on{animation:none}}
+.lead{color:var(--muted);font-size:18px;margin:10px 0 22px}
+.hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px;align-items:center;margin-bottom:22px}
+.hero svg{width:100%;height:auto;max-height:260px}
+.menu{display:grid;gap:12px}
+.card{display:flex;align-items:center;gap:16px;width:100%;text-align:left;background:var(--soft);border:2px solid transparent;border-radius:16px;padding:18px 20px;cursor:pointer;font:inherit;color:inherit}
+.card:hover,.card:focus-visible{border-color:var(--or);outline:none}
+.card .n{flex:none;width:46px;height:46px;border-radius:50%;background:var(--or);color:#fff;display:grid;place-items:center;font:700 22px "Barlow Semi Condensed"}
+.card .t{font:700 22px "Barlow Semi Condensed"}.card .d{color:var(--muted);font-size:15px}
+.sos{margin-top:22px;display:flex;align-items:center;gap:12px;border:2px solid var(--red);border-radius:14px;padding:12px 16px}
+.sos .big{font-size:34px;color:var(--red)}
+.back{background:none;border:0;color:var(--muted);font:600 16px Barlow;cursor:pointer;padding:8px 0;margin-bottom:8px;min-height:44px}
+.bar{height:8px;background:var(--soft);border-radius:4px;overflow:hidden;margin:6px 0 22px}.bar i{display:block;height:100%;background:var(--or);transition:width .25s}
+.step{color:var(--muted);font-weight:600;font-size:15px}
+.q{font:700 clamp(26px,4.5vw,34px)/1.15 "Barlow Semi Condensed";margin:4px 0 6px}
+.hint{color:var(--muted);margin:0 0 20px}
+.opts{display:grid;gap:10px}
+.opt{width:100%;min-height:58px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:600 19px Barlow;cursor:pointer;text-align:left;padding:12px 18px}
+.opt:hover,.opt:focus-visible{border-color:var(--or);outline:none}
+.res{border-radius:18px;padding:22px;color:#fff;display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center}
+.res svg{width:92px;height:auto}
+.res .big{font-size:clamp(30px,5vw,40px)}
+h3{font:700 21px "Barlow Semi Condensed";margin:24px 0 8px}
+ul.why{padding-left:20px;margin:0}ul.why li{margin:4px 0}
+ol.do{padding-left:22px;margin:0}ol.do li{margin:8px 0}
+.note{color:var(--muted);font-size:14px;margin-top:22px;border-top:1px solid var(--line);padding-top:12px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:0 22px;border-radius:12px;border:0;background:var(--or);color:#fff;font:600 18px Barlow;cursor:pointer;margin-top:18px}
+.btn.ghost{background:var(--soft);color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.stepper{display:flex;align-items:center;gap:14px;background:var(--soft);border-radius:14px;padding:10px 14px;margin-bottom:12px}
+.stepper button{width:48px;height:48px;border-radius:50%;border:0;background:var(--or);color:#fff;font:700 26px Barlow;cursor:pointer}
+.stepper .big{font-size:40px;min-width:48px;text-align:center}
+.tog{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 16px;border-radius:999px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:600 16px Barlow;cursor:pointer}
+.tog.on{border-color:var(--or);background:var(--or);color:#fff}
+.prog{font-weight:600;margin:22px 0 4px}
+.kit label{display:flex;gap:12px;align-items:flex-start;padding:10px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.kit input{width:22px;height:22px;accent-color:var(--or);margin-top:2px;flex:none}
+.kit label.done span{text-decoration:line-through;color:var(--muted)}
+.msgs{display:flex;flex-direction:column;gap:10px;margin:8px 0 14px}
+.m{padding:12px 16px;border-radius:16px;max-width:88%;white-space:pre-wrap}
+.m.u{align-self:flex-end;background:var(--or);color:#fff;border-bottom-right-radius:4px}
+.m.b{align-self:flex-start;background:var(--soft);border-bottom-left-radius:4px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.chips button{border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:8px 14px;font:500 15px Barlow;cursor:pointer;min-height:42px}
+.chips button:hover{border-color:var(--or)}
+form.ask{display:flex;gap:8px}
+form.ask input{flex:1;font:16px Barlow;padding:0 14px;min-height:50px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+form.ask input:focus{outline:none;border-color:var(--or)}
+form.ask .btn{margin:0}
+footer{text-align:center;color:var(--muted);font-size:13px;padding:0 16px 28px}
+.hdr{display:flex;align-items:center;gap:10px}
+.prem{background:#ffd43b;color:#1d1f22;border:0;border-radius:10px;padding:0 14px;min-height:40px;font:700 16px Barlow;cursor:pointer}
+.prem:hover{filter:brightness(1.05)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-start;justify-content:center;padding:4vh 14px;overflow-y:auto;z-index:10}
+.modal.on{display:flex}
+.sheet{background:var(--bg);color:var(--ink);border-radius:20px;max-width:760px;width:100%;padding:22px;position:relative;animation:in .25s ease}
+.x{position:absolute;top:10px;right:10px;width:44px;height:44px;border-radius:50%;border:0;background:var(--soft);color:var(--ink);font:600 22px Barlow;cursor:pointer}
+.plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+.plan{border:2px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:6px}
+.plan.hot{border-color:var(--or)}
+.plan .tag{align-self:flex-start;background:var(--or);color:#fff;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:600}
+.plan .pr{font:700 30px "Barlow Semi Condensed";line-height:1.1}
+.plan .pr small{font-size:15px;font-weight:600;color:var(--muted)}
+.plan p{margin:0;color:var(--muted);font-size:15px;flex:1}
+.plan .btn{margin-top:10px;width:100%}
+.payout{margin-top:18px;background:var(--soft);border-radius:16px;padding:16px 18px;display:none}
+.payout.on{display:block}
+.iban{font:700 clamp(18px,3.4vw,24px) "Barlow Semi Condensed";letter-spacing:.5px;padding:6px 8px;border:2px dashed var(--line);border-radius:10px;outline:none;word-break:break-all;margin:4px 0}
+.iban:focus{border-color:var(--or)}
+.payout .lbl{font-size:14px;color:var(--muted);margin-top:8px}
+.demo{color:var(--muted);font-size:13px;margin:12px 0 0}
+.testbar{background:#ffd43b;color:#1d1f22;font:700 13px Barlow;letter-spacing:.3px;text-align:center;border-radius:8px;padding:5px 10px;margin-bottom:12px}
+.tabs{display:flex;gap:8px;margin-bottom:14px}
+.tabs button{flex:1;min-height:46px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:600 16px Barlow;cursor:pointer}
+.tabs button.on{border-color:var(--or);color:var(--or)}
+.co{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:18px;align-items:start}
+.sum{background:var(--bg);border-radius:14px;padding:14px 16px}
+.sum .ln{display:flex;justify-content:space-between;gap:10px;padding:4px 0;font-size:15px}
+.sum .ln b{white-space:nowrap}.sum .tot{border-top:1px solid var(--line);margin-top:6px;padding-top:8px;font-size:18px}
+.ccard{aspect-ratio:1.586;border-radius:14px;padding:14px 16px;color:#fff;background:linear-gradient(135deg,#3a3f47,#1d1f22);display:flex;flex-direction:column;justify-content:space-between;margin-top:12px;font-family:"Barlow Semi Condensed"}
+.ccard .num{font-size:clamp(17px,3vw,21px);letter-spacing:1.5px}
+.ccard .bot{display:flex;justify-content:space-between;font-size:13px;opacity:.85;gap:8px}
+.ccard .brand{align-self:flex-end;font-weight:700;font-size:18px}
+.fld{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--muted);margin-bottom:10px}
+.fld input{font:16px Barlow;min-height:48px;padding:0 12px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.fld input:focus{outline:none;border-color:var(--or)}
+.fld input.bad{border-color:var(--red)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.agree{display:flex;gap:10px;align-items:flex-start;font-size:14px;margin:6px 0 4px;cursor:pointer}
+.agree input{width:20px;height:20px;accent-color:var(--or);flex:none;margin-top:1px}
+.err{color:var(--red);font-weight:600;font-size:15px;min-height:22px;margin:6px 0 0}
+.tc{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.tc button{border:1px dashed var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:6px 12px;font:500 14px Barlow;cursor:pointer;min-height:38px}
+.wide{width:100%}
+.spin{width:44px;height:44px;border-radius:50%;border:5px solid var(--line);border-top-color:var(--or);animation:sp .8s linear infinite;margin:18px auto}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spin{animation-duration:3s}}
+.ds{max-width:380px;margin:0 auto;text-align:center;background:var(--bg);border-radius:16px;padding:18px}
+.ds .code{font:700 26px "Barlow Semi Condensed";letter-spacing:4px;text-align:center}
+.ds .hint{background:#fff3bf;color:#1d1f22;border-radius:8px;padding:6px;font-size:14px;margin:10px 0}
+.rcpt{max-width:420px;margin:0 auto;background:var(--bg);border-radius:16px;padding:18px}
+.rcpt .ok{width:56px;height:56px;border-radius:50%;background:var(--grn);color:#fff;display:grid;place-items:center;font:700 30px Barlow;margin:0 auto 8px}
+.rcpt .no{background:var(--red)}
+.rcpt h3{text-align:center;margin:4px 0 12px}
+.prem.active{background:var(--grn);color:#fff}
+.card.pro{border-color:#ffd43b}.card.pro .n{background:#ffd43b;color:#1d1f22}
+.lock{display:inline-block;background:#ffd43b;color:#1d1f22;border-radius:999px;padding:1px 9px;font:700 12px Barlow;margin-left:6px;vertical-align:middle}
+.fhint{font-size:13px;color:var(--muted);margin:-4px 0 10px}
+.pgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 14px}
+.mem{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 44px;gap:8px;margin-bottom:8px}
+.mem input,.pgrid input,.pnote{font:16px Barlow;min-height:48px;padding:0 12px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+.pnote{min-height:90px;padding:10px 12px;resize:vertical}
+.mem input:focus,.pgrid input:focus,.pnote:focus{outline:none;border-color:var(--or)}
+.mem .del{width:44px;height:48px;border-radius:10px;border:0;background:var(--soft);color:var(--ink);font:600 20px Barlow;cursor:pointer}
+.saved{color:var(--grn);font-weight:600;font-size:14px;min-height:20px}
+@media(max-width:600px){.pgrid{grid-template-columns:1fr}.mem{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px}}
+@media(max-width:600px){.co{grid-template-columns:1fr}}
+@media(max-width:600px){.plans{grid-template-columns:1fr}header b{font-size:20px}.prem{padding:0 10px}}
+@media(max-width:600px){.hero{grid-template-columns:1fr}.hero svg{max-height:170px;order:-1}.res{grid-template-columns:1fr;text-align:center}.res svg{margin:0 auto}}
+</style>
+</head>
+<body>
+<header>
+  <b id="logo">QuakeReady</b>
+  <div class="hdr"><button class="prem" id="premBtn" data-t="prem"></button>
+  <div class="lang"><button data-l="tr">TR</button><button data-l="en">EN</button></div></div>
+</header>
+
+<main>
+  <section class="view on" id="home">
+    <div class="hero">
+      <div>
+        <h1 data-t="homeTitle"></h1>
+        <p class="lead" data-t="homeLead"></p>
+      </div>
+      <svg viewBox="0 0 220 200" aria-hidden="true" id="heroPic"></svg>
+    </div>
+    <div class="menu">
+      <button class="card" data-go="check"><span class="n">1</span><span><span class="t" data-t="m1"></span><br><span class="d" data-t="m1d"></span></span></button>
+      <button class="card" data-go="kit"><span class="n">2</span><span><span class="t" data-t="m2"></span><br><span class="d" data-t="m2d"></span></span></button>
+      <button class="card" data-go="ask"><span class="n">3</span><span><span class="t" data-t="m3"></span><br><span class="d" data-t="m3d"></span></span></button>
+      <button class="card pro" data-go="plan"><span class="n">★</span><span><span class="t"><span data-t="m4"></span><span class="lock" id="planLock"></span></span><br><span class="d" id="m4d"></span></span></button>
+    </div>
+    <div class="sos"><span class="big">112</span><span data-t="sos"></span></div>
+  </section>
+
+  <section class="view" id="check">
+    <button class="back" data-go="home" data-t="back"></button>
+    <div id="checkBody"></div>
+  </section>
+
+  <section class="view" id="kit">
+    <button class="back" data-go="home" data-t="back"></button>
+    <h2 data-t="m2"></h2>
+    <p class="lead" data-t="kitLead"></p>
+    <div class="stepper"><button id="minus" aria-label="-">−</button><span class="big" id="people">3</span><span data-t="people"></span><button id="plus" aria-label="+">+</button></div>
+    <div class="row" id="togs"></div>
+    <p class="prog" id="prog"></p>
+    <div class="bar"><i id="progBar"></i></div>
+    <div class="kit" id="kitList"></div>
+  </section>
+
+  <section class="view" id="plan">
+    <button class="back" data-go="home" data-t="back"></button>
+    <h2 data-t="m4"></h2>
+    <p class="lead" data-t="planLead"></p>
+    <div id="planBody"></div>
+  </section>
+
+  <section class="view" id="ask">
+    <button class="back" data-go="home" data-t="back"></button>
+    <h2 data-t="m3"></h2>
+    <div class="msgs" id="msgs"></div>
+    <div class="chips" id="chips"></div>
+    <form class="ask" id="askForm"><input id="q" autocomplete="off"><button class="btn" data-t="send"></button></form>
+  </section>
+</main>
+<footer data-t="foot"></footer>
+
+<div class="modal" id="pay" role="dialog" aria-modal="true" aria-labelledby="payTitle">
+  <div class="sheet">
+    <button class="x" id="payClose" aria-label="Close">×</button>
+    <h2 id="payTitle" data-t="payTitle"></h2>
+    <p class="lead" style="margin:4px 0 0" data-t="payLead"></p>
+    <div class="plans">
+      <div class="plan"><b data-t="p1"></b><div class="pr" data-t="p1p"></div><p data-t="p1d"></p><button class="btn ghost" data-plan="free" data-t="p1b"></button></div>
+      <div class="plan hot"><span class="tag" data-t="pop"></span><b data-t="p2"></b><div class="pr"><span data-t="p2p"></span> <small data-t="mo"></small></div><p data-t="p2d"></p><button class="btn" data-plan="buy" data-t="buy"></button></div>
+      <div class="plan"><b data-t="p3"></b><div class="pr" data-t="p3p"></div><p data-t="p3d"></p><button class="btn" data-plan="grade" data-t="p3b"></button></div>
+    </div>
+    <div class="payout" id="payout"></div>
+    <p class="demo" data-t="demo"></p>
+  </div>
+</div>
+
+<script>
+{
+const T = {
+  tr: {
+    homeTitle: "Depreme hazır mısın?", homeLead: "3 basit adım: binanı kontrol et, deprem çantanı hazırla, aklındaki soruyu sor.",
+    m1: "Binam riskli mi?", m1d: "8 kısa soru, 1 dakika", m2: "Deprem çantam", m2d: "Evine göre hazır liste",
+    m3: "Soru sor", m3d: "Deprem anında ve sonrasında ne yapmalı?", sos: "Acil durumda tek numara: ambulans, itfaiye, polis, AFAD.",
+    back: "← Ana sayfa", stepOf: (a, b) => `Soru ${a} / ${b}`, again: "Tekrar dene", toKit: "Deprem çantama geç",
+    why: "Neden bu sonuç?", todo: "Şimdi ne yapmalısın?", noWhy: "Önemli bir risk işareti görmedik.",
+    note: "Bu bir ön kontrol, mühendis raporu değil. Binanın güvenli olup olmadığını kesin olarak ancak beton testi yapan bir inşaat mühendisi söyleyebilir.",
+    kitLead: "Evinde kaç kişi yaşıyor? Listeyi ona göre hazırlayalım. İşaretlediklerin bu cihazda kayıtlı kalır.",
+    people: "kişi", baby: "Bebek var", elderly: "Yaşlı var", meds: "İlaç kullanan var", pet: "Evcil hayvan var",
+    ready: (p, a, b) => `Çantan %${p} hazır (${a}/${b})`,
+    send: "Sor", ph: "Sorunu yaz… örn. enkaz altında kalırsam?",
+    hi: "Merhaba! Depremle ilgili sorunu yaz ya da aşağıdan birini seç.",
+    unknown: "Bunu henüz bilmiyorum. Deprem anı, enkaz, deprem çantası, toplanma alanı, riskli bina başvurusu veya DASK hakkında sorabilirsin. Acil durumda 112'yi ara.",
+    chips: ["Deprem anında ne yapmalıyım?", "Enkaz altında kalırsam?", "Toplanma alanım nerede?", "Riskli bina başvurusu nasıl yapılır?", "Kapı eşiğinde durmalı mıyım?"],
+    prem: "Premium", payTitle: "QuakeReady Premium", payLead: "Depreme hazırlığın en lüks hali. Lütfen bir paket seçin.",
+    p1: "Vatandaş", p1p: "Ücretsiz", p1d: "Tüm özellikler. Hayat kurtaran bilgi asla paralı olmaz.", p1b: "Zaten kullanıyorum",
+    pop: "En popüler", p2: "Premium", p2p: "₺49", mo: "/ ay", p2d: "Her şey aynı. Ama paran gitti, o yüzden daha güvende hissedersin.", buy: "Satın al",
+    p3: "Hoca Paketi", p3p: "1 × AA", p3d: "Sınırsız deprem güvenliği + çok mutlu bir öğrenci. Sadece AI452 hocalarına özel.", p3b: "Notla öde",
+    ibanTitle: "Havale / EFT ile ödeme", ibanHint: "Dokun ve IBAN'ını yaz — sadece bu cihazda kalır.", recv: "Alıcı", note2: "Açıklama: QuakeReady Premium",
+    copy: "IBAN'ı kopyala", copied: "Kopyalandı!", gradeMsg: "Teşekkürler hocam! Ödemeniz not sistemine yansıdığında Hoca Paketi'niz otomatik olarak aktifleşecektir.",
+    freeMsg: "Harika seçim. Ücretsiz paket zaten aktif.",
+    testMode: "TEST MODU — gerçek ödeme alınmaz. Gerçek kart bilgisi girmeyin, uydurma bir numara yeterli.", byCard: "Kart ile öde", byIban: "Havale / EFT",
+    order: "Sipariş özeti", item: "QuakeReady Premium (1 ay)", vat: "KDV (%20) dahil", total: "Toplam",
+    cName: "Kart üzerindeki isim", cNum: "Kart numarası", cExp: "Son kullanma (AA/YY)", cCvc: "CVC",
+    useOk: "Başarılı test kartı", useFail: "Bakiyesi yetersiz test kartı",
+    agree: "Mesafeli satış sözleşmesini ve iade koşullarını okudum, kabul ediyorum.", payNow: (a) => `${a} öde`,
+    eName: "Kart üzerindeki ismi yaz.", eNum: "Kart numarası 16 haneli olmalı.", eExp: "Son kullanma tarihi geçersiz veya geçmiş.", eCvc: "CVC 3 haneli olmalı.", eAgree: "Sözleşmeyi onaylaman gerekiyor.",
+    processing: "Ödeme işleniyor…", ds: "3D Secure doğrulama", dsBank: "QuakeBank (test)", dsAmount: "Tutar", dsCard: "Kart",
+    dsMsg: "Telefonuna gönderilen 6 haneli kodu gir.", dsTest: (c) => `Test modu: SMS kodu ${c}`, dsLeft: (s) => `Kalan süre: ${s} sn`,
+    confirm: "Onayla", cancel: "İptal", eCode: "Kod hatalı, tekrar dene.", eTime: "Süre doldu. Ödeme iptal edildi.",
+    paid: "Ödeme başarılı", premOn: "Premium aktif!", orderNo: "Sipariş no", dateL: "Tarih", planL: "Paket", cardL: "Kart", amountL: "Tutar",
+    declined: "Ödeme reddedildi", declinedWhy: "Bankadan gelen yanıt: Yetersiz bakiye (test kartı).", retry: "Tekrar dene",
+    unsub: "Aboneliği iptal et", done: "Kapat", premActive: "Premium ✓", openPlan: "Aile Deprem Planı'nı aç",
+    m4: "Aile Deprem Planı", m4dLocked: "Premium ile açılır: ailenin acil durum planı tek sayfada", m4dOpen: "Aileni, telefonları ve buluşma yerlerini tek sayfada topla", lockTxt: "PREMIUM",
+    planLead: "Deprem anında herkes ne yapacağını bilsin. Doldur, kopyala ve aile WhatsApp grubuna gönder. Bilgiler sadece bu cihazda kalır.",
+    pMembers: "Aile üyeleri", pName: "İsim", pPhone: "Telefon", pAdd: "+ Kişi ekle",
+    pPlaces: "Buluşma yerleri", pMeet1: "1. buluşma yeri (evin yakını)", pMeet2: "2. buluşma yeri (mahalle dışı)", pAssembly: "Resmi toplanma alanı (e-Devlet'ten öğren)",
+    pOut: "Şehir dışındaki irtibat kişisi ve telefonu", pHome: "Evde", pGas: "Gaz vanasının yeri", pWater: "Su vanasının yeri", pFuse: "Sigorta kutusunun yeri",
+    pNotes: "Notlar (ilaçlar, kim kimi okuldan alacak, evcil hayvan…)", pCopy: "Planı kopyala", pCopied: "Kopyalandı! WhatsApp'a yapıştırabilirsin.", pSaved: "Kaydedildi",
+    pTitle: "AİLE DEPREM PLANIMIZ", pEmergency: "Acil durum: 112", pRule: "Deprem anında: ÇÖK – KAPAN – TUTUN. Sonra merdivenle çık, buluşma yerine git, SMS ile haber ver.",
+    tcHint: "Test modu: 16 haneli herhangi bir numara geçer. 4000 0000 0000 0002 ise 'yetersiz bakiye' örneğidir. Son kullanma: ileri bir tarih, CVC: herhangi 3 rakam.",
+    demo: "Test modu: gerçek ödeme alınmaz. Kart bilgileri hiçbir yere gönderilmez ve saklanmaz.",
+    foot: "QuakeReady · AI452 projesi · Bilgilendirme amaçlıdır; mühendis veya AFAD'ın yerini tutmaz.",
+  },
+  en: {
+    homeTitle: "Are you ready for an earthquake?", homeLead: "3 simple steps: check your building, pack your emergency bag, ask what's on your mind.",
+    m1: "Is my building risky?", m1d: "8 short questions, 1 minute", m2: "My emergency bag", m2d: "A checklist for your home",
+    m3: "Ask a question", m3d: "What to do during and after a quake?", sos: "One number for every emergency: ambulance, fire, police, AFAD.",
+    back: "← Home", stepOf: (a, b) => `Question ${a} of ${b}`, again: "Try again", toKit: "Go to my emergency bag",
+    why: "Why this result?", todo: "What should you do now?", noWhy: "We didn't see any major warning signs.",
+    note: "This is a quick screening, not an engineer's report. Only a structural engineer with concrete tests can say for sure whether a building is safe.",
+    kitLead: "How many people live in your home? We'll size the list for them. Your ticks are saved on this device.",
+    people: "people", baby: "Baby", elderly: "Elderly person", meds: "Someone takes medicine", pet: "Pet",
+    ready: (p, a, b) => `Your bag is ${p}% ready (${a}/${b})`,
+    send: "Ask", ph: "Type your question… e.g. what if I'm trapped?",
+    hi: "Hi! Type your earthquake question or pick one below.",
+    unknown: "I don't know that one yet. Ask me about what to do during a quake, being trapped, the emergency bag, assembly areas, risky-building checks or DASK. In an emergency call 112.",
+    chips: ["What should I do during an earthquake?", "What if I'm trapped under rubble?", "Where is my assembly area?", "How do I get my building checked?", "Should I stand in a doorway?"],
+    prem: "Premium", payTitle: "QuakeReady Premium", payLead: "The most luxurious way to prepare for an earthquake. Please choose a plan.",
+    p1: "Citizen", p1p: "Free", p1d: "Every feature. Life-saving information is never paid.", p1b: "I already use it",
+    pop: "Most popular", p2: "Premium", p2p: "₺49", mo: "/ month", p2d: "Exactly the same. But you paid, so you'll feel safer.", buy: "Buy now",
+    p3: "Professor Plan", p3p: "1 × AA", p3d: "Unlimited earthquake safety + one very happy student. AI452 professors only.", p3b: "Pay with a grade",
+    ibanTitle: "Pay by bank transfer", ibanHint: "Tap and type your IBAN — it stays on this device only.", recv: "Recipient", note2: "Reference: QuakeReady Premium",
+    copy: "Copy IBAN", copied: "Copied!", gradeMsg: "Thank you, professor! Your Professor Plan activates automatically once the payment appears in the grading system.",
+    freeMsg: "Great choice. The free plan is already active.",
+    testMode: "TEST MODE — no real payment is taken. Don't enter a real card; any made-up number works.", byCard: "Pay by card", byIban: "Bank transfer",
+    order: "Order summary", item: "QuakeReady Premium (1 month)", vat: "Incl. 20% VAT", total: "Total",
+    cName: "Name on card", cNum: "Card number", cExp: "Expiry (MM/YY)", cCvc: "CVC",
+    useOk: "Successful test card", useFail: "Insufficient-funds test card",
+    agree: "I have read and accept the distance sales agreement and refund terms.", payNow: (a) => `Pay ${a}`,
+    eName: "Enter the name on the card.", eNum: "The card number must have 16 digits.", eExp: "Expiry date is invalid or in the past.", eCvc: "CVC must be 3 digits.", eAgree: "You need to accept the agreement.",
+    processing: "Processing payment…", ds: "3D Secure verification", dsBank: "QuakeBank (test)", dsAmount: "Amount", dsCard: "Card",
+    dsMsg: "Enter the 6-digit code sent to your phone.", dsTest: (c) => `Test mode: SMS code ${c}`, dsLeft: (s) => `Time left: ${s} s`,
+    confirm: "Confirm", cancel: "Cancel", eCode: "Wrong code, try again.", eTime: "Time is up. The payment was cancelled.",
+    paid: "Payment successful", premOn: "Premium is active!", orderNo: "Order no", dateL: "Date", planL: "Plan", cardL: "Card", amountL: "Amount",
+    declined: "Payment declined", declinedWhy: "Bank response: Insufficient funds (test card).", retry: "Try again",
+    unsub: "Cancel subscription", done: "Close", premActive: "Premium ✓", openPlan: "Open the Family Plan",
+    m4: "Family Earthquake Plan", m4dLocked: "Unlocked with Premium: your family's emergency plan on one page", m4dOpen: "Your family, phone numbers and meeting points on one page", lockTxt: "PREMIUM",
+    planLead: "So everyone knows what to do in a quake. Fill it in, copy it and send it to your family WhatsApp group. It stays on this device only.",
+    pMembers: "Family members", pName: "Name", pPhone: "Phone", pAdd: "+ Add person",
+    pPlaces: "Meeting points", pMeet1: "Meeting point 1 (near home)", pMeet2: "Meeting point 2 (outside the neighbourhood)", pAssembly: "Official assembly area (check e-Devlet)",
+    pOut: "Out-of-town contact and phone", pHome: "At home", pGas: "Where the gas valve is", pWater: "Where the water valve is", pFuse: "Where the fuse box is",
+    pNotes: "Notes (medicines, who picks up the kids, pets…)", pCopy: "Copy the plan", pCopied: "Copied! You can paste it into WhatsApp.", pSaved: "Saved",
+    pTitle: "OUR FAMILY EARTHQUAKE PLAN", pEmergency: "Emergency: 112", pRule: "During a quake: DROP – COVER – HOLD ON. Then leave by the stairs, go to the meeting point, send an SMS.",
+    tcHint: "Test mode: any 16-digit number works. 4000 0000 0000 0002 is the 'insufficient funds' example. Expiry: any future date, CVC: any 3 digits.",
+    demo: "Test mode: no real payment is taken. Card details are never sent anywhere or stored.",
+    foot: "QuakeReady · AI452 project · For information only; not a substitute for an engineer or AFAD.",
+  },
+};
+
+/* ── 1. Building check: each answer adds risk points; "stop" answers make the result red at once ── */
+const Y = { tr: "Evet", en: "Yes" }, N = { tr: "Hayır", en: "No" }, D = { tr: "Bilmiyorum", en: "I don't know" };
+const QUESTIONS = [
+  { q: { tr: "Yüksek deprem riskli bir şehirde mi?", en: "Is it in a high-risk earthquake city?" },
+    h: { tr: "Örn. İstanbul, İzmir, Hatay, Kahramanmaraş, Bursa, Kocaeli, Düzce", en: "e.g. Istanbul, İzmir, Hatay, Kahramanmaraş, Bursa, Kocaeli, Düzce" },
+    a: [[Y, 1], [N, 0], [D, 1]], why: { tr: "Yüksek deprem riskli bölge", en: "High earthquake-risk area" } },
+  { q: { tr: "Bina kaç katlı?", en: "How many floors does it have?" }, h: { tr: "Zemin kat dahil", en: "Including the ground floor" },
+    a: [[{ tr: "1–3 kat", en: "1–3 floors" }, 0], [{ tr: "4–7 kat", en: "4–7 floors" }, 1], [{ tr: "8 kat ve üstü", en: "8 floors or more" }, 2]],
+    why: { tr: "Kat sayısı fazla: deprem yükü artar", en: "Many floors: higher earthquake loads" } },
+  { q: { tr: "Bina ne zaman yapıldı?", en: "When was it built?" }, h: { tr: "Deprem yönetmelikleri 2000'de yapı denetimiyle, 2018'de yeni kodla sıkılaştı", en: "Rules got stricter with building inspection in 2000 and the new code in 2018" },
+    a: [[{ tr: "2000'den önce", en: "Before 2000" }, 2], [{ tr: "2000 – 2018 arası", en: "2000 – 2018" }, 1], [{ tr: "2018'den sonra", en: "After 2018" }, 0], [D, 2]],
+    why: { tr: "Eski yönetmeliğe göre yapılmış", en: "Built under older rules" } },
+  { q: { tr: "Zemin katta dükkân, otopark veya duvarı az, açık bir alan var mı?", en: "Is the ground floor an open shop, car park or space with few walls?" },
+    h: { tr: "Buna 'zayıf kat' denir; 1999 ve 2023'te en çok çöken binalarda vardı", en: "This is a 'soft story'; it was common in buildings that collapsed in 1999 and 2023" },
+    a: [[Y, 2], [N, 0], [D, 1]], why: { tr: "Zayıf / açık zemin kat", en: "Soft / open ground floor" } },
+  { q: { tr: "Üst katlar sokağa doğru taşıyor mu (çıkma)?", en: "Do the upper floors stick out over the street?" },
+    h: { tr: "Üst katlar alt kattan daha geniş", en: "Upper floors are wider than the ground floor" },
+    a: [[Y, 1], [N, 0], [D, 0]], why: { tr: "Ağır çıkmalar", en: "Heavy overhangs" } },
+  { q: { tr: "Dere, deniz kenarında veya dolgu bir alanda mı?", en: "Is it next to a river, the sea, or on filled land?" },
+    h: { tr: "Yumuşak zemin sarsıntıyı büyütür", en: "Soft ground makes the shaking stronger" },
+    a: [[Y, 1], [N, 0], [D, 0]], why: { tr: "Yumuşak / dolgu zemin", en: "Soft or filled ground" } },
+  { q: { tr: "Kolon veya kirişlerde çapraz (X şeklinde) çatlak var mı?", en: "Are there diagonal (X-shaped) cracks in columns or beams?" },
+    h: { tr: "Sıvadaki ince çatlaklar değil; taşıyıcı elemanlardaki çatlaklar", en: "Not thin plaster cracks — cracks in the structure itself" },
+    a: [[Y, "stop"], [N, 0], [D, 0]], why: { tr: "Taşıyıcı elemanlarda çatlak — ciddi uyarı işareti", en: "Cracks in the structure — a serious warning sign" } },
+  { q: { tr: "Tadilatta kolon veya duvar kesildi mi?", en: "Was a column or wall cut during a renovation?" },
+    h: { tr: "Örn. dükkânı büyütmek için", en: "e.g. to make a shop bigger" },
+    a: [[Y, "stop"], [N, 0], [D, 0]], why: { tr: "Kolon/duvar kesilmiş — yasa dışı ve çok tehlikeli", en: "Column/wall cut — illegal and very dangerous" } },
+];
+const LEVELS = {
+  green: { c: "var(--grn)", t: { tr: "Düşük risk", en: "Lower risk" }, s: { tr: "Yine de hazırlıklı ol.", en: "Still, be prepared." },
+    do: { tr: ["Dolap ve kitaplıkları duvara sabitle.", "Deprem çantanı hazırla.", "e-Devlet'ten toplanma alanını öğren ve ailenle konuş.", "DASK (zorunlu deprem sigortası) poliçenin geçerli olduğunu kontrol et."],
+          en: ["Fix wardrobes and bookcases to the wall.", "Pack your emergency bag.", "Find your assembly area on e-Devlet and agree on it with your family.", "Check that your DASK (compulsory earthquake insurance) is valid."] } },
+  yellow: { c: "var(--yel)", t: { tr: "Orta risk", en: "Moderate risk" }, s: { tr: "Bir mühendise danışmanı öneririz.", en: "We recommend asking an engineer." },
+    do: { tr: ["Bir inşaat mühendisine binayı kontrol ettir.", "Dolap ve kitaplıkları duvara sabitle.", "Deprem çantanı hazırla.", "Toplanma alanını öğren ve ailenle bir plan yap."],
+          en: ["Have a structural engineer look at the building.", "Fix wardrobes and bookcases to the wall.", "Pack your emergency bag.", "Find your assembly area and make a family plan."] } },
+  red: { c: "var(--red)", t: { tr: "Yüksek risk", en: "High risk" }, s: { tr: "Resmi kontrol için başvur.", en: "Apply for an official check." },
+    do: { tr: ["6306 sayılı Kanun'a göre 'riskli yapı tespiti' için başvur: Bakanlık lisanslı bir kuruluşa tek bir kat maliki bile başvurabilir.", "Komşularınla ve yöneticiyle hemen konuş.", "Deprem çantanı kapının yanında hazır tut.", "Toplanma alanını öğren ve ailenle bir plan yap."],
+          en: ["Apply for an official risky-building assessment (Law 6306): even a single flat owner can apply to a ministry-licensed lab.", "Talk to your neighbours and building manager now.", "Keep your emergency bag ready by the door.", "Find your assembly area and make a family plan."] } },
+};
+
+/* ── 2. Emergency bag ── */
+function kitItems(n, o, L) {
+  const tr = L === "tr", w = n * 4 * 3;
+  const items = tr ? [
+    `Su: ${w} litre (${n} kişi × 4 litre × 3 gün)`, `Bozulmayan yiyecek: ${n * 9} öğün (konserve, kraker, kuruyemiş)`,
+    "El feneri ve yedek pil", `Düdük × ${n} (enkaz altında ses vermek için)`, "Dolu powerbank ve şarj kablosu",
+    "İlk yardım çantası", "Kimlik, tapu, DASK poliçesi fotokopileri (su geçirmez poşette)", "Biraz nakit para",
+    `Her kişi için battaniye ve kalın kıyafet (${n} kişi)`, "Toz maskesi, iş eldiveni", "Islak mendil, tuvalet kâğıdı, çöp poşeti",
+    "Aile telefon numaraları ve buluşma yeri yazılı kâğıt",
+  ] : [
+    `Water: ${w} litres (${n} people × 4 litres × 3 days)`, `Long-life food: ${n * 9} meals (cans, crackers, nuts)`,
+    "Torch and spare batteries", `Whistle × ${n} (to signal if trapped)`, "Charged power bank and cable",
+    "First-aid kit", "Copies of ID, title deed, DASK policy (in a waterproof bag)", "Some cash",
+    `A blanket and warm clothes for each person (${n} people)`, "Dust masks, work gloves", "Wet wipes, toilet paper, rubbish bags",
+    "Paper with family phone numbers and the meeting point",
+  ];
+  if (o.baby) items.push(...(tr ? ["Bebek maması (3 gün), biberon", "Bez (yaklaşık 24 adet), bebek battaniyesi"] : ["Formula / baby food (3 days), bottles", "Nappies (about 24), baby blanket"]));
+  if (o.elderly) items.push(tr ? "Yedek gözlük, işitme cihazı pili, baston" : "Spare glasses, hearing-aid batteries, walking stick");
+  if (o.meds || o.elderly) items.push(tr ? "En az 7 günlük düzenli ilaçlar ve doz listesi" : "Regular medicines for at least 7 days and a dose list");
+  if (o.pet) items.push(...(tr ? ["Evcil hayvan için 3 günlük mama ve su", "Tasma veya taşıma çantası"] : ["Pet food and water for 3 days", "Leash or carrier"]));
+  return items;
+}
+
+/* ── 3. Assistant: bilingual knowledge base + TF-IDF search (written from scratch, no internet needed) ── */
+const KB = [
+  { k: "deprem anında sırasında olunca olduğunda sallanırken sarsıntı ne yapmalı çök kapan tutun during earthquake shaking shakes ground moving drop cover hold",
+    tr: "ÇÖK – KAPAN – TUTUN. Sağlam bir masanın ya da iç duvarın yanına çök, başını ve enseni kollarınla kapat, sarsıntı bitene kadar tutun. Pencerelerden, camlardan ve dolaplardan uzak dur. Sarsıntı sırasında dışarı koşma, asansörü ve merdiveni kullanma.",
+    en: "DROP – COVER – HOLD ON. Drop next to a sturdy table or an inside wall, cover your head and neck with your arms, and hold on until the shaking stops. Stay away from windows, glass and shelves. Don't run outside during shaking and don't use the lift or the stairs." },
+  { k: "enkaz altında kalırsam kaldım sıkışırsam göçük yıkıldı trapped rubble debris stuck under collapsed",
+    tr: "Sakin ol ve enerjini koru. Ağzını ve burnunu bir bezle kapat. Kibrit veya çakmak yakma (gaz kaçağı olabilir). Sürekli bağırma: bir boruya ya da duvara üçerli vur veya düdük çal. Kurtarıcıların sesini duyunca seslen. Telefonun varsa konumunu SMS ile gönder; aramalar düşmese de mesajlar gider.",
+    en: "Stay calm and save your energy. Cover your mouth and nose with cloth. Don't light a match or lighter (gas leaks). Don't shout all the time: tap on a pipe or wall in threes, or blow a whistle. Shout when you hear rescuers. If you have a phone, send your location by SMS — messages get through when calls don't." },
+  { k: "deprem bittikten sonra sarsıntı durunca ilk ne yapmalı after earthquake shaking stops first",
+    tr: "1) Kendini ve çevrendekileri kontrol et. 2) Ayakkabı giy (kırık camlar). 3) Gaz kokusu varsa elektrik düğmelerine dokunma, gazı kapat ve çık. 4) Binadan merdivenle çık, asansör kullanma. 5) Toplanma alanına git. 6) Artçı sarsıntılar olabilir; hasarlı binaya geri girme. 7) Ailene güvende olduğunu SMS ile veya e-Devlet 'Ben İyiyim' ile bildir.",
+    en: "1) Check yourself and others. 2) Put on shoes (broken glass). 3) If you smell gas, don't touch switches, turn off the gas and leave. 4) Leave by the stairs, not the lift. 5) Go to your assembly area. 6) Expect aftershocks; don't go back into a damaged building. 7) Tell your family you're safe by SMS or e-Devlet 'Ben İyiyim'." },
+  { k: "acil numara telefon 112 afad ara emergency number phone call",
+    tr: "Türkiye'de tek acil numara 112'dir: ambulans, itfaiye, polis ve AFAD. AFAD Acil Çağrı uygulamasını indir; tek tuşla konumunu gönderir. Büyük bir depremden sonra hatlar yoğun olur, kısa konuş ve SMS kullan.",
+    en: "Turkey's single emergency number is 112: ambulance, fire, police and AFAD. Install the AFAD Acil Çağrı app — it sends your location with one tap. After a big quake the network is busy: keep calls short and use SMS." },
+  { k: "toplanma alanı nerede buluşma yeri aile ailemle buluşmak assembly area meeting point meet family where",
+    tr: "Her mahallenin resmi bir acil durum toplanma alanı var (genelde park veya açık alan). e-Devlet'te 'AFAD Acil Toplanma Alanı Sorgulama' ile ya da AFAD uygulamasından öğrenebilirsin. Ailenle bu yeri ve mahalle dışında ikinci bir buluşma noktasını konuşun.",
+    en: "Every neighbourhood has an official emergency assembly area (usually a park or open field). Find yours on e-Devlet ('AFAD Acil Toplanma Alanı Sorgulama') or in the AFAD app. Agree on it with your family, plus a second meeting point outside the neighbourhood." },
+  { k: "deprem çantası çantaya içinde ne olmalı malzeme su yiyecek ne kadar emergency bag kit supplies pack water food much",
+    tr: "Su (kişi başı günde 4 litre, 3 gün), bozulmayan yiyecek, el feneri ve pil, düdük, ilk yardım çantası, ilaçlar, kimlik fotokopileri, nakit, powerbank, battaniye, toz maskesi ve eldiven. Uygulamadaki 'Deprem çantam' bölümü evine göre liste hazırlar.",
+    en: "Water (4 litres per person per day, 3 days), long-life food, a torch and batteries, a whistle, a first-aid kit, medicines, ID copies, cash, a power bank, blankets, dust masks and gloves. The 'My emergency bag' section makes a list for your home." },
+  { k: "riskli bina başvurusu yapı tespiti 6306 kentsel dönüşüm mühendis kontrol building check assessment urban transformation law",
+    tr: "6306 sayılı Kanun'a göre 'riskli yapı tespiti' için Çevre, Şehircilik ve İklim Değişikliği Bakanlığı'nın lisans verdiği bir kuruluşa başvurursun. Diğer kat maliklerinin izni gerekmez; tek bir malik başvurabilir. Binadan beton numunesi alınır, rapor hazırlanır. Bina riskli çıkarsa kentsel dönüşüm süreci başlar (kira ve kredi desteği). Ücretini başvuran öder.",
+    en: "Under Law 6306 you apply for a 'risky building assessment' to a lab licensed by the Ministry of Environment, Urbanisation and Climate Change. You don't need the other owners' permission — a single owner can apply. They take concrete samples and write a report. If the building is risky, urban transformation starts (rent and loan support). The applicant pays the fee." },
+  { k: "binam güvenli mi sağlam mı is my building safe strong",
+    tr: "Kesin cevabı sadece beton testi yapan bir inşaat mühendisi verebilir. Uygulamadaki 'Binam riskli mi?' bölümü 1 dakikada bir ön fikir verir. Sonuç kırmızı çıkarsa resmi riskli yapı tespiti için başvur.",
+    en: "Only a structural engineer with concrete tests can say for sure. The 'Is my building risky?' section gives you a first idea in 1 minute. If the result is red, apply for an official risky-building assessment." },
+  { k: "kapı eşiği hayat üçgeni doorway triangle of life stand",
+    tr: "Hayır. Modern binalarda kapı eşiği başka yerlerden daha sağlam değildir ve kapı çarpıp seni yaralayabilir. 'Hayat üçgeni' de AFAD tarafından önerilmez. Doğrusu: sağlam bir eşyanın yanında ÇÖK – KAPAN – TUTUN.",
+    en: "No. In modern buildings a doorway is not stronger than anywhere else and the door can swing and hit you. The 'triangle of life' is not recommended by AFAD either. The right action is DROP – COVER – HOLD ON next to sturdy furniture." },
+  { k: "eşya sabitleme dolap kitaplık duvara secure furniture wardrobe bookcase fix wall",
+    tr: "Orta şiddetteki depremlerde yaralanmaların çoğu düşen eşyalardan olur. Dolap, kitaplık ve buzdolabını L demirle duvara sabitle, ağır eşyaları alt raflara koy, yatağını pencere ve ağır rafların altından uzaklaştır.",
+    en: "In moderate quakes most injuries come from falling objects. Fix wardrobes, bookcases and the fridge to the wall with L-brackets, put heavy things on low shelves, and move your bed away from windows and heavy shelves." },
+  { k: "dask zorunlu deprem sigortası insurance compulsory",
+    tr: "DASK (Zorunlu Deprem Sigortası) konutlar için zorunludur ve ucuzdur. Binayı belirli bir limite kadar karşılar (eşyaları değil). Herhangi bir sigorta şirketinden veya bankadan alınır, poliçeni dask.gov.tr'den kontrol edebilirsin.",
+    en: "DASK (compulsory earthquake insurance) is required for homes and it's cheap. It covers the building up to a limit (not your belongings). Buy it from any insurer or bank and check your policy on dask.gov.tr." },
+  { k: "zayıf kat yumuşak kat zemin kat dükkan soft story ground floor shop open",
+    tr: "Zayıf kat, genelde zemin katın üst katlardan çok daha az duvarlı olmasıdır (dükkân, otopark, lobi). Depremde hasar o katta toplanır ve kat çökebilir. 1999 ve 2023 depremlerinde en sık çökme nedenlerinden biriydi.",
+    en: "A soft story is usually a ground floor with far fewer walls than the floors above (a shop, car park or lobby). In a quake the damage concentrates there and the floor can collapse. It was one of the most common causes of collapse in 1999 and 2023." },
+  { k: "deprem tahmin ne zaman olacak istanbul predict when will happen",
+    tr: "Depremin zamanını, yerini ve büyüklüğünü kimse kesin olarak tahmin edemez. Bilim insanları yalnızca olasılık verir; örneğin İstanbul'u etkileyecek büyük bir Marmara depremi önümüzdeki yıllarda çok olası görülüyor. Sosyal medyadaki 'tahminlere' inanma, hazırlığa odaklan.",
+    en: "No one can predict the exact time, place and size of an earthquake. Scientists only give probabilities — for example, a big Marmara quake affecting Istanbul is considered very likely in the coming years. Ignore social-media 'predictions' and focus on preparing." },
+  { k: "gaz kokusu doğalgaz elektrik su vana kapat gas smell electricity water valve turn off",
+    tr: "Gaz, su vanasının ve elektrik sigortasının yerini şimdiden öğren. Depremden sonra gaz kokusu varsa veya bina hasarlıysa gazı kapat, elektrik düğmelerine dokunma ve binayı terk et. Gazı tekrar kendin açma; gaz şirketini bekle.",
+    en: "Learn now where the gas valve, water valve and fuse box are. After a quake, if you smell gas or the building is damaged, turn off the gas, don't touch switches and leave. Don't turn the gas back on yourself — wait for the gas company." },
+  { k: "çocuk okul çocuklara nasıl anlatılır children kids school prepare",
+    tr: "Çök–kapan–tutun'u çocuklarla oyun gibi çalışın. Adını, anne-babasının adını ve telefonunu, buluşma yerini öğretin. Okul çantasına küçük bir düdük ve aile telefonlarının yazılı olduğu bir kart koyun.",
+    en: "Practise drop–cover–hold on with children like a game. Teach them their name, their parents' names and phone number, and the meeting point. Put a small whistle and a card with family phone numbers in their school bag." },
+];
+const stem = (w) => w.slice(0, 5); // Turkish adds suffixes (evim, evimiz...): the first 5 letters act as a simple stem
+const STOP = new Set("what how why when where which who should can could will would if is are am was the a an and or of to in on at for do does did i my me we you your it this that with be about there ne nasıl neden niye nerede hangi kim mi mı mu mü mısın miyim mıyım ve veya ile bir bu şu o ben sen biz siz için gibi daha çok de da ki yapmalıyım yapmalı yaparım ederim olur var yok".split(" "));
+const toks = (s) => (s.toLocaleLowerCase("tr").match(/[a-zçğıöşü0-9]+/g) || []).filter((w) => w.length > 1 && !STOP.has(w)).map(stem);
+const docs = KB.map((d) => toks(`${d.k} ${d.k} ${d.k} ${d.tr} ${d.en}`)); // keywords count 3×
+const df = {}; docs.forEach((ws) => new Set(ws).forEach((w) => (df[w] = (df[w] || 0) + 1)));
+const idf = (w) => Math.log((1 + KB.length) / (1 + (df[w] || 0))) + 1;
+function vec(ws) {
+  const tf = {}; ws.forEach((w) => (tf[w] = (tf[w] || 0) + 1));
+  const v = {}; let n = 0;
+  for (const w in tf) { v[w] = (1 + Math.log(tf[w])) * (df[w] ? idf(w) : 0); n += v[w] ** 2; }
+  n = Math.sqrt(n) || 1; for (const w in v) v[w] /= n; return v;
+}
+const vecs = docs.map(vec);
+function search(q) {
+  const qv = vec(toks(q)); let best = null, bs = 0;
+  vecs.forEach((v, i) => { let s = 0; for (const w in qv) s += qv[w] * (v[w] || 0); if (s > bs) { bs = s; best = KB[i]; } });
+  return bs >= 0.1 ? best : null;
+}
+
+/* ── app state + rendering ── */
+const $ = (s) => document.querySelector(s);
+const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+let L = store.get("qr-lang", "tr");
+let answers = [];
+const kit = store.get("qr-kit", { n: 3, o: {}, done: {} });
+let chat = [];
+
+function go(id) {
+  if (id === "plan" && !store.get("qr-premium", null)) return openPay("buy");
+  if (id === "plan") renderPlan();
+  document.querySelectorAll(".view").forEach((v) => v.classList.toggle("on", v.id === id));
+  if (id === "check") { answers = []; renderCheck(); }
+  window.scrollTo(0, 0);
+}
+function setLang(l) {
+  L = l; store.set("qr-lang", l); document.documentElement.lang = l;
+  document.querySelectorAll(".lang button").forEach((b) => b.classList.toggle("on", b.dataset.l === l));
+  document.querySelectorAll("[data-t]").forEach((el) => (el.textContent = T[l][el.dataset.t]));
+  $("#q").placeholder = T[l].ph;
+  if (typeof renderPay === "function") renderPay();
+  if (typeof renderPlan === "function" && $("#plan").classList.contains("on")) renderPlan();
+  renderCheck(); renderKit(); renderChat(); drawHouse($("#heroPic"), "var(--or)", false);
+}
+
+function drawHouse(svg, color, cracked) {
+  let win = "";
+  for (let r = 0; r < 5; r++) for (let c = 0; c < 3; c++) win += `<rect x="${62 + c * 34}" y="${30 + r * 26}" width="20" height="14" rx="2" fill="var(--bg)" opacity=".9"/>`;
+  svg.innerHTML = `<ellipse cx="110" cy="188" rx="92" ry="8" fill="var(--line)"/>
+    <rect x="48" y="16" width="124" height="170" rx="6" fill="${color}"/><rect x="48" y="16" width="14" height="170" fill="#000" opacity=".12"/>
+    ${win}<rect x="96" y="156" width="28" height="30" rx="3" fill="var(--bg)"/>
+    ${cracked ? `<path d="M150 40 l-12 22 l10 8 l-14 26 l8 10 l-10 20" stroke="var(--bg)" stroke-width="4" fill="none" stroke-linecap="round"/>` : ""}`;
+}
+
+function renderCheck() {
+  const box = $("#checkBody"), t = T[L];
+  if (answers.length < QUESTIONS.length) {
+    const i = answers.length, Q = QUESTIONS[i];
+    box.innerHTML = `<div class="step">${t.stepOf(i + 1, QUESTIONS.length)}</div>
+      <div class="bar"><i style="width:${(i / QUESTIONS.length) * 100}%"></i></div>
+      <div class="q">${Q.q[L]}</div><p class="hint">${Q.h[L]}</p>
+      <div class="opts">${Q.a.map((a, j) => `<button class="opt" data-a="${j}">${a[0][L]}</button>`).join("")}</div>`;
+    return;
+  }
+  let pts = 0, stop = false; const why = [];
+  answers.forEach((j, i) => { const v = QUESTIONS[i].a[j][1]; if (v === "stop") stop = true; else pts += v; if (v) why.push(QUESTIONS[i].why[L]); });
+  const lv = LEVELS[stop || pts >= 6 ? "red" : pts >= 3 ? "yellow" : "green"];
+  box.innerHTML = `<div class="res" style="background:${lv.c}"><svg viewBox="0 0 220 200" id="resPic"></svg>
+      <div><div class="big">${lv.t[L]}</div><div>${lv.s[L]}</div></div></div>
+    <h3>${t.why}</h3>${why.length ? `<ul class="why">${why.map((w) => `<li>${w}</li>`).join("")}</ul>` : `<p>${t.noWhy}</p>`}
+    <h3>${t.todo}</h3><ol class="do">${lv.do[L].map((d) => `<li>${d}</li>`).join("")}</ol>
+    <div class="row"><button class="btn" data-go="kit">${t.toKit}</button><button class="btn ghost" id="again">${t.again}</button></div>
+    <p class="note">${t.note}</p>`;
+  drawHouse($("#resPic"), "rgba(255,255,255,.35)", lv === LEVELS.red);
+}
+
+function renderKit() {
+  const t = T[L];
+  $("#people").textContent = kit.n;
+  $("#togs").innerHTML = ["baby", "elderly", "meds", "pet"].map((k) => `<button class="tog ${kit.o[k] ? "on" : ""}" data-k="${k}">${t[k]}</button>`).join("");
+  const items = kitItems(kit.n, kit.o, L);
+  const key = (i) => String(i);
+  $("#kitList").innerHTML = items.map((it, i) => `<label class="${kit.done[key(i)] ? "done" : ""}"><input type="checkbox" data-i="${i}" ${kit.done[key(i)] ? "checked" : ""}><span>${it}</span></label>`).join("");
+  const done = items.filter((_, i) => kit.done[key(i)]).length, p = Math.round((done / items.length) * 100);
+  $("#prog").textContent = t.ready(p, done, items.length);
+  $("#progBar").style.width = p + "%";
+  store.set("qr-kit", kit);
+}
+
+const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+function renderChat() {
+  const t = T[L];
+  $("#msgs").innerHTML = `<div class="m b">${t.hi}</div>` + chat.map((m) => m.u ? `<div class="m u">${esc(m.u)}</div>` : `<div class="m b">${m.hit ? m.hit[L] : t.unknown}</div>`).join("");
+  $("#chips").innerHTML = t.chips.map((c) => `<button type="button">${c}</button>`).join("");
+}
+function ask(q) {
+  if (!q.trim()) return;
+  chat.push({ u: q }, { hit: search(q) }); renderChat();
+  $("#msgs").lastElementChild.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+document.addEventListener("click", (e) => {
+  const g = e.target.closest("[data-go]"); if (g) return go(g.dataset.go);
+  const l = e.target.closest(".lang button"); if (l) return setLang(l.dataset.l);
+  const o = e.target.closest(".opt"); if (o) { answers.push(+o.dataset.a); return renderCheck(); }
+  if (e.target.id === "again") { answers = []; return renderCheck(); }
+  const tg = e.target.closest(".tog"); if (tg) { kit.o[tg.dataset.k] = !kit.o[tg.dataset.k]; return renderKit(); }
+  if (e.target.closest("#chips button")) return ask(e.target.textContent);
+});
+$("#logo").onclick = () => go("home");
+
+/* ── payment screen (TEST MODE) ──
+   A simulated checkout: order summary → card form → 3D Secure → receipt.
+   Any 16-digit number is accepted (4000 0000 0000 0002 shows a declined payment).
+   Nothing is sent anywhere and card details are never stored; the receipt keeps only the last 4 digits. The IBAN is typed on the device and kept there only. */
+const pay = store.get("qr-pay", { iban: "", name: "" });
+const DECLINE_CARD = "4000000000000002"; // the one number that shows a failed payment
+const PRICE = 49, money = (n) => (L === "tr" ? `₺${n.toFixed(2).replace(".", ",")}` : `₺${n.toFixed(2)}`);
+let plan = null, method = "card", pstep = "form", tx = null, timer = null;
+const digits = (v) => v.replace(/\D/g, "");
+const brandOf = (n) => (/^4/.test(n) ? "VISA" : /^(5[1-5]|2[2-7])/.test(n) ? "Mastercard" : /^9792/.test(n) ? "Troy" : "");
+const premium = () => store.get("qr-premium", null);
+function setPremBtn() {
+  const on = !!premium(), t = T[L];
+  $("#premBtn").classList.toggle("active", on); $("#premBtn").textContent = on ? t.premActive : t.prem;
+  $("#planLock").textContent = on ? "" : t.lockTxt; $("#planLock").style.display = on ? "none" : "";
+  $("#m4d").textContent = on ? t.m4dOpen : t.m4dLocked;
+  if (!on && $("#plan").classList.contains("on")) go("home");
+}
+
+function renderPay() {
+  const t = T[L], box = $("#payout");
+  setPremBtn();
+  box.classList.toggle("on", !!plan);
+  clearInterval(timer);
+  if (!plan) return;
+  if (plan !== "buy") { box.innerHTML = `<p style="margin:0;font-size:18px">${plan === "grade" ? t.gradeMsg : t.freeMsg}</p>`; return; }
+  const vat = PRICE - PRICE / 1.2;
+  const head = `<div class="testbar">${t.testMode}</div>`;
+  if (pstep === "processing") { box.innerHTML = head + `<div class="spin"></div><p style="text-align:center">${t.processing}</p>`; return; }
+  if (pstep === "3ds") {
+    box.innerHTML = head + `<div class="ds"><h3 style="margin:0 0 4px">${t.ds}</h3><div class="demo" style="margin:0 0 12px">${t.dsBank}</div>
+      <div class="sum" style="background:var(--soft);text-align:left"><div class="ln"><span>${t.dsAmount}</span><b>${money(PRICE)}</b></div><div class="ln"><span>${t.dsCard}</span><b>${tx.brand} •••• ${tx.last4}</b></div></div>
+      <p>${t.dsMsg}</p><div class="hint">${t.dsTest(tx.code)}</div>
+      <div class="fld"><input id="dsCode" class="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></div>
+      <div class="err" id="dsErr"></div><div class="demo" id="dsLeft"></div>
+      <div class="two" style="margin-top:10px"><button class="btn ghost" id="dsCancel" style="margin:0">${t.cancel}</button><button class="btn" id="dsOk" style="margin:0">${t.confirm}</button></div></div>`;
+    let left = 180; const tick = () => { $("#dsLeft").textContent = t.dsLeft(left); if (left-- <= 0) { clearInterval(timer); pstep = "form"; renderPay(); $("#payErr").textContent = t.eTime; } };
+    tick(); timer = setInterval(tick, 1000); $("#dsCode").focus(); return;
+  }
+  if (pstep === "done" || pstep === "fail") {
+    const ok = pstep === "done";
+    box.innerHTML = head + `<div class="rcpt"><div class="ok ${ok ? "" : "no"}">${ok ? "✓" : "!"}</div><h3>${ok ? t.paid : t.declined}</h3>
+      ${ok ? `<div class="sum" style="background:var(--soft)">
+        <div class="ln"><span>${t.orderNo}</span><b>${tx.order}</b></div><div class="ln"><span>${t.dateL}</span><b>${tx.date}</b></div>
+        <div class="ln"><span>${t.planL}</span><b>Premium</b></div><div class="ln"><span>${t.cardL}</span><b>${tx.brand} •••• ${tx.last4}</b></div>
+        <div class="ln tot"><span>${t.amountL}</span><b>${money(PRICE)}</b></div></div>
+        <p style="text-align:center;font-weight:600">${t.premOn}</p>
+        <div class="two"><button class="btn ghost" id="unsub" style="margin:0">${t.unsub}</button><button class="btn" id="goPlan" style="margin:0">${t.openPlan}</button></div>`
+      : `<p style="text-align:center">${t.declinedWhy}</p><button class="btn wide" id="payRetry">${t.retry}</button>`}</div>`;
+    return;
+  }
+  // form
+  const tabs = `<div class="tabs"><button data-m="card" class="${method === "card" ? "on" : ""}">${t.byCard}</button><button data-m="iban" class="${method === "iban" ? "on" : ""}">${t.byIban}</button></div>`;
+  if (method === "iban") {
+    box.innerHTML = head + tabs + `<h3 style="margin-top:0">${t.ibanTitle}</h3>
+      <div class="lbl">IBAN</div><div class="iban" id="ibanTxt" contenteditable="true" spellcheck="false"></div>
+      <div class="lbl">${t.recv}</div><div class="iban" id="nameTxt" contenteditable="true" spellcheck="false" style="font-size:18px"></div>
+      <div class="lbl">${t.note2}</div><p class="demo">${t.ibanHint}</p>
+      <button class="btn" id="copyIban">${t.copy}</button>`;
+    $("#ibanTxt").textContent = pay.iban || "TR00 0000 0000 0000 0000 0000 00";
+    $("#nameTxt").textContent = pay.name || "—";
+    return;
+  }
+  box.innerHTML = head + tabs + `<div class="co">
+    <div><div class="sum"><b>${t.order}</b>
+      <div class="ln"><span>${t.item}</span><b>${money(PRICE)}</b></div><div class="ln"><span>${t.vat}</span><span>${money(vat)}</span></div>
+      <div class="ln tot"><span>${t.total}</span><b>${money(PRICE)}</b></div></div>
+      <div class="ccard"><span class="brand" id="ccBrand"></span><span class="num" id="ccNum">•••• •••• •••• ••••</span>
+        <div class="bot"><span id="ccName">AD SOYAD</span><span id="ccExp">AA/YY</span></div></div></div>
+    <form id="cardForm" novalidate autocomplete="off">
+      <div class="tc"><button type="button" data-tc="4242424242424242">${t.useOk}</button><button type="button" data-tc="4000000000000002">${t.useFail}</button></div>
+      <label class="fld">${t.cName}<input id="fName" autocomplete="off"></label>
+      <label class="fld">${t.cNum}<input id="fNum" inputmode="numeric" autocomplete="off"></label><p class="fhint">${t.tcHint}</p>
+      <div class="two"><label class="fld">${t.cExp}<input id="fExp" inputmode="numeric" maxlength="5" autocomplete="off"></label>
+        <label class="fld">${t.cCvc}<input id="fCvc" inputmode="numeric" maxlength="3" autocomplete="off"></label></div>
+      <label class="agree"><input type="checkbox" id="fAgree"><span>${t.agree}</span></label>
+      <div class="err" id="payErr"></div>
+      <button class="btn wide" style="margin-top:8px">${t.payNow(money(PRICE))}</button>
+    </form></div>`;
+}
+function updatePreview() {
+  const n = digits($("#fNum").value);
+  $("#ccNum").textContent = (n.padEnd(16, "•").match(/.{1,4}/g) || []).join(" ");
+  $("#ccBrand").textContent = brandOf(n);
+  $("#ccName").textContent = $("#fName").value.toLocaleUpperCase(L) || "AD SOYAD";
+  $("#ccExp").textContent = $("#fExp").value || "AA/YY";
+}
+function submitCard() {
+  const t = T[L], n = digits($("#fNum").value), [mm, yy] = $("#fExp").value.split("/").map(Number);
+  const now = new Date(), expOk = mm >= 1 && mm <= 12 && yy >= 0 && new Date(2000 + yy, mm, 1) > now;
+  document.querySelectorAll("#cardForm input").forEach((i) => i.classList.remove("bad"));
+  const fail = (id, msg) => { $(id).classList.add("bad"); $("#payErr").textContent = msg; };
+  if (!$("#fName").value.trim()) return fail("#fName", t.eName);
+  if (n.length !== 16) return fail("#fNum", t.eNum);
+  if (!expOk) return fail("#fExp", t.eExp);
+  if (!/^\d{3}$/.test($("#fCvc").value)) return fail("#fCvc", t.eCvc);
+  if (!$("#fAgree").checked) return $("#payErr").textContent = t.eAgree;
+  tx = { ok: n !== DECLINE_CARD, brand: brandOf(n) || (L === "tr" ? "Kart" : "Card"), last4: n.slice(-4), code: String(Math.floor(100000 + Math.random() * 900000)) };
+  pstep = "processing"; renderPay();             // card details are not kept: the form is gone after this render
+  setTimeout(() => { pstep = "3ds"; renderPay(); }, 1200);
+}
+function confirm3ds() {
+  if ($("#dsCode").value.trim() !== tx.code) { $("#dsErr").textContent = T[L].eCode; return; }
+  pstep = "processing"; renderPay();
+  setTimeout(() => {
+    if (tx.ok) {
+      const d = new Date();
+      tx.order = "QR-" + d.getFullYear() + String(Math.floor(Math.random() * 1e6)).padStart(6, "0");
+      tx.date = d.toLocaleString(L === "tr" ? "tr-TR" : "en-GB", { dateStyle: "medium", timeStyle: "short" });
+      store.set("qr-premium", { order: tx.order, date: tx.date, brand: tx.brand, last4: tx.last4 });
+    }
+    pstep = tx.ok ? "done" : "fail"; renderPay();
+  }, 1400);
+}
+function openPay(pre) { plan = typeof pre === "string" ? pre : null; pstep = "form"; const p = premium(); if (p) { plan = "buy"; pstep = "done"; tx = p; } renderPay(); $("#pay").classList.add("on"); }
+function closePay() { clearInterval(timer); $("#pay").classList.remove("on"); }
+$("#premBtn").onclick = openPay;
+$("#payClose").onclick = closePay;
+$("#pay").addEventListener("click", (e) => {
+  if (e.target.id === "pay") return closePay();
+  const b = e.target.closest("[data-plan]");
+  if (b) { plan = b.dataset.plan; if (pstep !== "done") pstep = "form"; if (plan === "buy" && premium()) { pstep = "done"; tx = premium(); } renderPay(); return $("#payout").scrollIntoView({ behavior: "smooth", block: "nearest" }); }
+  const m = e.target.closest("[data-m]"); if (m) { method = m.dataset.m; return renderPay(); }
+  const tc = e.target.closest("[data-tc]");
+  if (tc) { $("#fNum").value = tc.dataset.tc.match(/.{4}/g).join(" "); $("#fName").value ||= L === "tr" ? "Test Kullanıcı" : "Test User"; $("#fExp").value = "12/" + String((new Date().getFullYear() + 3) % 100).padStart(2, "0"); $("#fCvc").value = "123"; $("#payErr").textContent = ""; document.querySelectorAll("#cardForm input").forEach((i) => i.classList.remove("bad")); return updatePreview(); }
+  if (e.target.id === "dsOk") return confirm3ds();
+  if (e.target.id === "dsCancel") { pstep = "form"; return renderPay(); }
+  if (e.target.id === "payRetry") { pstep = "form"; return renderPay(); }
+  if (e.target.id === "payDone") return closePay();
+  if (e.target.id === "goPlan") { closePay(); return go("plan"); }
+  if (e.target.id === "unsub") { store.set("qr-premium", null); pstep = "form"; return renderPay(); }
+  if (e.target.id === "copyIban") navigator.clipboard.writeText($("#ibanTxt").textContent.trim()).then(() => (e.target.textContent = T[L].copied)).catch(() => {});
+});
+$("#pay").addEventListener("submit", (e) => { e.preventDefault(); if (e.target.id === "cardForm") submitCard(); });
+$("#pay").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.id === "dsCode") { e.preventDefault(); confirm3ds(); } });
+$("#pay").addEventListener("input", (e) => {
+  const id = e.target.id;
+  if (id === "ibanTxt") { pay.iban = e.target.textContent.trim(); store.set("qr-pay", pay); }
+  if (id === "nameTxt") { pay.name = e.target.textContent.trim(); store.set("qr-pay", pay); }
+  if (id === "fNum") { e.target.value = (digits(e.target.value).slice(0, 16).match(/.{1,4}/g) || []).join(" "); $("#payErr").textContent = ""; }
+  if (id === "fExp") { const d = digits(e.target.value).slice(0, 4); e.target.value = d.length > 2 ? d.slice(0, 2) + "/" + d.slice(2) : d; }
+  if (id === "fCvc" || id === "dsCode") e.target.value = digits(e.target.value);
+  if (e.target.closest && e.target.closest("#cardForm")) e.target.classList.remove("bad");
+  if (["fNum", "fName", "fExp"].includes(id)) updatePreview();
+});
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closePay(); });
+/* ── Premium feature: Family Earthquake Plan (saved on this device only) ── */
+const fam = store.get("qr-plan", { members: [{ n: "", p: "" }, { n: "", p: "" }], meet1: "", meet2: "", assembly: "", out: "", gas: "", water: "", fuse: "", notes: "" });
+const escA = (v) => String(v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+function renderPlan() {
+  const t = T[L], f = (k, label) => `<label class="fld">${label}<input data-f="${k}" value="${escA(fam[k])}"></label>`;
+  $("#planBody").innerHTML = `
+    <h3>${t.pMembers}</h3>
+    ${fam.members.map((m, i) => `<div class="mem"><input data-mn="${i}" placeholder="${t.pName}" value="${escA(m.n)}"><input data-mp="${i}" inputmode="tel" placeholder="${t.pPhone}" value="${escA(m.p)}"><button class="del" data-del="${i}" aria-label="-">×</button></div>`).join("")}
+    <button class="btn ghost" id="addMem" style="margin-top:4px">${t.pAdd}</button>
+    <h3>${t.pPlaces}</h3><div class="pgrid">${f("meet1", t.pMeet1)}${f("meet2", t.pMeet2)}${f("assembly", t.pAssembly)}${f("out", t.pOut)}</div>
+    <h3>${t.pHome}</h3><div class="pgrid">${f("gas", t.pGas)}${f("water", t.pWater)}${f("fuse", t.pFuse)}</div>
+    <label class="fld" style="margin-top:6px">${t.pNotes}<textarea class="pnote" data-f="notes">${escA(fam.notes)}</textarea></label>
+    <div class="saved" id="planSaved"></div>
+    <button class="btn" id="copyPlan">${t.pCopy}</button>`;
+}
+function planText() {
+  const t = T[L], line = (label, v) => (v ? `${label}: ${v}` : "");
+  return [t.pTitle, t.pEmergency, "", t.pRule, "", t.pMembers + ":",
+    ...fam.members.filter((m) => m.n || m.p).map((m) => `- ${m.n}${m.p ? " — " + m.p : ""}`), "",
+    line(t.pMeet1, fam.meet1), line(t.pMeet2, fam.meet2), line(t.pAssembly, fam.assembly), line(t.pOut, fam.out),
+    line(t.pGas, fam.gas), line(t.pWater, fam.water), line(t.pFuse, fam.fuse), line(t.pNotes.split(" (")[0], fam.notes)]
+    .filter((x, i, a) => x !== "" || (a[i - 1] !== "" && i > 0)).join("\n").trim();
+}
+let savedT = null;
+$("#planBody").addEventListener("input", (e) => {
+  const d = e.target.dataset;
+  if (d.f) fam[d.f] = e.target.value;
+  if (d.mn) fam.members[+d.mn].n = e.target.value;
+  if (d.mp) fam.members[+d.mp].p = e.target.value;
+  store.set("qr-plan", fam);
+  $("#planSaved").textContent = T[L].pSaved; clearTimeout(savedT); savedT = setTimeout(() => ($("#planSaved").textContent = ""), 1500);
+});
+$("#planBody").addEventListener("click", (e) => {
+  if (e.target.id === "addMem") { fam.members.push({ n: "", p: "" }); store.set("qr-plan", fam); renderPlan(); return $(`[data-mn="${fam.members.length - 1}"]`).focus(); }
+  if (e.target.dataset.del) { fam.members.splice(+e.target.dataset.del, 1); if (!fam.members.length) fam.members.push({ n: "", p: "" }); store.set("qr-plan", fam); return renderPlan(); }
+  if (e.target.id === "copyPlan") navigator.clipboard.writeText(planText()).then(() => ($("#planSaved").textContent = T[L].pCopied)).catch(() => {});
+});
+$("#minus").onclick = () => { kit.n = Math.max(1, kit.n - 1); renderKit(); };
+$("#plus").onclick = () => { kit.n = Math.min(15, kit.n + 1); renderKit(); };
+$("#kitList").addEventListener("change", (e) => { kit.done[e.target.dataset.i] = e.target.checked; renderKit(); });
+$("#askForm").addEventListener("submit", (e) => { e.preventDefault(); ask($("#q").value); $("#q").value = ""; });
+setLang(L);
+}
+</script>
+</body>
+</html>

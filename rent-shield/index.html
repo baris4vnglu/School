@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RentShield</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm, sharp friend who has seen every rental scam — short, direct, protective.
+   IDEA: a listing card under inspection: the scam phrases get marked like a proofreader's red pen.
+   PICTURE: the pasted listing itself with flagged phrases highlighted, next to a big risk score.
+   COLOUR and TYPE: cobalt + white, coral accent; traffic-light colours only for risk. Outfit + Inter.
+   LAYOUT: one column on phones; input then result, the result card is the hero. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#121420);--ink:light-dark(#151826,#eef0f7);--soft:light-dark(#f1f3fb,#1c2032);
+  --line:light-dark(#dde1ef,#2c3249);--muted:light-dark(#5d6478,#a3a9bd);
+  --co:#2742c9;--coral:#ff6b4a;--red:#d63a2f;--amb:#e59a00;--grn:#22955a;--hl:light-dark(#ffe1d9,#5a2a20)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:Outfit,Inter,sans-serif;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,5.5vw,48px)}h2{font-size:clamp(24px,4vw,32px)}h3{font-size:20px;margin:22px 0 8px}
+header{background:var(--co);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px max(4vw,16px);flex-wrap:wrap}
+.logo{font:700 23px Outfit;display:flex;align-items:center;gap:8px}
+.logo svg{width:26px;height:26px}
+.hdr{display:flex;gap:8px;align-items:center}
+.hbtn{background:#fff;color:var(--co);border:0;border-radius:10px;min-height:40px;padding:0 14px;font:600 15px Inter;cursor:pointer}
+.lang{display:flex;border:2px solid #fff;border-radius:10px;overflow:hidden}
+.lang button{background:transparent;color:#fff;border:0;padding:0 12px;min-height:36px;font:600 15px Inter;cursor:pointer}
+.lang button.on{background:#fff;color:var(--co)}
+main{max-width:900px;margin:0 auto;padding:26px max(4vw,16px) 40px}
+.lead{color:var(--muted);font-size:17px;margin:10px 0 20px;max-width:64ch}
+.box{background:var(--soft);border-radius:18px;padding:18px}
+.demo-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;align-items:center}
+.chip{border:1.5px dashed var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:0 14px;min-height:38px;font:500 14px Inter;cursor:pointer}
+.chip:hover{border-color:var(--co)}
+textarea,input,select{font:16px Inter;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:12px;width:100%}
+textarea{min-height:150px;padding:12px 14px;resize:vertical}
+input,select{min-height:48px;padding:0 12px}
+textarea:focus,input:focus,select:focus{outline:none;border-color:var(--co)}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:12px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+.small{font-size:13px;color:var(--muted)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:0 22px;border-radius:12px;border:0;background:var(--co);color:#fff;font:600 17px Inter;cursor:pointer}
+.btn:hover{filter:brightness(1.08)}.btn.ghost{background:var(--soft);color:var(--ink)}.btn.coral{background:var(--coral)}
+.btn.wide{width:100%}
+#result{margin-top:22px}
+.score{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center;border-radius:18px;padding:20px;color:#fff}
+.score .num{font:700 clamp(48px,9vw,68px) Outfit;line-height:1}
+.score .lvl{font:700 clamp(22px,4vw,28px) Outfit}
+.meter{height:10px;border-radius:5px;background:rgba(255,255,255,.3);margin-top:10px;overflow:hidden}.meter i{display:block;height:100%;background:#fff}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:16px}
+.panel{border:1.5px solid var(--line);border-radius:16px;padding:14px 16px}
+.panel h3{margin:0 0 8px;font-size:18px}
+.flag{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px dashed var(--line);font-size:15px}
+.flag:last-child{border-bottom:0}.flag b{white-space:nowrap}
+.flag.bad b{color:var(--red)}.flag.good b{color:var(--grn)}
+.ai{display:flex;flex-direction:column;gap:12px}
+.stat{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.stat .v{font:700 26px Outfit;white-space:nowrap}
+.bar{height:8px;border-radius:4px;background:var(--soft);overflow:hidden}.bar i{display:block;height:100%}
+.listing{white-space:pre-wrap;background:var(--soft);border-radius:14px;padding:14px 16px;font-size:15px;margin-top:6px}
+mark{background:var(--hl);color:inherit;border-bottom:2px solid var(--red);border-radius:3px;padding:0 2px}
+ol.todo{padding-left:22px;margin:0}ol.todo li{margin:7px 0}
+.cta{margin-top:18px;border-radius:18px;padding:18px 20px;background:var(--co);color:#fff;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center}
+.cta p{margin:4px 0 0;opacity:.9}
+.cta .btn{background:#fff;color:var(--co)}
+.note{color:var(--muted);font-size:13px;margin-top:16px}
+footer{text-align:center;color:var(--muted);font-size:13px;padding:0 16px 28px}
+/* modal */
+.modal{position:fixed;inset:0;background:rgba(10,12,25,.6);display:none;align-items:flex-start;justify-content:center;padding:4vh 12px;overflow-y:auto;z-index:10}
+.modal.on{display:flex}
+.sheet{background:var(--bg);color:var(--ink);border-radius:20px;max-width:780px;width:100%;padding:22px;position:relative}
+.x{position:absolute;top:10px;right:10px;width:44px;height:44px;border-radius:50%;border:0;background:var(--soft);color:var(--ink);font:600 22px Inter;cursor:pointer}
+.plans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}
+.plan{border:2px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:6px}
+.plan.hot{border-color:var(--coral)}
+.tag{align-self:flex-start;background:var(--coral);color:#fff;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600}
+.plan .pr{font:700 28px Outfit}.plan .pr small{font:600 14px Inter;color:var(--muted)}
+.plan p{margin:0;color:var(--muted);font-size:14px;flex:1}
+.plan .btn{margin-top:8px}
+.testbar{background:#ffd43b;color:#1d1f22;font:600 13px Inter;text-align:center;border-radius:8px;padding:5px 10px;margin:14px 0 12px}
+.tabs{display:flex;gap:8px;margin-bottom:14px}
+.tabs button{flex:1;min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:600 15px Inter;cursor:pointer}
+.tabs button.on{border-color:var(--co);color:var(--co)}
+.co{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:18px;align-items:start}
+.sum{background:var(--soft);border-radius:14px;padding:14px 16px}
+.sum .ln{display:flex;justify-content:space-between;gap:10px;padding:4px 0;font-size:15px}.sum .ln b{white-space:nowrap}
+.sum .tot{border-top:1px solid var(--line);margin-top:6px;padding-top:8px;font-size:17px}
+.ccard{aspect-ratio:1.586;border-radius:14px;padding:14px 16px;color:#fff;background:linear-gradient(135deg,#2742c9,#151826);display:flex;flex-direction:column;justify-content:space-between;margin-top:12px;font-family:Outfit}
+.ccard .num{font-size:clamp(17px,3vw,21px);letter-spacing:1.5px}.ccard .bot{display:flex;justify-content:space-between;font-size:13px;opacity:.85}
+.ccard .brand{align-self:flex-end;font-weight:700}
+.fld{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);margin-bottom:10px}
+.fld input.bad{border-color:var(--red)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.agree{display:flex;gap:10px;align-items:flex-start;font-size:14px;margin:6px 0;cursor:pointer}
+.agree input{width:20px;height:20px;min-height:0;flex:none;accent-color:var(--co);margin-top:1px}
+.err{color:var(--red);font-weight:600;font-size:14px;min-height:20px;margin:6px 0 0}
+.spin{width:44px;height:44px;border-radius:50%;border:5px solid var(--line);border-top-color:var(--co);animation:sp .8s linear infinite;margin:18px auto}
+@keyframes sp{to{transform:rotate(360deg)}}
+.center{max-width:420px;margin:0 auto;text-align:center}
+.ds .hint{background:#fff3bf;color:#1d1f22;border-radius:8px;padding:6px;font-size:14px;margin:10px 0}
+.code{text-align:center;font:700 24px Outfit;letter-spacing:4px}
+.ok{width:56px;height:56px;border-radius:50%;background:var(--grn);color:#fff;display:grid;place-items:center;font:700 28px Inter;margin:0 auto 8px}
+.ok.no{background:var(--red)}.ok.hold{background:var(--amb)}
+.steps{display:flex;gap:6px;margin:12px 0;font-size:13px}
+.steps span{flex:1;text-align:center;padding:6px 4px;border-radius:8px;background:var(--soft);color:var(--muted)}
+.steps span.on{background:var(--co);color:#fff}
+.badge{display:inline-flex;align-items:center;gap:6px;background:var(--grn);color:#fff;border-radius:999px;padding:6px 14px;font:600 15px Inter;margin:8px 0}
+.iban{font:700 clamp(17px,3.4vw,22px) Outfit;letter-spacing:.5px;padding:6px 8px;border:2px dashed var(--line);border-radius:10px;outline:none;word-break:break-all;margin:4px 0}
+.drop{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;border:2px dashed var(--co);border-radius:16px;padding:14px 16px;margin-bottom:12px;background:var(--bg);cursor:pointer}
+.drop.over{background:var(--hl)}
+.drop .ico{width:52px;height:52px;border-radius:14px;background:var(--co);display:grid;place-items:center}
+.drop .ico svg{width:28px;height:28px}
+.drop b{font:700 19px Outfit;display:block}
+.drop .small{display:block;line-height:1.4;margin-top:3px}
+.shot{display:none;grid-template-columns:72px minmax(0,1fr);gap:12px;align-items:center;margin-bottom:12px}
+.shot.on{display:grid}
+.shot img{width:72px;height:96px;object-fit:cover;border-radius:10px;border:1.5px solid var(--line)}
+.or{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px;margin:0 0 10px}
+.or::before,.or::after{content:"";flex:1;border-top:1px solid var(--line)}
+.how{margin-top:30px}
+.how .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
+.how .c{border:1.5px solid var(--line);border-radius:16px;padding:14px 16px}
+.how .c .n{font:700 30px Outfit;color:var(--co)}
+.how .c h3{margin:2px 0 6px;font-size:18px}
+.how .c p{margin:0;font-size:14px;color:var(--muted)}
+.how ul{margin:8px 0 0;padding-left:18px;font-size:14px}
+.formula{margin-top:12px;background:var(--soft);border-radius:14px;padding:12px 16px;font-size:15px}
+@media(max-width:700px){.how .three{grid-template-columns:1fr}}
+@media(max-width:700px){.grid4{grid-template-columns:1fr 1fr}.cols,.co,.plans{grid-template-columns:1fr}.cta{grid-template-columns:1fr}.score{grid-template-columns:1fr;text-align:center}}
+@media(prefers-reduced-motion:reduce){.spin{animation-duration:3s}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z"/><path d="m9 12 2 2 4-4" stroke-linecap="round"/></svg>RentShield</div>
+  <div class="hdr"><button class="hbtn" id="pricesBtn" data-t="prices"></button>
+    <div class="lang"><button data-l="tr">TR</button><button data-l="en">EN</button></div></div>
+</header>
+
+<main>
+  <h1 data-t="title"></h1>
+  <p class="lead" data-t="lead"></p>
+
+  <div class="box">
+    <label class="drop" id="drop"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="15" rx="2"/><circle cx="12" cy="12.5" r="3.5"/><path d="M8 5l1.5-2h5L16 5"/></svg></span>
+      <span><b data-t="shot"></b><span class="small" data-t="shotSub"></span></span>
+      <input type="file" id="file" accept="image/*" hidden></label>
+    <div class="shot" id="shot"><img id="shotImg" alt=""><div><div class="stat"><span id="ocrMsg"></span><span class="v" id="ocrPct" style="font-size:20px"></span></div><div class="bar"><i id="ocrBar" style="width:0;background:var(--co)"></i></div></div></div>
+    <div class="or" data-t="orPaste"></div>
+    <div class="demo-row"><span class="small" data-t="try"></span>
+      <button class="chip" data-t="demoShot" id="demoShot"></button>
+      <button class="chip" data-demo="scam" data-t="demoScam"></button><button class="chip" data-demo="ok" data-t="demoOk"></button></div>
+    <textarea id="txt"></textarea>
+    <div class="grid4">
+      <label class="f"><span data-t="city"></span><select id="city"></select></label>
+      <label class="f"><span data-t="rooms"></span><select id="rooms"><option>1+1</option><option selected>2+1</option><option>3+1</option></select></label>
+      <label class="f"><span id="priceLbl"></span><input id="price" inputmode="numeric"></label>
+      <label class="f"><span id="avgLbl"></span><input id="avg" inputmode="numeric"></label>
+    </div>
+    <p class="small" style="margin:8px 0 0" data-t="avgNote"></p>
+    <button class="btn wide" id="checkBtn" style="margin-top:14px" data-t="check"></button>
+  </div>
+
+  <div id="result"></div>
+
+  <section class="how">
+    <h2 data-t="howT"></h2>
+    <p class="lead" data-t="howLead"></p>
+    <div class="three">
+      <div class="c"><div class="n">1</div><h3 data-t="h1"></h3><p data-t="h1p"></p><ul id="ruleList"></ul></div>
+      <div class="c"><div class="n">2</div><h3 data-t="h2"></h3><p data-t="h2p"></p></div>
+      <div class="c"><div class="n">3</div><h3 data-t="h3"></h3><p data-t="h3p"></p></div>
+    </div>
+    <div class="formula" data-t="formula"></div>
+  </section>
+</main>
+<footer data-t="foot"></footer>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true">
+  <div class="sheet"><button class="x" id="mClose" aria-label="Close">×</button><div id="mBody"></div></div>
+</div>
+
+<script>
+{
+/* ───────────── texts ───────────── */
+const T = {
+  tr: {
+    prices: "Fiyatlar", title: "Bu kiralık ev ilanı güvenilir mi?",
+    lead: "İlanın veya ev sahibiyle yazışmanın ekran görüntüsünü yükle ya da metnini yapıştır. RentShield dolandırıcılık işaretlerini bulur, işaretler ve sana ne yapman gerektiğini söyler.",
+    shot: "Ekran görüntüsü yükle", shotSub: "WhatsApp, Instagram veya Facebook'taki ilanın / yazışmanın ekran görüntüsü. Yazıyı okuyup kontrol ederiz.",
+    orPaste: "ya da metni yapıştır", demoShot: "Örnek ekran görüntüsü",
+    ocrLoad: "Yazı okuyucu hazırlanıyor…", ocrRead: "Resimdeki yazı okunuyor…", ocrDone: "Yazı okundu, kontrol edildi ✓", ocrFail: "Resimde yazı bulunamadı. Daha net bir ekran görüntüsü dene.", ocrErr: "Resim okunamadı. Metni elle yapıştırabilirsin.",
+    howT: "Neye göre karar veriyor?", howLead: "Üç ayrı kontrol yapılır ve sonuçlar 0–100 arası tek bir risk puanında birleşir. Resim yüklersen önce resimdeki yazı telefonda/bilgisayarda okunur (OCR); resim hiçbir yere gönderilmez.",
+    h1: "Uyarı işaretleri", h1p: "Polisin ve tüketici derneklerinin kapora dolandırıcılığı için uyardığı kalıplar aranır. Her biri puan ekler:",
+    h2: "Yapay zekâ benzerliği", h2p: "Naive Bayes modeli, dolandırıcılık ve normal ilan örnekleriyle eğitildi. Metnin kelimelerine bakıp 'bu, dolandırıcılık ilanlarına ne kadar benziyor?' sorusuna yüzde verir. Kurallar kaçırsa bile benzer dili yakalar.",
+    h3: "Fiyat karşılaştırması", h3p: "Kira, o şehirde aynı oda sayısındaki ortalamayla karşılaştırılır. Ortalamanın %60'ının altındaysa güçlü uyarı, %80'inin altındaysa hafif uyarı. Resimdeki fiyat ve oda sayısı otomatik bulunur.",
+    formula: "Risk puanı = uyarı işaretleri × 0,7 + yapay zekâ benzerliği × 30 + fiyat puanı − güven işaretleri (evi görmeye davet, sözleşme, tapu, emlak ofisi, makbuz). 60 ve üstü yüksek risk, 30–59 dikkat.",
+    try: "Dene:", demoScam: "Şüpheli örnek ilan", demoOk: "Normal örnek ilan", ph: "İlan metnini veya mesajı buraya yapıştır…",
+    city: "Şehir", rooms: "Oda", price: (c) => `Kira (${c} / ay)`, avg: (c) => `Bölgede ortalama (${c})`,
+    avgNote: "Ortalama değerler yaklaşık örnektir; kendi bölgende bildiğin değeri yazabilirsin.",
+    check: "İlanı kontrol et", empty: "Önce bir ilan metni yapıştır.",
+    levels: ["Düşük risk", "Dikkat", "Yüksek risk"], levelSub: ["Ciddi bir uyarı işareti bulmadık.", "Bazı şüpheli işaretler var.", "Bu ilan dolandırıcılık ilanlarına çok benziyor."],
+    flags: "Bulunan uyarı işaretleri", goods: "Güven veren işaretler", none: "Yok",
+    ai: "Yapay zekâ analizi", nb: "Dolandırıcılık ilanlarına benzerlik", nbSub: "Naive Bayes modeli, örnek ilanlarla eğitildi",
+    priceRatio: "Fiyat / bölge ortalaması", priceLow: "Fiyat bölge ortalamasının çok altında", priceBitLow: "Fiyat bölge ortalamasının altında", noPrice: "Fiyat girilmedi",
+    marked: "İşaretlenen ifadeler", todo: "Ne yapmalısın?",
+    todoHigh: ["Kesinlikle evi görmeden para gönderme.", "Ev sahibinden tapu ve kimlik iste; isimler aynı olmalı.", "Kaporayı ancak Güvenli Kapora gibi bir emanet sistemiyle öde.", "İlanı sitenin 'şikâyet et' butonuyla bildir."],
+    todoMid: ["Evi mutlaka yerinde gör.", "Sözleşmeyi imzalamadan para gönderme.", "Ödemeyi tapudaki kişinin adına olan hesaba yap.", "Emin değilsen Güvenli Kapora kullan."],
+    todoLow: ["Yine de evi görmeden ödeme yapma.", "Yazılı kira sözleşmesi yap.", "Kaporanın makbuzunu mutlaka al."],
+    ctaT: "Kaporayı güvenle öde", ctaP: "Güvenli Kapora: paran bizde bekler, sen evi görüp anahtarı alınca ev sahibine geçer. Ev ilandaki gibi değilse iade edilir.", ctaB: "Güvenli Kapora",
+    disclaimer: "RentShield bir ön kontroldür; kesin hüküm vermez. Düşük risk çıkan bir ilan da dolandırıcılık olabilir.",
+    foot: "RentShield · AI452 projesi · Kiracıları kapora dolandırıcılığından korur.",
+    // pricing
+    pTitle: "Fiyatlar", pLead: "İlan kontrolü herkese ücretsiz. Para, güvenliği satın alanlardan gelir.",
+    p1: "Kiracı", p1p: "Ücretsiz", p1d: "Sınırsız ilan kontrolü, uyarı işaretleri ve yapay zekâ analizi.", p1b: "Kontrole başla",
+    p2: "Güvenli Kapora", p2p: "%3", p2s: "hizmet bedeli", p2d: "Kapora emanette bekler; evi görüp anahtarı alınca ev sahibine geçer.", p2b: "Kapora öde", pop: "En çok kullanılan",
+    p3: "Ev sahibi / Emlakçı", p3p: "₺299", p3s: "/ ilan / ay", p3d: "Tapu ve kimliği doğrulanmış ilan rozeti. Kiracılar sana daha hızlı güvenir.", p3b: "Rozet al",
+    p4: "Hoca Paketi", p4p: "1 × AA", p4d: "Sınırsız güven + çok mutlu bir öğrenci. Sadece AI452 hocalarına özel.", p4b: "Notla öde",
+    gradeMsg: "Teşekkürler hocam! Ödemeniz not sistemine yansıdığında paketiniz otomatik olarak aktifleşecektir.",
+    // escrow
+    eTitle: "Güvenli Kapora", eLead: "Para ev sahibine doğrudan gitmez. Sen evi görüp anahtarı alana kadar RentShield'da bekler.",
+    eSteps: ["Öde", "Emanette", "Evi gör", "Ev sahibine geçer"], eAmount: (c) => `Kapora tutarı (${c})`, eLand: "Ev sahibinin adı", eFee: "Hizmet bedeli (%3)", eTotal: "Toplam",
+    eGo: "Ödemeye geç", eBad: "Geçerli bir tutar yaz.",
+    vItem: "Doğrulanmış İlan rozeti (1 ay)", dItem: (n) => `Güvenli Kapora — ${n || "ev sahibi"}`,
+    // checkout
+    testMode: "TEST MODU — gerçek ödeme alınmaz. Gerçek kart bilgisi girmeyin, uydurma bir numara yeterli.",
+    byCard: "Kart ile öde", byIban: "Havale / EFT", order: "Sipariş özeti", total: "Toplam",
+    cName: "Kart üzerindeki isim", cNum: "Kart numarası", cExp: "Son kullanma (AA/YY)", cCvc: "CVC", fillCard: "Test kartıyla doldur",
+    tcHint: "Test modu: 16 haneli herhangi bir numara geçer. 4000 0000 0000 0002 'yetersiz bakiye' örneğidir.",
+    agree: "Mesafeli satış sözleşmesini ve iade koşullarını okudum, kabul ediyorum.", pay: (a) => `${a} öde`,
+    eName: "Kart üzerindeki ismi yaz.", eNum: "Kart numarası 16 haneli olmalı.", eExp: "Son kullanma tarihi geçersiz veya geçmiş.", eCvc: "CVC 3 haneli olmalı.", eAgree: "Sözleşmeyi onaylaman gerekiyor.",
+    processing: "Ödeme işleniyor…", ds: "3D Secure doğrulama", dsMsg: "Telefonuna gönderilen 6 haneli kodu gir.", dsTest: (c) => `Test modu: SMS kodu ${c}`,
+    confirm: "Onayla", cancel: "İptal", eCode: "Kod hatalı, tekrar dene.",
+    paid: "Ödeme başarılı", declined: "Ödeme reddedildi", declinedWhy: "Bankadan gelen yanıt: Yetersiz bakiye (test kartı).", retry: "Tekrar dene",
+    orderNo: "Sipariş no", dateL: "Tarih", cardL: "Kart", amountL: "Tutar", close: "Kapat",
+    held: "Kaporan emanette", heldSub: (n) => `Para ${n || "ev sahibine"} henüz gönderilmedi. Evi gördükten sonra karar ver.`,
+    release: "Evi gördüm, anahtarı aldım", refund: "Ev ilandaki gibi değil, iade et",
+    released: "Ev sahibine aktarıldı", releasedSub: "Hayırlı olsun! Kapora ev sahibine gönderildi.",
+    refunded: "İade edildi", refundedSub: "Kapora kartına iade edildi (test modu). İyi ki emanetle ödedin.",
+    verified: "Rozetin hazır", verifiedSub: "İlanında bu rozet görünecek:", badge: "✓ RentShield doğrulanmış ilan",
+    ibanTitle: "Havale / EFT ile ödeme", ibanHint: "Dokun ve IBAN'ını yaz — sadece bu cihazda kalır.", recv: "Alıcı", copy: "IBAN'ı kopyala", copied: "Kopyalandı!",
+  },
+  en: {
+    prices: "Pricing", title: "Can you trust this rental listing?",
+    lead: "Upload a screenshot of the listing or your chat with the landlord, or paste the text. RentShield finds the scam signs, marks them and tells you what to do.",
+    shot: "Upload a screenshot", shotSub: "A screenshot of the listing or chat from WhatsApp, Instagram or Facebook. We read the text and check it.",
+    orPaste: "or paste the text", demoShot: "Example screenshot",
+    ocrLoad: "Getting the text reader ready…", ocrRead: "Reading the text in the image…", ocrDone: "Text read and checked ✓", ocrFail: "No text found in the image. Try a sharper screenshot.", ocrErr: "Couldn't read the image. You can paste the text instead.",
+    howT: "How does it decide?", howLead: "Three separate checks are combined into one risk score from 0 to 100. If you upload an image, its text is read on your own device (OCR); the image is never sent anywhere.",
+    h1: "Warning signs", h1p: "It looks for the patterns police and consumer groups warn about in deposit scams. Each one adds points:",
+    h2: "AI similarity", h2p: "A Naive Bayes model trained on scam and genuine listing examples. It looks at the words and gives a percentage for 'how much does this look like a scam listing?'. It catches similar language even when the rules miss it.",
+    h3: "Price check", h3p: "The rent is compared with the average for the same room count in that city. Below 60% of the average is a strong warning, below 80% a mild one. Price and room count are found in the image automatically.",
+    formula: "Risk score = warning signs × 0.7 + AI similarity × 30 + price points − trust signs (invites a viewing, contract, title deed, agency, receipt). 60+ is high risk, 30–59 be careful.",
+    try: "Try:", demoScam: "Suspicious example", demoOk: "Normal example", ph: "Paste the listing or message here…",
+    city: "City", rooms: "Rooms", price: (c) => `Rent (${c} / month)`, avg: (c) => `Area average (${c})`,
+    avgNote: "Average values are rough examples; type the value you know for your area.",
+    check: "Check the listing", empty: "Paste a listing first.",
+    levels: ["Low risk", "Be careful", "High risk"], levelSub: ["We didn't find any serious warning signs.", "There are some suspicious signs.", "This listing looks a lot like scam listings."],
+    flags: "Warning signs found", goods: "Trust signs", none: "None",
+    ai: "AI analysis", nb: "Similarity to scam listings", nbSub: "Naive Bayes model trained on example listings",
+    priceRatio: "Price / area average", priceLow: "Price is far below the area average", priceBitLow: "Price is below the area average", noPrice: "No price entered",
+    marked: "Flagged phrases", todo: "What should you do?",
+    todoHigh: ["Never send money before you see the home.", "Ask for the title deed and ID; the names must match.", "Only pay a deposit through an escrow like Safe Deposit.", "Report the listing with the site's 'report' button."],
+    todoMid: ["Always see the home in person.", "Don't send money before signing a contract.", "Pay into an account in the title-deed owner's name.", "If unsure, use Safe Deposit."],
+    todoLow: ["Still, don't pay before viewing.", "Sign a written rental contract.", "Always get a receipt for the deposit."],
+    ctaT: "Pay the deposit safely", ctaP: "Safe Deposit: we hold your money and release it to the landlord once you've seen the home and got the keys. If it isn't as advertised, you get it back.", ctaB: "Safe Deposit",
+    disclaimer: "RentShield is a first check, not a final verdict. A low-risk listing can still be a scam.",
+    foot: "RentShield · AI452 project · Protecting renters from deposit scams.",
+    pTitle: "Pricing", pLead: "Checking listings is free for everyone. Money comes from people who buy safety.",
+    p1: "Renter", p1p: "Free", p1d: "Unlimited listing checks, warning signs and AI analysis.", p1b: "Start checking",
+    p2: "Safe Deposit", p2p: "3%", p2s: "service fee", p2d: "Your deposit is held until you see the home and get the keys.", p2b: "Pay a deposit", pop: "Most used",
+    p3: "Landlord / Agent", p3p: "₺299", p3s: "/ listing / month", p3d: "Verified-listing badge after title deed and ID checks. Renters trust you faster.", p3b: "Get the badge",
+    p4: "Professor Plan", p4p: "1 × AA", p4d: "Unlimited trust + one very happy student. AI452 professors only.", p4b: "Pay with a grade",
+    gradeMsg: "Thank you, professor! Your plan activates automatically once the payment appears in the grading system.",
+    eTitle: "Safe Deposit", eLead: "The money doesn't go straight to the landlord. It waits with RentShield until you've seen the home and got the keys.",
+    eSteps: ["Pay", "Held", "View home", "Released"], eAmount: (c) => `Deposit amount (${c})`, eLand: "Landlord's name", eFee: "Service fee (3%)", eTotal: "Total",
+    eGo: "Continue to payment", eBad: "Enter a valid amount.",
+    vItem: "Verified-listing badge (1 month)", dItem: (n) => `Safe Deposit — ${n || "landlord"}`,
+    testMode: "TEST MODE — no real payment is taken. Don't enter a real card; any made-up number works.",
+    byCard: "Pay by card", byIban: "Bank transfer", order: "Order summary", total: "Total",
+    cName: "Name on card", cNum: "Card number", cExp: "Expiry (MM/YY)", cCvc: "CVC", fillCard: "Fill with a test card",
+    tcHint: "Test mode: any 16-digit number works. 4000 0000 0000 0002 is the 'insufficient funds' example.",
+    agree: "I have read and accept the distance sales agreement and refund terms.", pay: (a) => `Pay ${a}`,
+    eName: "Enter the name on the card.", eNum: "The card number must have 16 digits.", eExp: "Expiry date is invalid or in the past.", eCvc: "CVC must be 3 digits.", eAgree: "You need to accept the agreement.",
+    processing: "Processing payment…", ds: "3D Secure verification", dsMsg: "Enter the 6-digit code sent to your phone.", dsTest: (c) => `Test mode: SMS code ${c}`,
+    confirm: "Confirm", cancel: "Cancel", eCode: "Wrong code, try again.",
+    paid: "Payment successful", declined: "Payment declined", declinedWhy: "Bank response: Insufficient funds (test card).", retry: "Try again",
+    orderNo: "Order no", dateL: "Date", cardL: "Card", amountL: "Amount", close: "Close",
+    held: "Your deposit is held", heldSub: (n) => `The money hasn't gone to ${n || "the landlord"} yet. Decide after you've seen the home.`,
+    release: "I've seen it and got the keys", refund: "Not as advertised — refund",
+    released: "Released to the landlord", releasedSub: "Congratulations on your new home! The deposit was sent to the landlord.",
+    refunded: "Refunded", refundedSub: "The deposit went back to your card (test mode). Good thing you used escrow.",
+    verified: "Your badge is ready", verifiedSub: "This badge will show on your listing:", badge: "✓ RentShield verified listing",
+    ibanTitle: "Pay by bank transfer", ibanHint: "Tap and type your IBAN — it stays on this device only.", recv: "Recipient", copy: "Copy IBAN", copied: "Copied!",
+  },
+};
+
+/* ───────────── 1. Warning-sign patterns (Turkish + English) ─────────────
+   Each pattern is matched on the lower-cased text; matches are highlighted and add risk points. */
+const S = "[^.!?\\n]{0,40}";
+const RULES = [
+  { re: `(görmeden|gelmeden|gezmeden)${S}(kapora|ödeme|para|depozito)|(kapora|depozito|ön ödeme)${S}(gönder|yatır|havale|öde)|before${S}(view|see|visit)|deposit${S}(first|upfront|in advance|to reserve)|(send|transfer|pay)${S}deposit`, w: 25, tr: "Evi görmeden kapora / ödeme istiyor", en: "Asks for a deposit before you see the home" },
+  { re: "western union|moneygram|kripto|bitcoin|usdt|hediye kart|gift card|crypto", w: 25, tr: "İzi sürülemeyen ödeme yöntemi", en: "Untraceable payment method" },
+  { re: `(kardeşim|annem|babam|arkadaşım|eşim|kuzenim|başka biri)${S}(iban|hesab)|(iban|hesap)${S}(kardeşim|annem|babam|arkadaşım|eşim|adına değil)|account${S}(my (brother|sister|friend|wife|husband|cousin))`, w: 20, tr: "Para başka birinin hesabına isteniyor", en: "Money goes to someone else's account" },
+  { re: "yurt ?dışında|yurtdışındayım|şu an (londra|almanya|ingiltere|hollanda)|(abroad|overseas)|([iı] am|[iı]'m) (currently )?in (the uk|london|germany)", w: 20, tr: "Ev sahibi 'yurt dışında'", en: "Landlord is 'abroad'" },
+  { re: `anahtar${S}(kargo|kurye|posta)|(keys?)${S}(courier|by post|by mail|ship)`, w: 20, tr: "Anahtar kargoyla gönderilecekmiş", en: "Keys will be sent by courier" },
+  { re: "gezdiremem|gösteremem|görme imkanı yok|evi gösteremiyorum|no viewings?|can'?t show (you )?the (flat|house|apartment)", w: 20, tr: "Evi göstermekten kaçınıyor", en: "Avoids showing the home" },
+  { re: `(kimlik|pasaport)${S}(foto|gönder|resm)|send${S}(passport|[iı]d card|your [iı]d)`, w: 15, tr: "Önceden kimlik / pasaport fotoğrafı istiyor", en: "Asks for your ID or passport photo early" },
+  { re: "acil|hemen karar|bugün (içinde|karar)|çok (talep|ilgilenen|soran) var|ilk (ödeyen|gönderen)|urgent|today only|first (come|to pay)|many people (are )?interested", w: 10, tr: "Acele ettiriyor", en: "Pressures you to hurry" },
+  { re: "sadece (whatsapp|mesaj|e-?posta|mail)|aramayın|arama yapmayın|whatsapp only|only (whatsapp|email|text)|don'?t call|cannot talk on the phone|telefonda konuşamam", w: 10, tr: "Sadece mesajla iletişim, telefondan kaçıyor", en: "Message-only contact, avoids calls" },
+  { re: "kelepir|çok ucuz|bu fiyata|too good|bargain|all bills included", w: 5, tr: "'Çok ucuz / fırsat' vurgusu", en: "'Bargain' language" },
+];
+const GOOD = [
+  { re: "(gelip|yerinde|gelerek) gör|gezebilir|randevu|ev(i)? gör(mek|ebilir)|viewings? (is |are )?(welcome|possible|available)|come and see|arrange a viewing", w: 10, tr: "Evi görmeye davet ediyor", en: "Invites you to view the home" },
+  { re: "sözleşme|kontrat|contract|tenancy agreement|(^|[^a-z])lease", w: 6, tr: "Kira sözleşmesinden söz ediyor", en: "Mentions a rental contract" },
+  { re: "emlak (ofisi|ofisimiz|ofisi)|emlakçı|real estate (office|agency)|letting agent", w: 6, tr: "Emlak ofisi üzerinden", en: "Through a real-estate office" },
+  { re: "tapu|title deed", w: 6, tr: "Tapudan söz ediyor", en: "Mentions the title deed" },
+  { re: "makbuz|fatura kesilir|receipt", w: 4, tr: "Makbuz / belge veriyor", en: "Gives a receipt" },
+];
+const rx = (r) => new RegExp(r, "gu");
+
+/* ───────────── 2. Naive Bayes text classifier (trained in the browser) ─────────────
+   A small hand-written example set (labelled 1 = scam, 0 = genuine). In a real product this would be
+   thousands of listings reported by users. */
+const TRAIN = [
+  [1, "Merhaba, ev sahibiyim ama şu an yurt dışında çalışıyorum. Evi gösteremiyorum. Kaporayı gönderin, anahtarı kargo ile yollarım."],
+  [1, "Çok ilgilenen var, bugün karar vermeniz lazım. İlk kaporayı yatıran evi alır. Sadece WhatsApp'tan yazın."],
+  [1, "Eşyalı daire, tüm faturalar dahil, çok ucuz. Kapora için kardeşimin IBAN'ına gönderin, ben yurtdışındayım."],
+  [1, "Evi görmeden önce 1 aylık kira kapora olarak gönderilmeli, sonra adresi paylaşırım. Telefonda konuşamam."],
+  [1, "Ödemeyi Western Union ile yapabilirsiniz. Anahtarlar kurye ile gelecek. Kimlik fotoğrafınızı gönderin."],
+  [1, "Acil kiralık! Bu fiyata başka yok. Kaporayı hemen havale edin yoksa başkasına vereceğim."],
+  [1, "I am currently in London for work. No viewings possible, but I will send the keys by courier after you pay the deposit."],
+  [1, "Please send the deposit first to reserve the flat, many people are interested. WhatsApp only, I can't talk on the phone."],
+  [1, "Bargain apartment, all bills included. Pay with crypto or gift cards. Send your passport photo for the contract."],
+  [1, "Ev sahibi Almanya'da, emlakçı yok. Önce kapora sonra ev. Annemin hesabına yatırın."],
+  [1, "Ucuz daire, hemen karar verin. Görme imkanı yok ama fotoğraflar gerçek. Kaporayı gönderen alır."],
+  [1, "The landlord is overseas. Transfer the deposit to my cousin's account and I'll ship the keys today."],
+  [0, "2+1 daire, okula 10 dakika. Evi gezmek için randevu alabilirsiniz. Kira sözleşmesi yapılır, depozito bir kira."],
+  [0, "Emlak ofisimiz aracılığıyla kiralanır. Tapu sahibi ile sözleşme imzalanır, makbuz verilir. Hafta içi gelip görebilirsiniz."],
+  [0, "Eşyalı 1+1, aidat dahil. Gelip görebilirsiniz, beni arayın. Sözleşmede kira ve depozito yazılı olacak."],
+  [0, "Öğrenciye uygun daire. Ev sahibi Lefkoşa'da yaşıyor, akşamları evi gösterebilir. Ödeme sözleşme imzalanınca."],
+  [0, "Kombili, asansörlü 3+1. Emlakçı komisyonu bir kira. Tapu ve kimlik kontrolünden sonra sözleşme yapılır."],
+  [0, "Yeni bina, otoparklı. Randevuyla evi gezebilirsiniz. Kira banka hesabına, ev sahibinin adına yatırılır."],
+  [0, "Two-bedroom flat near the university. Viewings welcome every afternoon, call me to arrange a viewing."],
+  [0, "Our letting agent office handles the contract. Deposit is paid after signing the tenancy agreement, receipt provided."],
+  [0, "Furnished studio, bills not included. Come and see it this weekend. Title deed holder signs the lease."],
+  [0, "Sahibinden temiz daire. Gelip görün, beğenirseniz noterde sözleşme yaparız. Depozito sözleşmeyle birlikte."],
+  [0, "Kira aylık, depozito iki kira. Evi görmek için beni arayabilirsiniz, hafta sonu da müsaitim."],
+  [0, "Site içinde 2+1, havuzlu. Yöneticiyle tanışabilirsiniz. Sözleşme ve makbuz ile ödeme."],
+];
+const STOP = new Set("ve veya ile bir bu şu o için gibi da de ki mi mı mu mü çok daha en ben sen biz siz evi ev the a an and or of to in on at for is are was be it this that with you your i my me we our".split(" "));
+const toks = (s) => (s.toLocaleLowerCase("tr").match(/[a-zçğıöşü0-9]+/g) || []).filter((w) => w.length > 2 && !STOP.has(w)).map((w) => w.slice(0, 6));
+const NB = (() => {
+  const count = [{}, {}], total = [0, 0], docs = [0, 0], vocab = new Set();
+  for (const [y, text] of TRAIN) { docs[y]++; for (const w of toks(text)) { count[y][w] = (count[y][w] || 0) + 1; total[y]++; vocab.add(w); } }
+  const V = vocab.size;
+  return (text) => {
+    const lp = [0, 1].map((y) => Math.log(docs[y] / TRAIN.length) + toks(text).reduce((s, w) => s + (vocab.has(w) ? Math.log(((count[y][w] || 0) + 1) / (total[y] + V)) : 0), 0));
+    return 1 / (1 + Math.exp(lp[0] - lp[1])); // P(scam | text)
+  };
+})();
+
+/* ───────────── 3. Example area averages (rough, editable) ───────────── */
+const CITIES = [
+  ["Lefkoşa", "£", [380, 480, 620]], ["Girne", "£", [450, 600, 800]], ["Gazimağusa", "£", [330, 430, 560]], ["İskele", "£", [400, 520, 700]],
+  ["İstanbul", "₺", [22000, 30000, 40000]], ["Ankara", "₺", [14000, 19000, 25000]], ["İzmir", "₺", [17000, 23000, 30000]],
+];
+const DEMO = {
+  scam: { city: 0, rooms: "2+1", price: 220, text: "Merhaba, ev benim ama şu an yurt dışında çalışıyorum, o yüzden evi gösteremiyorum. Eşyalı, tüm faturalar dahil, bu fiyata başka yok! Çok ilgilenen var, bugün karar vermeniz lazım. Kaporayı (1 kira) kardeşimin IBAN'ına gönderin, anahtarı kargo ile yollarım. Sadece WhatsApp'tan yazın lütfen." },
+  ok: { city: 0, rooms: "2+1", price: 470, text: "Üniversiteye 10 dakika yürüme mesafesinde 2+1 daire. Hafta içi akşamları ve hafta sonu randevu ile gelip görebilirsiniz. Tapu sahibi ile kira sözleşmesi yapılır, depozito bir kira, ödeme sözleşme imzalanınca ev sahibinin adına olan hesaba yapılır ve makbuz verilir." },
+};
+
+/* ───────────── helpers ───────────── */
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+let L = store.get("rs-lang", "tr");
+const money = (n, c) => c + Number(n).toLocaleString(L === "tr" ? "tr-TR" : "en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const city = () => CITIES[+$("#city").value];
+const roomIdx = () => ["1+1", "2+1", "3+1"].indexOf($("#rooms").value);
+let last = null; // last analysis
+
+/* ───────────── analysis ───────────── */
+function analyse(text, price, avg) {
+  const low = text.toLocaleLowerCase("tr"); // same length as text for Turkish letters, so indices line up
+  const hits = [], spans = [];
+  const scan = (list, sign) => list.forEach((r) => {
+    const m = [...low.matchAll(rx(r.re))];
+    if (m.length) { hits.push({ ...r, sign }); if (sign > 0) m.forEach((x) => spans.push([x.index, x.index + x[0].length])); }
+  });
+  scan(RULES, 1); scan(GOOD, -1);
+  const rulePts = hits.filter((h) => h.sign > 0).reduce((s, h) => s + h.w, 0);
+  const goodPts = hits.filter((h) => h.sign < 0).reduce((s, h) => s + h.w, 0);
+  const nb = NB(text);
+  const ratio = price > 0 && avg > 0 ? price / avg : null;
+  const pricePts = ratio === null ? 0 : ratio < 0.6 ? 25 : ratio < 0.8 ? 10 : 0;
+  const score = Math.max(0, Math.min(100, Math.round(rulePts * 0.7 + nb * 30 + pricePts - goodPts)));
+  return { score, level: score >= 60 ? 2 : score >= 30 ? 1 : 0, hits, spans, nb, ratio, pricePts, text };
+}
+function highlight(text, spans) {
+  spans.sort((a, b) => a[0] - b[0]);
+  let out = "", at = 0;
+  for (const [s, e] of spans) { if (s < at) continue; out += esc(text.slice(at, s)) + "<mark>" + esc(text.slice(s, e)) + "</mark>"; at = e; }
+  return out + esc(text.slice(at));
+}
+function renderResult() {
+  const r = last; if (!r) return ($("#result").innerHTML = "");
+  const t = T[L], col = ["var(--grn)", "var(--amb)", "var(--red)"][r.level];
+  const bad = r.hits.filter((h) => h.sign > 0), good = r.hits.filter((h) => h.sign < 0);
+  if (r.pricePts) bad.push({ tr: T.tr[r.pricePts > 10 ? "priceLow" : "priceBitLow"], en: T.en[r.pricePts > 10 ? "priceLow" : "priceBitLow"], w: r.pricePts });
+  const list = (arr, cls, sign) => arr.length ? arr.map((h) => `<div class="flag ${cls}"><span>${h[L]}</span><b>${sign}${h.w}</b></div>`).join("") : `<div class="flag"><span>${t.none}</span></div>`;
+  const nbPct = Math.round(r.nb * 100), rp = r.ratio === null ? null : Math.round(r.ratio * 100);
+  const todo = [t.todoLow, t.todoMid, t.todoHigh][r.level];
+  $("#result").innerHTML = `
+    <div class="score" style="background:${col}"><div class="num">${r.score}</div>
+      <div><div class="lvl">${t.levels[r.level]}</div><div>${t.levelSub[r.level]}</div><div class="meter"><i style="width:${r.score}%"></i></div></div></div>
+    <div class="cols">
+      <div class="panel"><h3>${t.flags}</h3>${list(bad, "bad", "+")}<h3 style="margin-top:14px">${t.goods}</h3>${list(good, "good", "−")}</div>
+      <div class="panel ai"><h3>${t.ai}</h3>
+        <div><div class="stat"><span>${t.nb}</span><span class="v">%${nbPct}</span></div><div class="bar"><i style="width:${nbPct}%;background:${nbPct > 60 ? "var(--red)" : nbPct > 35 ? "var(--amb)" : "var(--grn)"}"></i></div><div class="small">${t.nbSub}</div></div>
+        <div><div class="stat"><span>${t.priceRatio}</span><span class="v">${rp === null ? "—" : "%" + rp}</span></div>
+          ${rp === null ? `<div class="small">${t.noPrice}</div>` : `<div class="bar"><i style="width:${Math.min(100, rp)}%;background:${rp < 60 ? "var(--red)" : rp < 80 ? "var(--amb)" : "var(--grn)"}"></i></div>`}</div>
+      </div>
+    </div>
+    <h3>${t.marked}</h3><div class="listing">${highlight(r.text, r.spans)}</div>
+    <h3>${t.todo}</h3><ol class="todo">${todo.map((x) => `<li>${x}</li>`).join("")}</ol>
+    <div class="cta"><div><b style="font:700 20px Outfit">${t.ctaT}</b><p>${t.ctaP}</p></div><button class="btn" data-open="escrow">${t.ctaB}</button></div>
+    <p class="note">${t.disclaimer}</p>`;
+}
+
+/* ───────────── form ───────────── */
+function setCurrencyLabels() {
+  const c = city()[1], t = T[L];
+  $("#priceLbl").textContent = t.price(c); $("#avgLbl").textContent = t.avg(c);
+}
+function fillAvg() { $("#avg").value = city()[2][roomIdx()]; setCurrencyLabels(); }
+$("#city").innerHTML = CITIES.map((c, i) => `<option value="${i}">${c[0]}</option>`).join("");
+$("#city").onchange = fillAvg; $("#rooms").onchange = fillAvg;
+document.querySelectorAll("[data-demo]").forEach((b) => (b.onclick = () => {
+  const d = DEMO[b.dataset.demo];
+  $("#txt").value = d.text; $("#city").value = d.city; $("#rooms").value = d.rooms; fillAvg(); $("#price").value = d.price;
+  runCheck();
+}));
+function runCheck() {
+  const text = $("#txt").value.trim();
+  if (!text) { $("#result").innerHTML = `<p class="err">${T[L].empty}</p>`; return; }
+  last = analyse(text, +$("#price").value.replace(/\D/g, ""), +$("#avg").value.replace(/\D/g, ""));
+  renderResult();
+  $("#result").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+$("#checkBtn").onclick = runCheck;
+
+/* ───────────── modal: pricing, escrow, checkout (TEST MODE) ─────────────
+   Any 16-digit number is accepted (4000 0000 0000 0002 shows a declined payment).
+   Nothing is sent anywhere; card details are never stored. The IBAN is typed on the device and kept there only. */
+const DECLINE = "4000000000000002";
+const digits = (v) => v.replace(/\D/g, "");
+const brandOf = (n) => (/^4/.test(n) ? "VISA" : /^(5[1-5]|2[2-7])/.test(n) ? "Mastercard" : /^9792/.test(n) ? "Troy" : "");
+const ibanStore = store.get("rs-iban", { iban: "", name: "" });
+let view = "plans", item = null, tx = null, method = "card", escrow = { amount: "", land: "" }, escrowState = "held";
+
+function openModal(v) { view = v; method = "card"; if (v === "escrow") escrow.amount = escrow.amount || $("#price").value || ""; renderModal(); $("#modal").classList.add("on"); }
+function closeModal() { $("#modal").classList.remove("on"); }
+
+function renderModal() {
+  const t = T[L], b = $("#mBody");
+  if (view === "plans") {
+    b.innerHTML = `<h2>${t.pTitle}</h2><p class="lead" style="margin-bottom:0">${t.pLead}</p><div class="plans">
+      <div class="plan"><b>${t.p1}</b><div class="pr">${t.p1p}</div><p>${t.p1d}</p><button class="btn ghost" data-go="close">${t.p1b}</button></div>
+      <div class="plan hot"><span class="tag">${t.pop}</span><b>${t.p2}</b><div class="pr">${t.p2p} <small>${t.p2s}</small></div><p>${t.p2d}</p><button class="btn coral" data-go="escrow">${t.p2b}</button></div>
+      <div class="plan"><b>${t.p3}</b><div class="pr">${t.p3p} <small>${t.p3s}</small></div><p>${t.p3d}</p><button class="btn" data-go="verify">${t.p3b}</button></div>
+      <div class="plan"><b>${t.p4}</b><div class="pr">${t.p4p}</div><p>${t.p4d}</p><button class="btn ghost" data-go="grade">${t.p4b}</button></div>
+    </div>`;
+    return;
+  }
+  if (view === "grade") { b.innerHTML = `<div class="center" style="padding:20px 0"><div class="ok">✓</div><h2>${t.p4}</h2><p>${t.gradeMsg}</p><button class="btn" data-go="close">${t.close}</button></div>`; return; }
+  if (view === "escrow") {
+    const c = city()[1], a = +digits(String(escrow.amount)) || 0, fee = Math.round(a * 3) / 100;
+    b.innerHTML = `<h2>${t.eTitle}</h2><p class="lead" style="margin-bottom:6px">${t.eLead}</p>
+      <div class="steps">${t.eSteps.map((s, i) => `<span class="${i === 0 ? "on" : ""}">${i + 1}. ${s}</span>`).join("")}</div>
+      <div class="two"><label class="fld">${t.eAmount(c)}<input id="eAmt" inputmode="numeric" value="${esc(escrow.amount)}"></label>
+        <label class="fld">${t.eLand}<input id="eLand" value="${esc(escrow.land)}"></label></div>
+      <div class="sum"><div class="ln"><span>${t.eAmount(c).split(" (")[0]}</span><b id="eA">${money(a, c)}</b></div>
+        <div class="ln"><span>${t.eFee}</span><b id="eF">${money(fee, c)}</b></div><div class="ln tot"><span>${t.eTotal}</span><b id="eT">${money(a + fee, c)}</b></div></div>
+      <div class="err" id="eErr"></div><button class="btn wide" style="margin-top:8px" data-go="escrowPay">${t.eGo}</button>`;
+    return;
+  }
+  // checkout views: form, processing, 3ds, done, fail
+  const head = `<h2>${item.title}</h2><div class="testbar">${t.testMode}</div>`;
+  if (view === "processing") { b.innerHTML = head + `<div class="spin"></div><p style="text-align:center">${t.processing}</p>`; return; }
+  if (view === "3ds") {
+    b.innerHTML = head + `<div class="center ds"><h3 style="margin-top:0">${t.ds}</h3>
+      <div class="sum" style="text-align:left"><div class="ln"><span>${t.amountL}</span><b>${money(item.total, item.cur)}</b></div><div class="ln"><span>${t.cardL}</span><b>${tx.brand} •••• ${tx.last4}</b></div></div>
+      <p>${t.dsMsg}</p><div class="hint">${t.dsTest(tx.code)}</div><input id="dsCode" class="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code">
+      <div class="err" id="dsErr"></div><div class="two" style="margin-top:8px"><button class="btn ghost" data-go="form">${t.cancel}</button><button class="btn" data-go="dsOk">${t.confirm}</button></div></div>`;
+    $("#dsCode").focus(); return;
+  }
+  if (view === "fail") { b.innerHTML = head + `<div class="center"><div class="ok no">!</div><h3>${t.declined}</h3><p>${t.declinedWhy}</p><button class="btn wide" data-go="form">${t.retry}</button></div>`; return; }
+  if (view === "done") {
+    const rcpt = `<div class="sum" style="text-align:left;margin:10px 0"><div class="ln"><span>${t.orderNo}</span><b>${tx.order}</b></div><div class="ln"><span>${t.dateL}</span><b>${tx.date}</b></div>
+      <div class="ln"><span>${t.cardL}</span><b>${tx.brand} •••• ${tx.last4}</b></div><div class="ln tot"><span>${t.amountL}</span><b>${money(item.total, item.cur)}</b></div></div>`;
+    if (item.kind === "verify") { b.innerHTML = head + `<div class="center"><div class="ok">✓</div><h3>${t.paid}</h3>${rcpt}<p>${t.verifiedSub}</p><span class="badge">${t.badge}</span><br><button class="btn" style="margin-top:12px" data-go="close">${t.close}</button></div>`; return; }
+    const st = escrowState, stepOn = st === "held" ? 1 : 3;
+    const ic = st === "held" ? `<div class="ok hold">⏳</div><h3>${t.held}</h3><p>${t.heldSub(esc(escrow.land))}</p>` : st === "released" ? `<div class="ok">✓</div><h3>${t.released}</h3><p>${t.releasedSub}</p>` : `<div class="ok">↩</div><h3>${t.refunded}</h3><p>${t.refundedSub}</p>`;
+    b.innerHTML = head + `<div class="steps">${t.eSteps.map((s, i) => `<span class="${i <= stepOn && st !== "refunded" ? "on" : ""}">${i + 1}. ${s}</span>`).join("")}</div>
+      <div class="center">${ic}${rcpt}${st === "held" ? `<div class="two"><button class="btn ghost" data-go="refund">${t.refund}</button><button class="btn" data-go="release">${t.release}</button></div>` : `<button class="btn" data-go="close">${t.close}</button>`}</div>`;
+    return;
+  }
+  // form
+  const tabs = `<div class="tabs"><button data-m="card" class="${method === "card" ? "on" : ""}">${t.byCard}</button><button data-m="iban" class="${method === "iban" ? "on" : ""}">${t.byIban}</button></div>`;
+  const sum = `<div class="sum"><b>${t.order}</b>${item.lines.map(([k, v]) => `<div class="ln"><span>${k}</span><b>${money(v, item.cur)}</b></div>`).join("")}<div class="ln tot"><span>${t.total}</span><b>${money(item.total, item.cur)}</b></div></div>`;
+  if (method === "iban") {
+    b.innerHTML = head + tabs + sum + `<h3>${t.ibanTitle}</h3><div class="small">IBAN</div><div class="iban" id="ibanTxt" contenteditable="true" spellcheck="false"></div>
+      <div class="small">${t.recv}</div><div class="iban" id="nameTxt" contenteditable="true" spellcheck="false" style="font-size:18px"></div><p class="small">${t.ibanHint}</p>
+      <button class="btn" data-go="copyIban">${t.copy}</button>`;
+    $("#ibanTxt").textContent = ibanStore.iban || "TR00 0000 0000 0000 0000 0000 00"; $("#nameTxt").textContent = ibanStore.name || "—";
+    return;
+  }
+  b.innerHTML = head + tabs + `<div class="co"><div>${sum}<div class="ccard"><span class="brand" id="ccBrand"></span><span class="num" id="ccNum">•••• •••• •••• ••••</span><div class="bot"><span id="ccName">AD SOYAD</span><span id="ccExp">AA/YY</span></div></div></div>
+    <form id="cardForm" novalidate autocomplete="off"><button type="button" class="chip" data-go="fill" style="margin-bottom:10px">${t.fillCard}</button>
+      <label class="fld">${t.cName}<input id="fName" autocomplete="off"></label>
+      <label class="fld">${t.cNum}<input id="fNum" inputmode="numeric" autocomplete="off"></label><p class="small" style="margin:-4px 0 10px">${t.tcHint}</p>
+      <div class="two"><label class="fld">${t.cExp}<input id="fExp" inputmode="numeric" maxlength="5" autocomplete="off"></label><label class="fld">${t.cCvc}<input id="fCvc" inputmode="numeric" maxlength="3" autocomplete="off"></label></div>
+      <label class="agree"><input type="checkbox" id="fAgree"><span>${t.agree}</span></label><div class="err" id="payErr"></div>
+      <button class="btn wide" style="margin-top:8px">${t.pay(money(item.total, item.cur))}</button></form></div>`;
+}
+function preview() {
+  const n = digits($("#fNum").value);
+  $("#ccNum").textContent = (n.padEnd(16, "•").match(/.{1,4}/g) || []).join(" ");
+  $("#ccBrand").textContent = brandOf(n);
+  $("#ccName").textContent = $("#fName").value.toLocaleUpperCase(L) || "AD SOYAD";
+  $("#ccExp").textContent = $("#fExp").value || "AA/YY";
+}
+function submitCard() {
+  const t = T[L], n = digits($("#fNum").value), [mm, yy] = $("#fExp").value.split("/").map(Number);
+  const expOk = mm >= 1 && mm <= 12 && yy >= 0 && new Date(2000 + yy, mm, 1) > new Date();
+  document.querySelectorAll("#cardForm input").forEach((i) => i.classList.remove("bad"));
+  const fail = (id, msg) => { $(id).classList.add("bad"); $("#payErr").textContent = msg; };
+  if (!$("#fName").value.trim()) return fail("#fName", t.eName);
+  if (n.length !== 16) return fail("#fNum", t.eNum);
+  if (!expOk) return fail("#fExp", t.eExp);
+  if (!/^\d{3}$/.test($("#fCvc").value)) return fail("#fCvc", t.eCvc);
+  if (!$("#fAgree").checked) return ($("#payErr").textContent = t.eAgree);
+  tx = { ok: n !== DECLINE, brand: brandOf(n) || (L === "tr" ? "Kart" : "Card"), last4: n.slice(-4), code: String(Math.floor(100000 + Math.random() * 900000)) };
+  view = "processing"; renderModal(); // the card form is gone after this render: nothing is kept
+  setTimeout(() => { view = "3ds"; renderModal(); }, 1100);
+}
+function confirm3ds() {
+  if ($("#dsCode").value.trim() !== tx.code) return ($("#dsErr").textContent = T[L].eCode);
+  view = "processing"; renderModal();
+  setTimeout(() => {
+    const d = new Date();
+    tx.order = "RS-" + d.getFullYear() + String(Math.floor(Math.random() * 1e6)).padStart(6, "0");
+    tx.date = d.toLocaleString(L === "tr" ? "tr-TR" : "en-GB", { dateStyle: "medium", timeStyle: "short" });
+    escrowState = "held"; view = tx.ok ? "done" : "fail"; renderModal();
+  }, 1300);
+}
+function startCheckout(it) { item = it; method = "card"; view = "form"; renderModal(); }
+
+$("#modal").addEventListener("click", (e) => {
+  if (e.target.id === "modal") return closeModal();
+  const m = e.target.closest("[data-m]"); if (m) { method = m.dataset.m; return renderModal(); }
+  const g = e.target.closest("[data-go]"); if (!g) return;
+  const t = T[L], go = g.dataset.go;
+  if (go === "close") return closeModal();
+  if (go === "escrow" || go === "grade") { view = go; return renderModal(); }
+  if (go === "verify") return startCheckout({ kind: "verify", title: t.p3, cur: "₺", lines: [[t.vItem, 299]], total: 299 });
+  if (go === "escrowPay") {
+    const a = +digits(String(escrow.amount)) || 0; if (a <= 0) return ($("#eErr").textContent = t.eBad);
+    const c = city()[1], fee = Math.round(a * 3) / 100;
+    return startCheckout({ kind: "escrow", title: t.eTitle, cur: c, lines: [[t.dItem(esc(escrow.land)), a], [t.eFee, fee]], total: a + fee });
+  }
+  if (go === "form") { view = "form"; return renderModal(); }
+  if (go === "dsOk") return confirm3ds();
+  if (go === "release" || go === "refund") { escrowState = go === "release" ? "released" : "refunded"; return renderModal(); }
+  if (go === "fill") { $("#fName").value ||= L === "tr" ? "Test Kullanıcı" : "Test User"; $("#fNum").value = "4242 4242 4242 4242"; $("#fExp").value = "12/" + String((new Date().getFullYear() + 3) % 100).padStart(2, "0"); $("#fCvc").value = "123"; $("#payErr").textContent = ""; return preview(); }
+  if (go === "copyIban") navigator.clipboard.writeText($("#ibanTxt").textContent.trim()).then(() => (g.textContent = t.copied)).catch(() => {});
+});
+$("#modal").addEventListener("submit", (e) => { e.preventDefault(); if (e.target.id === "cardForm") submitCard(); });
+$("#modal").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.id === "dsCode") { e.preventDefault(); confirm3ds(); } });
+$("#modal").addEventListener("input", (e) => {
+  const id = e.target.id, c = city()[1];
+  if (id === "eAmt" || id === "eLand") {
+    if (id === "eAmt") { e.target.value = digits(e.target.value); escrow.amount = e.target.value; } else escrow.land = e.target.value;
+    const a = +escrow.amount || 0, fee = Math.round(a * 3) / 100;
+    $("#eA").textContent = money(a, c); $("#eF").textContent = money(fee, c); $("#eT").textContent = money(a + fee, c); $("#eErr").textContent = "";
+  }
+  if (id === "ibanTxt") { ibanStore.iban = e.target.textContent.trim(); store.set("rs-iban", ibanStore); }
+  if (id === "nameTxt") { ibanStore.name = e.target.textContent.trim(); store.set("rs-iban", ibanStore); }
+  if (id === "fNum") { e.target.value = (digits(e.target.value).slice(0, 16).match(/.{1,4}/g) || []).join(" "); $("#payErr").textContent = ""; }
+  if (id === "fExp") { const d = digits(e.target.value).slice(0, 4); e.target.value = d.length > 2 ? d.slice(0, 2) + "/" + d.slice(2) : d; }
+  if (id === "fCvc" || id === "dsCode") e.target.value = digits(e.target.value);
+  if (e.target.closest && e.target.closest("#cardForm")) { e.target.classList.remove("bad"); preview(); }
+});
+document.addEventListener("click", (e) => { const o = e.target.closest("[data-open]"); if (o) openModal(o.dataset.open); });
+$("#pricesBtn").onclick = () => openModal("plans");
+$("#mClose").onclick = closeModal;
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModal(); });
+
+/* ───────────── screenshot → text (OCR, runs on the device with Tesseract.js) ───────────── */
+let ocrWorker = null, ocrMsgKey = "";
+const loadScript = (src) => new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+function ocrStatus(key, pct) {
+  ocrMsgKey = key; $("#ocrMsg").textContent = key ? T[L][key] : "";
+  if (pct !== undefined) { $("#ocrPct").textContent = pct === null ? "" : "%" + pct; $("#ocrBar").style.width = (pct || 0) + "%"; }
+}
+async function getWorker() {
+  if (ocrWorker) return ocrWorker;
+  if (!window.Tesseract) await loadScript("ocr/tesseract.min.js");
+  ocrWorker = await Tesseract.createWorker(["tur", "eng"], 1, {
+    workerPath: "ocr/worker.min.js", corePath: "ocr/", langPath: "ocr/", cacheMethod: "none",
+    logger: (m) => { if (m.status === "recognizing text") ocrStatus("ocrRead", Math.round(m.progress * 100)); },
+  });
+  return ocrWorker;
+}
+/* Find the rent and the room count in the text, and fill the form. */
+function readNumber(s) { const d = s.replace(/[.,\s](?=\d{3}\b)/g, "").replace(/[.,]\d{1,2}$/, ""); return +d.replace(/\D/g, ""); }
+function autofill(text) {
+  const low = text.toLocaleLowerCase("tr");
+  // OCR sometimes reads "1+1" as "141", so also accept that when a home word follows
+  const room = low.match(/\b([123])\s?\+\s?1\b/) || low.match(/\b([123])41\s+(daire|ev|flat|apartment)/); if (room) $("#rooms").value = room[1] + "+1";
+  const CITY_RE = [/lefkoşa|nicosia/, /girne|kyrenia/, /mağusa|magusa|famagusta/, /iskele|i̇skele|trikomo/, /istanbul|i̇stanbul/, /ankara/, /izmir|i̇zmir/];
+  const ci = CITY_RE.findIndex((r) => r.test(low)); if (ci >= 0) $("#city").value = ci;
+  const N = "(\\d{1,3}(?:[.,\\s]\\d{3})+|\\d+)";
+  const gbp = low.match(new RegExp(`£\\s?${N}|${N}\\s?(?:£|stg|sterlin|gbp|pound)`)), try_ = low.match(new RegExp(`₺\\s?${N}|${N}\\s?(?:tl|₺|lira)\\b`));
+  const m = gbp || try_;
+  if (m) {
+    const cur = gbp ? "£" : "₺";
+    if (city()[1] !== cur) $("#city").value = CITIES.findIndex((c) => c[1] === cur);
+    fillAvg(); const n = readNumber(m[1] || m[2]); if (n) $("#price").value = n;
+  } else fillAvg();
+}
+async function readImage(src) {
+  $("#shot").classList.add("on"); $("#shotImg").src = src; $("#result").innerHTML = "";
+  ocrStatus("ocrLoad", null); $("#ocrBar").style.width = "0";
+  try {
+    const w = await getWorker(); ocrStatus("ocrRead", 0);
+    const { data } = await w.recognize(src);
+    const text = data.text.replace(/[ \t]*\n[ \t]*/g, " ").replace(/\s{2,}/g, " ").trim();
+    if (text.length < 8) return ocrStatus("ocrFail", null);
+    $("#txt").value = text; autofill(text); ocrStatus("ocrDone", 100); runCheck();
+  } catch (e) { console.warn(e); ocrStatus("ocrErr", null); }
+}
+function takeFile(f) { if (f && f.type.startsWith("image/")) { const r = new FileReader(); r.onload = () => readImage(r.result); r.readAsDataURL(f); } }
+$("#file").onchange = (e) => { takeFile(e.target.files[0]); e.target.value = ""; };
+$("#demoShot").onclick = () => readImage("ornek-ilan.png");
+const drop = $("#drop");
+["dragenter", "dragover"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", (e) => takeFile(e.dataTransfer.files[0]));
+document.addEventListener("paste", (e) => { const it = [...(e.clipboardData?.items || [])].find((i) => i.type.startsWith("image/")); if (it) { e.preventDefault(); takeFile(it.getAsFile()); } });
+
+/* ───────────── language ───────────── */
+function setLang(l) {
+  L = l; store.set("rs-lang", l); document.documentElement.lang = l;
+  document.querySelectorAll(".lang button").forEach((b) => b.classList.toggle("on", b.dataset.l === l));
+  document.querySelectorAll("[data-t]").forEach((el) => (el.textContent = T[l][el.dataset.t]));
+  $("#txt").placeholder = T[l].ph; setCurrencyLabels(); renderResult(); if (ocrMsgKey) $("#ocrMsg").textContent = T[l][ocrMsgKey];
+  $("#ruleList").innerHTML = RULES.map((r) => `<li>${r[l]} <b>+${r.w}</b></li>`).join("");
+  if ($("#modal").classList.contains("on") && !["3ds", "processing"].includes(view)) renderModal();
+}
+document.querySelectorAll(".lang button").forEach((b) => (b.onclick = () => setLang(b.dataset.l)));
+fillAvg(); setLang(L);
+}
+</script>
+</body>
+</html>
