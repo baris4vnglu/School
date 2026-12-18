@@ -1,0 +1,722 @@
+From 9f57b152743649967ef096b030c71a6431acb8b5 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?Bar=C4=B1=C5=9F=20Avano=C4=9Flu?=
+ <166416246+baris4vnglu@users.noreply.github.com>
+Date: Wed, 16 Dec 2026 07:14:17 +0000
+Subject: [PATCH] feat(courses): add day, exam type and importance filters,
+ richer seed data and TC-05 PUT tests
+
+- Courses: ?day= filter (with ?code=, case-insensitive)
+- Exams: ?course_code= and ?exam_type= filters; ?code= still works for
+  the dashboard, admin page and QA suite
+- Announcements: ?important=true / ?important=false
+- Indexes on Course.day, Announcement.is_important and
+  (Exam.course, Exam.exam_type) to speed up TC-03 lookups
+- seed_data: SWE402, ECC201 and MAT101 with midterm and final dates,
+  and the Fall 2026 academic calendar (21 Sep classes begin, 7-14 Nov
+  midterm week, final exam period, 18 Dec withdrawal deadline).
+  Existing rows and admin edits are still left unchanged on re-run.
+- TC-05 tests: a student's PUT /api/exams/<id>/ returns 403 and leaves
+  the row unchanged; an admin's PUT is saved to SQLite at once
+- API contract documents the new filters
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01PUxzRZa5Y8NHvTRrUqPLFT
+---
+ .../courses/management/commands/seed_data.py  | 239 +++++++++++-------
+ .../courses/migrations/0002_query_indexes.py  |  39 +++
+ backend/apps/courses/models.py                |   6 +-
+ backend/apps/courses/tests.py                 | 179 ++++++++++++-
+ backend/apps/courses/views.py                 |  58 ++++-
+ docs/API_CONTRACT.md                          |   7 +-
+ 6 files changed, 427 insertions(+), 101 deletions(-)
+ create mode 100644 backend/apps/courses/migrations/0002_query_indexes.py
+
+diff --git a/backend/apps/courses/management/commands/seed_data.py b/backend/apps/courses/management/commands/seed_data.py
+index d233720..935b22c 100644
+--- a/backend/apps/courses/management/commands/seed_data.py
++++ b/backend/apps/courses/management/commands/seed_data.py
+@@ -1,6 +1,9 @@
+ """
+ Seeds initial university users, courses, exams, and announcements for SWE488 testing (TC-01 to TC-05).
+ Usage: python manage.py seed_data
++
++Running it again only adds missing rows: courses, exams and announcements
++that already exist (including admin edits to them) are left unchanged.
+ """
+ from datetime import date
+ from django.contrib.auth import get_user_model
+@@ -10,21 +13,136 @@ from apps.courses.models import Announcement, Course, Exam
+ 
+ User = get_user_model()
+ 
++TEAM_MEMBERS = [
++    ("20220236", "İsmail Karadayı", True),
++    ("20220194", "Barış Avanoğlu", True),
++    ("20220404", "Mustafa Özgür Güdükboy", False),
++    ("20230147", "Rabia Basan", False),
++    ("20211046", "Fatih Yazıcı", True),
++]
++
++# 2026-2027 Fall semester, Software Engineering curriculum.
++COURSES = [
++    {
++        "code": "SWE488",
++        "name": "Software Implementation",
++        "instructor": "Assoc. Prof. Dr. NEU Instructor",
++        "day": "Wednesday",
++        "start_time": "09:00",
++        "end_time": "12:00",
++        "classroom": "FE-101",
++        "credits": 4,
++    },
++    {
++        "code": "SWE401",
++        "name": "Software Architecture & Design",
++        "instructor": "Prof. Dr. Engineering Faculty",
++        "day": "Monday",
++        "start_time": "13:00",
++        "end_time": "16:00",
++        "classroom": "FE-204",
++        "credits": 3,
++    },
++    {
++        "code": "AIC405",
++        "name": "Artificial Intelligence & NLP",
++        "instructor": "Asst. Prof. Dr. AI Lab",
++        "day": "Thursday",
++        "start_time": "10:00",
++        "end_time": "13:00",
++        "classroom": "AI-Lab-1",
++        "credits": 4,
++    },
++    {
++        "code": "SWE402",
++        "name": "Software Testing & Quality Assurance",
++        "instructor": "Asst. Prof. Dr. Software Engineering Dept.",
++        "day": "Tuesday",
++        "start_time": "09:00",
++        "end_time": "11:00",
++        "classroom": "FE-203",
++        "credits": 3,
++    },
++    {
++        "code": "ECC201",
++        "name": "Digital Logic Design",
++        "instructor": "Assoc. Prof. Dr. Computer Engineering Dept.",
++        "day": "Wednesday",
++        "start_time": "13:00",
++        "end_time": "15:00",
++        "classroom": "EE-Lab-2",
++        "credits": 4,
++    },
++    {
++        "code": "MAT101",
++        "name": "Calculus I",
++        "instructor": "Prof. Dr. Mathematics Dept.",
++        "day": "Friday",
++        "start_time": "10:00",
++        "end_time": "12:00",
++        "classroom": "Amfi-3",
++        "credits": 4,
++    },
++]
++
++# Midterm week: 07-14 November 2026. Final exams: 04-15 January 2027.
++EXAMS = [
++    ("SWE488", "Midterm", date(2026, 11, 10), "10:00", "Amfi-2",
++     "Bring student ID card. Closed book examination."),
++    ("SWE488", "Final", date(2027, 1, 5), "14:00", "Amfi-1",
++     "Final project & comprehensive exam."),
++    ("SWE401", "Midterm", date(2026, 11, 12), "11:30", "FE-204",
++     "UML Diagrams & Architecture Patterns."),
++    ("SWE402", "Midterm", date(2026, 11, 10), "13:30", "FE-203",
++     "Unit testing, test design techniques and coverage."),
++    ("SWE402", "Final", date(2027, 1, 5), "09:30", "FE-203",
++     "Comprehensive exam including the test automation project."),
++    ("ECC201", "Midterm", date(2026, 11, 11), "13:00", "EE-Lab-2",
++     "Boolean algebra, Karnaugh maps and combinational circuits."),
++    ("ECC201", "Final", date(2027, 1, 6), "10:00", "Amfi-2",
++     "Comprehensive exam. Calculators are not allowed."),
++    ("MAT101", "Midterm", date(2026, 11, 13), "10:00", "Amfi-3",
++     "Limits, continuity and derivatives."),
++    ("MAT101", "Final", date(2027, 1, 8), "10:00", "Amfi-1",
++     "Comprehensive exam covering the whole semester."),
++]
++
++# 2026-2027 Fall academic calendar. Created oldest first, so the latest
++# announcement (shown first by the API and the chatbot) is the withdrawal reminder.
++ANNOUNCEMENTS = [
++    (
++        "2026-2027 Fall Semester Classes Begin",
++        "Classes for the 2026-2027 Fall semester start on 21 September 2026. "
++        "Check your weekly course schedule on the student dashboard.",
++        True,
++    ),
++    (
++        "2026-2027 Fall Midterm Examination Schedule",
++        "Midterm examinations will take place between 07 November 2026 and 14 November 2026. "
++        "Please check your course schedule and exam classrooms.",
++        True,
++    ),
++    (
++        "2026-2027 Fall Final Examination Period",
++        "Final examinations will take place between 04 January 2027 and 15 January 2027. "
++        "Exam dates and classrooms are listed in the exam timetable.",
++        True,
++    ),
++    (
++        "Course Withdrawal Deadline Reminder",
++        "The last day for course withdrawal is 18 December 2026. "
++        "Consult your academic advisor before submitting a withdrawal request.",
++        False,
++    ),
++]
++
+ 
+ class Command(BaseCommand):
+     help = "Seeds initial SWE488 students, courses, exams, and announcements into SQLite."
+ 
+     @transaction.atomic
+     def handle(self, *args, **options):
+-        team_members = [
+-            ("20220236", "İsmail Karadayı", True),
+-            ("20220194", "Barış Avanoğlu", True),
+-            ("20220404", "Mustafa Özgür Güdükboy", False),
+-            ("20230147", "Rabia Basan", False),
+-            ("20211046", "Fatih Yazıcı", True),
+-        ]
+-
+-        for student_no, full_name, is_admin in team_members:
++        for student_no, full_name, is_admin in TEAM_MEMBERS:
+             user, created = User.objects.get_or_create(
+                 student_number=student_no,
+                 defaults={
+@@ -39,92 +157,33 @@ class Command(BaseCommand):
+                 user.set_password("password123")
+                 user.save()
+ 
+-        courses_data = [
+-            {
+-                "code": "SWE488",
+-                "name": "Software Implementation",
+-                "instructor": "Assoc. Prof. Dr. NEU Instructor",
+-                "day": "Wednesday",
+-                "start_time": "09:00",
+-                "end_time": "12:00",
+-                "classroom": "FE-101",
+-                "credits": 4,
+-            },
+-            {
+-                "code": "SWE401",
+-                "name": "Software Architecture & Design",
+-                "instructor": "Prof. Dr. Engineering Faculty",
+-                "day": "Monday",
+-                "start_time": "13:00",
+-                "end_time": "16:00",
+-                "classroom": "FE-204",
+-                "credits": 3,
+-            },
+-            {
+-                "code": "AIC405",
+-                "name": "Artificial Intelligence & NLP",
+-                "instructor": "Asst. Prof. Dr. AI Lab",
+-                "day": "Thursday",
+-                "start_time": "10:00",
+-                "end_time": "13:00",
+-                "classroom": "AI-Lab-1",
+-                "credits": 4,
+-            },
+-        ]
++        courses = {}
++        for data in COURSES:
++            course, _ = Course.objects.get_or_create(code=data["code"], defaults=data)
++            courses[data["code"]] = course
+ 
+-        for c in courses_data:
+-            course, _ = Course.objects.get_or_create(code=c["code"], defaults=c)
+-            if c["code"] == "SWE488":
+-                self.seed_exam(
+-                    course=course,
+-                    exam_type="Midterm",
+-                    defaults={
+-                        "exam_date": date(2026, 11, 10),
+-                        "exam_time": "10:00",
+-                        "classroom": "Amfi-2",
+-                        "notes": "Bring student ID card. Closed book examination.",
+-                    },
+-                )
+-                self.seed_exam(
+-                    course=course,
+-                    exam_type="Final",
+-                    defaults={
+-                        "exam_date": date(2027, 1, 5),
+-                        "exam_time": "14:00",
+-                        "classroom": "Amfi-1",
+-                        "notes": "Final project & comprehensive exam.",
+-                    },
+-                )
+-            elif c["code"] == "SWE401":
+-                self.seed_exam(
+-                    course=course,
+-                    exam_type="Midterm",
+-                    defaults={
+-                        "exam_date": date(2026, 11, 12),
+-                        "exam_time": "11:30",
+-                        "classroom": "FE-204",
+-                        "notes": "UML Diagrams & Architecture Patterns.",
+-                    },
+-                )
++        for code, exam_type, exam_date, exam_time, classroom, notes in EXAMS:
++            self.seed_exam(
++                course=courses[code],
++                exam_type=exam_type,
++                defaults={
++                    "exam_date": exam_date,
++                    "exam_time": exam_time,
++                    "classroom": classroom,
++                    "notes": notes,
++                },
++            )
+ 
+-        Announcement.objects.get_or_create(
+-            title="2026-2027 Fall Midterm Examination Schedule",
+-            defaults={
+-                "content": "Midterm examinations will take place between 07 November 2026 and 14 November 2026. Please check your course schedule and exam classrooms.",
+-                "is_important": True,
+-            },
+-        )
+-        Announcement.objects.get_or_create(
+-            title="Course Withdrawal Deadline Reminder",
+-            defaults={
+-                "content": "The last day for course withdrawal is 18 December 2026. Consult your academic advisor before submitting a withdrawal request.",
+-                "is_important": False,
+-            },
+-        )
++        for title, content, is_important in ANNOUNCEMENTS:
++            Announcement.objects.get_or_create(
++                title=title,
++                defaults={"content": content, "is_important": is_important},
++            )
+ 
+         self.stdout.write(
+             self.style.SUCCESS(
+-                "Successfully seeded 5 team members (password: password123), courses, exams (SWE488), and announcements!"
++                f"Successfully seeded {len(TEAM_MEMBERS)} team members (password: password123), "
++                f"{len(COURSES)} courses, {len(EXAMS)} exams and {len(ANNOUNCEMENTS)} announcements!"
+             )
+         )
+ 
+diff --git a/backend/apps/courses/migrations/0002_query_indexes.py b/backend/apps/courses/migrations/0002_query_indexes.py
+new file mode 100644
+index 0000000..37c6d84
+--- /dev/null
++++ b/backend/apps/courses/migrations/0002_query_indexes.py
+@@ -0,0 +1,39 @@
++# Generated by Django 5.2.20 on 2026-12-16 07:12
++
++from django.db import migrations, models
++
++
++class Migration(migrations.Migration):
++
++    dependencies = [
++        ("courses", "0001_initial"),
++    ]
++
++    operations = [
++        migrations.AlterField(
++            model_name="announcement",
++            name="is_important",
++            field=models.BooleanField(db_index=True, default=False),
++        ),
++        migrations.AlterField(
++            model_name="course",
++            name="day",
++            field=models.CharField(
++                choices=[
++                    ("Monday", "Monday"),
++                    ("Tuesday", "Tuesday"),
++                    ("Wednesday", "Wednesday"),
++                    ("Thursday", "Thursday"),
++                    ("Friday", "Friday"),
++                ],
++                db_index=True,
++                max_length=20,
++            ),
++        ),
++        migrations.AddIndex(
++            model_name="exam",
++            index=models.Index(
++                fields=["course", "exam_type"], name="exam_course_type_idx"
++            ),
++        ),
++    ]
+diff --git a/backend/apps/courses/models.py b/backend/apps/courses/models.py
+index d8fa894..bc4ab8e 100644
+--- a/backend/apps/courses/models.py
++++ b/backend/apps/courses/models.py
+@@ -24,7 +24,7 @@ class Course(models.Model):
+     code = models.CharField(max_length=20, unique=True, db_index=True)
+     name = models.CharField(max_length=150)
+     instructor = models.CharField(max_length=120)
+-    day = models.CharField(max_length=20, choices=DAYS_OF_WEEK)
++    day = models.CharField(max_length=20, choices=DAYS_OF_WEEK, db_index=True)
+     start_time = models.CharField(
+         max_length=10, validators=[validate_schedule_time], help_text="Format: HH:MM (e.g., 09:00)"
+     )
+@@ -59,6 +59,8 @@ class Exam(models.Model):
+ 
+     class Meta:
+         ordering = ["exam_date", "exam_time"]
++        # TC-03: speeds up ?course_code=...&exam_type=... lookups.
++        indexes = [models.Index(fields=["course", "exam_type"], name="exam_course_type_idx")]
+ 
+     def __str__(self):
+         return f"{self.course.code} ({self.exam_type}) - {self.exam_date}"
+@@ -67,7 +69,7 @@ class Exam(models.Model):
+ class Announcement(models.Model):
+     title = models.CharField(max_length=200)
+     content = models.TextField()
+-    is_important = models.BooleanField(default=False)
++    is_important = models.BooleanField(default=False, db_index=True)
+     created_at = models.DateTimeField(auto_now_add=True)
+     updated_at = models.DateTimeField(auto_now=True)
+ 
+diff --git a/backend/apps/courses/tests.py b/backend/apps/courses/tests.py
+index fc11ddb..2f1467f 100644
+--- a/backend/apps/courses/tests.py
++++ b/backend/apps/courses/tests.py
+@@ -9,6 +9,7 @@ from django.contrib.auth import get_user_model
+ from django.core.management import call_command
+ from rest_framework import status
+ from rest_framework.test import APITestCase
++from .management.commands.seed_data import ANNOUNCEMENTS, COURSES, EXAMS
+ from .models import Announcement, Course, Exam
+ 
+ User = get_user_model()
+@@ -103,7 +104,7 @@ class CourseExamAdminTests(APITestCase):
+         self.assertEqual(self.exam.exam_date, date(2026, 11, 12))
+         self.assertEqual(self.course.classroom, "FE-102")
+         self.assertEqual(Exam.objects.filter(course=self.course, exam_type="Midterm").count(), 1)
+-        self.assertEqual(Announcement.objects.count(), 2)
++        self.assertEqual(Announcement.objects.count(), len(ANNOUNCEMENTS))
+ 
+ 
+ class ExamChatbotUpdateTests(APITestCase):
+@@ -165,3 +166,179 @@ class ExamChatbotUpdateTests(APITestCase):
+         self.exam.refresh_from_db()
+         self.assertEqual(self.exam.exam_date, date.fromisoformat(updated_schedule["exam_date"]))
+         self.assertEqual(self.exam.exam_time, updated_schedule["exam_time"])
++
++
++class ListFilterTests(APITestCase):
++    """TC-03: course, exam and announcement lookups by query parameter."""
++
++    @classmethod
++    def setUpTestData(cls):
++        call_command("seed_data", stdout=StringIO())
++
++    def list(self, url, **params):
++        response = self.client.get(url, params)
++        self.assertEqual(response.status_code, status.HTTP_200_OK)
++        return response.data
++
++    def test_courses_filter_by_day(self):
++        data = self.list("/api/courses/", day="Wednesday")
++        self.assertEqual({item["code"] for item in data}, {"SWE488", "ECC201"})
++        self.assertEqual(len(self.list("/api/courses/", day=" wednesday ")), 2)
++
++    def test_courses_filter_by_day_and_code(self):
++        self.assertEqual(self.list("/api/courses/", day="Monday", code="SWE488"), [])
++        data = self.list("/api/courses/", day="Friday", code="mat101")
++        self.assertEqual([item["code"] for item in data], ["MAT101"])
++
++    def test_courses_unknown_day_returns_empty_list(self):
++        self.assertEqual(self.list("/api/courses/", day="Sunday"), [])
++
++    def test_exams_filter_by_course_code(self):
++        data = self.list("/api/exams/", course_code="swe488")
++        self.assertEqual({item["course_code"] for item in data}, {"SWE488"})
++        self.assertEqual({item["exam_type"] for item in data}, {"Midterm", "Final"})
++
++    def test_exams_code_parameter_still_works(self):
++        self.assertEqual(
++            self.list("/api/exams/", code="SWE488"),
++            self.list("/api/exams/", course_code="SWE488"),
++        )
++
++    def test_exams_filter_by_exam_type(self):
++        data = self.list("/api/exams/", exam_type="midterm")
++        self.assertEqual(len(data), Exam.objects.filter(exam_type="Midterm").count())
++        self.assertTrue(all(item["exam_type"] == "Midterm" for item in data))
++        for item in data:
++            self.assertTrue("2026-11-07" <= item["exam_date"] <= "2026-11-14", item)
++
++    def test_exams_filter_by_course_code_and_exam_type(self):
++        data = self.list("/api/exams/", course_code="SWE488", exam_type="Midterm")
++        self.assertEqual(len(data), 1)
++        self.assertEqual(data[0]["exam_date"], "2026-11-10")
++
++    def test_exam_list_is_a_single_query(self):
++        with self.assertNumQueries(1):
++            self.client.get("/api/exams/", {"course_code": "SWE488", "exam_type": "Midterm"})
++
++    def test_announcements_filter_by_importance(self):
++        important = self.list("/api/announcements/", important="true")
++        self.assertTrue(important)
++        self.assertTrue(all(item["is_important"] for item in important))
++        normal = self.list("/api/announcements/", important="false")
++        self.assertTrue(normal)
++        self.assertFalse(any(item["is_important"] for item in normal))
++        self.assertEqual(len(important) + len(normal), len(self.list("/api/announcements/")))
++
++    def test_unknown_important_value_returns_all_announcements(self):
++        self.assertEqual(
++            len(self.list("/api/announcements/", important="maybe")),
++            Announcement.objects.count(),
++        )
++
++
++class SeedDataTests(APITestCase):
++    def test_seed_creates_curriculum_exams_and_calendar(self):
++        call_command("seed_data", stdout=StringIO())
++        self.assertEqual(Course.objects.count(), len(COURSES))
++        self.assertEqual(Exam.objects.count(), len(EXAMS))
++        for code in ["SWE402", "ECC201", "MAT101"]:
++            course = Course.objects.get(code=code)
++            self.assertEqual(
++                set(course.exams.values_list("exam_type", flat=True)), {"Midterm", "Final"}
++            )
++
++        texts = " ".join(f"{a.title} {a.content}" for a in Announcement.objects.all())
++        for key_date in ["21 September 2026", "07 November 2026", "14 November 2026", "18 December 2026"]:
++            self.assertIn(key_date, texts)
++
++    def test_seed_keeps_the_swe488_midterm_used_by_the_qa_suite(self):
++        call_command("seed_data", stdout=StringIO())
++        midterm = Exam.objects.get(course__code="SWE488", exam_type="Midterm")
++        self.assertEqual((midterm.exam_date, midterm.exam_time), (date(2026, 11, 10), "10:00"))
++
++
++class AdminPutExamTests(APITestCase):
++    """TC-05: only staff can replace an exam with PUT /api/exams/<id>/."""
++
++    @classmethod
++    def setUpTestData(cls):
++        cls.admin = User.objects.create_user(
++            student_number="9101", full_name="Test Admin", password="password123", is_staff=True
++        )
++        cls.student = User.objects.create_user(
++            student_number="9102", full_name="Test Student", password="password123"
++        )
++        cls.course = Course.objects.create(
++            code="SWE488",
++            name="Software Implementation",
++            instructor="Dr. NEU",
++            day="Wednesday",
++            start_time="09:00",
++            end_time="12:00",
++            classroom="FE-101",
++        )
++        cls.exam = Exam.objects.create(
++            course=cls.course,
++            exam_type="Midterm",
++            exam_date=date(2026, 11, 10),
++            exam_time="10:00",
++            classroom="Amfi-2",
++        )
++
++    def setUp(self):
++        self.url = f"/api/exams/{self.exam.pk}/"
++        self.payload = {
++            "course": self.course.pk,
++            "exam_type": "Midterm",
++            "exam_date": "2026-11-13",
++            "exam_time": "11:30",
++            "classroom": "Amfi-1",
++            "notes": "Moved by the exams office.",
++        }
++
++    def assert_exam_unchanged(self):
++        self.exam.refresh_from_db()
++        self.assertEqual(self.exam.exam_date, date(2026, 11, 10))
++        self.assertEqual(self.exam.exam_time, "10:00")
++        self.assertEqual(self.exam.classroom, "Amfi-2")
++
++    def test_student_put_is_forbidden_and_database_is_unchanged(self):
++        self.client.force_authenticate(user=self.student)
++        response = self.client.put(self.url, self.payload, format="json")
++        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
++        self.assert_exam_unchanged()
++
++    def test_student_delete_is_forbidden(self):
++        self.client.force_authenticate(user=self.student)
++        self.assertEqual(self.client.delete(self.url).status_code, status.HTTP_403_FORBIDDEN)
++        self.assertTrue(Exam.objects.filter(pk=self.exam.pk).exists())
++
++    def test_anonymous_put_is_rejected(self):
++        response = self.client.put(self.url, self.payload, format="json")
++        self.assertIn(response.status_code, (status.HTTP_401_UNAUTHORIZED, status.HTTP_403_FORBIDDEN))
++        self.assert_exam_unchanged()
++
++    def test_admin_put_updates_exam_in_sqlite_immediately(self):
++        self.client.force_authenticate(user=self.admin)
++        response = self.client.put(self.url, self.payload, format="json")
++        self.assertEqual(response.status_code, status.HTTP_200_OK)
++        self.assertEqual(response.data["exam_date"], "2026-11-13")
++
++        # Read the row back from SQLite, not from the response.
++        self.exam.refresh_from_db()
++        self.assertEqual(self.exam.exam_date, date(2026, 11, 13))
++        self.assertEqual(self.exam.exam_time, "11:30")
++        self.assertEqual(self.exam.classroom, "Amfi-1")
++
++        # The next reader (a student) sees the new date through the API.
++        self.client.force_authenticate(user=self.student)
++        listed = self.client.get("/api/exams/", {"course_code": "SWE488", "exam_type": "Midterm"})
++        self.assertEqual(listed.data[0]["exam_date"], "2026-11-13")
++
++    def test_admin_put_with_invalid_data_changes_nothing(self):
++        self.client.force_authenticate(user=self.admin)
++        response = self.client.put(
++            self.url, {**self.payload, "exam_date": "not-a-date"}, format="json"
++        )
++        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
++        self.assert_exam_unchanged()
+diff --git a/backend/apps/courses/views.py b/backend/apps/courses/views.py
+index b993979..681eaba 100644
+--- a/backend/apps/courses/views.py
++++ b/backend/apps/courses/views.py
+@@ -1,11 +1,21 @@
+ """
+ WBS 2.3 - Course, Exam & Announcement REST APIs (TC-03 & TC-05)
+ Owner: Barış Avanoğlu (20220194)
++
++List filters (all case-insensitive, can be combined):
++  GET /api/courses/?day=Wednesday          courses on that day
++  GET /api/courses/?code=SWE488            one course by code
++  GET /api/exams/?course_code=SWE488       exams of a course (?code= also works)
++  GET /api/exams/?exam_type=Midterm        Midterm, Final or Make-up
++  GET /api/announcements/?important=true   only important (false: only normal)
+ """
+ from rest_framework import permissions, viewsets
+ from .models import Announcement, Course, Exam
+ from .serializers import AnnouncementSerializer, CourseSerializer, ExamSerializer
+ 
++TRUE_VALUES = {"true", "1", "yes"}
++FALSE_VALUES = {"false", "0", "no"}
++
+ 
+ class IsAdminOrReadOnly(permissions.BasePermission):
+     """
+@@ -19,6 +29,10 @@ class IsAdminOrReadOnly(permissions.BasePermission):
+         return bool(request.user.is_authenticated and request.user.is_active and request.user.is_staff)
+ 
+ 
++def query_param(request, name):
++    return request.query_params.get(name, "").strip()
++
++
+ class CourseViewSet(viewsets.ModelViewSet):
+     queryset = Course.objects.all()
+     serializer_class = CourseSerializer
+@@ -26,22 +40,41 @@ class CourseViewSet(viewsets.ModelViewSet):
+ 
+     def get_queryset(self):
+         queryset = super().get_queryset()
+-        code = self.request.query_params.get("code", "").strip()
+-        if self.action == "list" and code:
+-            return queryset.filter(code__iexact=code)
++        if self.action != "list":
++            return queryset
++
++        code = query_param(self.request, "code")
++        if code:
++            queryset = queryset.filter(code__iexact=code)
++
++        day = query_param(self.request, "day")
++        if day:
++            queryset = queryset.filter(day__iexact=day)
++
+         return queryset
+ 
+ 
+ class ExamViewSet(viewsets.ModelViewSet):
++    # select_related keeps the list at a single SQL query (TC-03).
+     queryset = Exam.objects.select_related("course").all()
+     serializer_class = ExamSerializer
+     permission_classes = [IsAdminOrReadOnly]
+ 
+     def get_queryset(self):
+         queryset = super().get_queryset()
+-        code = self.request.query_params.get("code", "").strip()
+-        if self.action == "list" and code:
+-            return queryset.filter(course__code__iexact=code)
++        if self.action != "list":
++            return queryset
++
++        # ?course_code= is the documented name; ?code= is kept for the
++        # dashboard, admin page and QA suite that already use it.
++        course_code = query_param(self.request, "course_code") or query_param(self.request, "code")
++        if course_code:
++            queryset = queryset.filter(course__code__iexact=course_code)
++
++        exam_type = query_param(self.request, "exam_type")
++        if exam_type:
++            queryset = queryset.filter(exam_type__iexact=exam_type)
++
+         return queryset
+ 
+ 
+@@ -49,3 +82,16 @@ class AnnouncementViewSet(viewsets.ModelViewSet):
+     queryset = Announcement.objects.all()
+     serializer_class = AnnouncementSerializer
+     permission_classes = [IsAdminOrReadOnly]
++
++    def get_queryset(self):
++        queryset = super().get_queryset()
++        if self.action != "list":
++            return queryset
++
++        important = query_param(self.request, "important").lower()
++        if important in TRUE_VALUES:
++            queryset = queryset.filter(is_important=True)
++        elif important in FALSE_VALUES:
++            queryset = queryset.filter(is_important=False)
++
++        return queryset
+diff --git a/docs/API_CONTRACT.md b/docs/API_CONTRACT.md
+index f711bb8..2951f0b 100644
+--- a/docs/API_CONTRACT.md
++++ b/docs/API_CONTRACT.md
+@@ -48,7 +48,7 @@ Header'da `Authorization: Bearer <access_token>` ile giriş yapmış kullanıcı
+ 
+ ### `GET /api/courses/`
+ Haftalık ders programını listeler.
+-`?code=SWE488` parametresi ders koduna göre filtreler.
++`?code=SWE488` parametresi ders koduna, `?day=Wednesday` parametresi güne göre filtreler. İkisi birlikte kullanılabilir.
+ - **Response (`200 OK`):**
+ ```json
+ [
+@@ -67,7 +67,9 @@ Haftalık ders programını listeler.
+ 
+ ### `GET /api/exams/` & `POST /api/exams/` & `PUT /api/exams/<id>/` (TC-03 & TC-05)
+ Sınav tarihlerini listeler ve Admin yetkisiyle günceller.
+-`GET /api/exams/?code=SWE488` bir dersin sınavlarını listeler.
++`GET /api/exams/?course_code=SWE488` bir dersin sınavlarını listeler (`?code=SWE488` de aynı sonucu verir).
++`GET /api/exams/?exam_type=Midterm` sınav türüne göre filtreler (`Midterm`, `Final`, `Make-up`).
++`PUT /api/exams/<id>/` tüm alanları (`course`, `exam_type`, `exam_date`, `exam_time`, `classroom`, `notes`) değiştirir. Öğrenci hesabı `403 Forbidden` alır.
+ `PATCH /api/exams/<id>/` ile yalnızca değişen alanlar gönderilebilir.
+ - **Response (`200 OK`):**
+ ```json
+@@ -86,6 +88,7 @@ Sınav tarihlerini listeler ve Admin yetkisiyle günceller.
+ 
+ ### `GET /api/announcements/` & `POST /api/announcements/` (TC-05)
+ Duyuruları listeler ve Admin panelinden yeni duyuru ekler.
++`?important=true` yalnızca önemli, `?important=false` yalnızca normal duyuruları döndürür.
+ - **Response (`200 OK`):**
+ ```json
+ [
+-- 
+2.43.0
+
