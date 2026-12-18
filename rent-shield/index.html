@@ -620,7 +620,8 @@ async function getWorker() {
 function readNumber(s) { const d = s.replace(/[.,\s](?=\d{3}\b)/g, "").replace(/[.,]\d{1,2}$/, ""); return +d.replace(/\D/g, ""); }
 function autofill(text) {
   const low = text.toLocaleLowerCase("tr");
-  const room = low.match(/\b([123])\s?\+\s?1\b/); if (room) $("#rooms").value = room[1] + "+1";
+  // OCR sometimes reads "1+1" as "141", so also accept that when a home word follows
+  const room = low.match(/\b([123])\s?\+\s?1\b/) || low.match(/\b([123])41\s+(daire|ev|flat|apartment)/); if (room) $("#rooms").value = room[1] + "+1";
   const CITY_RE = [/lefkoşa|nicosia/, /girne|kyrenia/, /mağusa|magusa|famagusta/, /iskele|i̇skele|trikomo/, /istanbul|i̇stanbul/, /ankara/, /izmir|i̇zmir/];
   const ci = CITY_RE.findIndex((r) => r.test(low)); if (ci >= 0) $("#city").value = ci;
   const N = "(\\d{1,3}(?:[.,\\s]\\d{3})+|\\d+)";
