@@ -104,6 +104,28 @@ Duyuruları listeler ve Admin panelinden yeni duyuru ekler.
 
 ---
 
+### `GET /api/buildings/` (Kampüs haritası)
+Kampüsteki fakülte ve binaları koordinatlarıyla listeler. Herkes okuyabilir; ekleme/düzenleme yalnızca admin (`is_staff=True`) içindir.
+`?code=FE` tek bir binayı döndürür. Bir dersliğin binası, derslik adının `-` öncesindeki kısmıdır: `FE-101` → `FE`, `Amfi-2` → `AMFI`.
+
+- **Success Response (`200 OK`):**
+```json
+[
+  {
+    "id": 1,
+    "code": "FE",
+    "name": "Faculty of Engineering",
+    "faculty": "Faculty of Engineering",
+    "description": "Approximate location.",
+    "latitude": "35.227200",
+    "longitude": "33.325200"
+  }
+]
+```
+Koordinatlar yaklaşıktır; Django admin → Buildings ekranından düzeltilebilir. Frontend bu veriyi `/pages/map` sayfasında Leaflet + OpenStreetMap ile gösterir.
+
+---
+
 ## 3. AI Chatbot & RAG Engine (`apps/chatbot` - Mustafa Özgür Güdükboy)
 
 ### `POST /api/chatbot/ask/` (TC-03 & TC-04, NFR < 3.0s)

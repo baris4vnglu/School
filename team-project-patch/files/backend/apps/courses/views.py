@@ -8,10 +8,11 @@ List filters (all case-insensitive, can be combined):
   GET /api/exams/?course_code=SWE488       exams of a course (?code= also works)
   GET /api/exams/?exam_type=Midterm        Midterm, Final or Make-up
   GET /api/announcements/?important=true   only important (false: only normal)
+  GET /api/buildings/?code=FE              campus building for classroom "FE-101"
 """
 from rest_framework import permissions, viewsets
-from .models import Announcement, Course, Exam
-from .serializers import AnnouncementSerializer, CourseSerializer, ExamSerializer
+from .models import Announcement, Building, Course, Exam
+from .serializers import AnnouncementSerializer, BuildingSerializer, CourseSerializer, ExamSerializer
 
 TRUE_VALUES = {"true", "1", "yes"}
 FALSE_VALUES = {"false", "0", "no"}
@@ -93,5 +94,24 @@ class AnnouncementViewSet(viewsets.ModelViewSet):
             queryset = queryset.filter(is_important=True)
         elif important in FALSE_VALUES:
             queryset = queryset.filter(is_important=False)
+
+        return queryset
+
+
+class BuildingViewSet(viewsets.ModelViewSet):
+    """Campus map buildings. Everyone can read; only admins can change them."""
+
+    queryset = Building.objects.all()
+    serializer_class = BuildingSerializer
+    permission_classes = [IsAdminOrReadOnly]
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        if self.action != "list":
+            return queryset
+
+        code = query_param(self.request, "code")
+        if code:
+            queryset = queryset.filter(code__iexact=code)
 
         return queryset

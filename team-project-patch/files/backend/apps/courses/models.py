@@ -2,7 +2,7 @@
 WBS 2.1 & 2.3 - Course, Exam & Announcement Models
 Owner: Barış Avanoğlu (20220194)
 """
-from django.core.validators import RegexValidator
+from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
 from django.db import models
 
 
@@ -78,3 +78,30 @@ class Announcement(models.Model):
 
     def __str__(self):
         return self.title
+
+
+class Building(models.Model):
+    """Campus building or faculty shown on the campus map.
+
+    `code` matches the start of a classroom name, e.g. "FE" for "FE-101".
+    Coordinates are WGS84 (the format used by GPS and OpenStreetMap).
+    """
+
+    code = models.CharField(max_length=20, unique=True)
+    name = models.CharField(max_length=150)
+    faculty = models.CharField(max_length=150, blank=True)
+    description = models.CharField(max_length=255, blank=True)
+    latitude = models.DecimalField(
+        max_digits=9, decimal_places=6,
+        validators=[MinValueValidator(-90), MaxValueValidator(90)],
+    )
+    longitude = models.DecimalField(
+        max_digits=9, decimal_places=6,
+        validators=[MinValueValidator(-180), MaxValueValidator(180)],
+    )
+
+    class Meta:
+        ordering = ["name"]
+
+    def __str__(self):
+        return f"{self.code} - {self.name}"

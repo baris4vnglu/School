@@ -1,0 +1,110 @@
+NEAR EAST UNIVERSITY - SOFTWARE ENGINEERING STUDENT HANDBOOK 2026-2027 (KNOWLEDGE BASE)
+Source: data/handbook/2026-2027_YAZILIM_MUHENDISLIGI_OGRENCI_EL_KITABI_TURKCE.pdf
+Faculty of Artificial Intelligence and Informatics, Department of Software Engineering.
+The articles below summarise the Turkish handbook in English. Each article ends with a short Turkish line.
+
+Article 101 - Software Engineering Degree and Graduation Requirements:
+Students who complete the program receive a Bachelor's Degree in Software Engineering.
+To graduate, a student must pass every course in the program curriculum with at least a DD or S grade.
+The student must also complete at least 240 ECTS credits and reach a CGPA of at least 2.00 out of 4.00.
+The program has 53 courses and 240 ECTS credits. It includes 11 elective courses, and 5 of them are technical electives (TS).
+The language of instruction is English, so every student must document their English proficiency.
+TR: Mezuniyet icin mufredattaki tum dersleri en az DD/S notu ile gecmek, en az 240 AKTS tamamlamak ve 4.00 uzerinden en az 2.00 genel not ortalamasina sahip olmak gerekir.
+
+Article 102 - Software Engineering Curriculum, Year 1 (Semesters 1 and 2):
+Semester 1 (Fall): KIM101 General Chemistry (5 ECTS), YZB102 Programming and Problem Solving (5 ECTS), ING101 English I (3 ECTS), MAT101 Calculus I (5 ECTS), MAT113 Linear Algebra (5 ECTS), FIZ101 General Physics I (5 ECTS), KAM100 Campus Orientation (2 ECTS). Total: 30 ECTS.
+Semester 2 (Spring): YZB108 Object Oriented Programming (6 ECTS), ING102 English II (3 ECTS), MAT102 Calculus II (6 ECTS), YZB104 Discrete Structures (5 ECTS), FIZ102 General Physics II (6 ECTS), KAR100 Career Planning (2 ECTS), SEC351 21st Century Skills (2 ECTS). Total: 30 ECTS.
+TR: Yazilim Muhendisligi 1. sinif (1. ve 2. donem) dersleri.
+
+Article 103 - Software Engineering Curriculum, Year 2 (Semesters 3 and 4):
+Semester 3 (Fall): YZB201 Data Structures and AI-Assisted Algorithms (6 ECTS), YZB001 Logic Design (6 ECTS), MAT201 Differential Equations (6 ECTS), YZM304 Software Requirements Analysis (elective, 4 ECTS), YZB003 Principles of Software Engineering (6 ECTS), KTK100 Cyprus History and Culture (2 ECTS). Total: 30 ECTS.
+Semester 4 (Spring): YZB203 Computer Organisation and Architecture (5 ECTS), YZB202 Database Systems (5 ECTS), YZM202 AI Assisted Software Construction (4 ECTS), ING201 Oral Communication Skills (3 ECTS), TUR101 Turkish Language I (2 ECTS), YZB427 Management for Engineers (elective, 5 ECTS), MAT251 Probability and Statistics (6 ECTS). Total: 30 ECTS.
+TR: Yazilim Muhendisligi 2. sinif (3. ve 4. donem) dersleri.
+
+Article 104 - Software Engineering Curriculum, Year 3 (Semesters 5 and 6):
+Semester 5 (Fall): YZB302 Operating Systems (6 ECTS), YZB408 Advanced Object Oriented Programming (5 ECTS), ING202 Academic Writing Skills (3 ECTS), YZM301 Software Design and Architecture (5 ECTS), YZB439 Occupational Health and Safety I (4 ECTS), AIT101 Ataturk's Principles and Reforms I (2 ECTS), TUR102 Turkish Language II (2 ECTS), one technical elective (3 ECTS). Total: 30 ECTS.
+Semester 6 (Spring): YZB303 Data Communications and Computer Networks (5 ECTS), YZB234 Human Computer Interaction (6 ECTS), YZM396 Advanced Object Oriented Programming II (5 ECTS), AIT102 Ataturk's Principles and Reforms II (2 ECTS), YZB429 Ethics in IT (elective, 6 ECTS), YZM299 Summer Training I (6 ECTS). Total: 30 ECTS.
+TR: Yazilim Muhendisligi 3. sinif (5. ve 6. donem) dersleri.
+
+Article 105 - Software Engineering Curriculum, Year 4 (Semesters 7 and 8):
+Semester 7 (Fall): YZB430 Principles of Information Security (elective, 6 ECTS), YZM491 Graduation Project I (5 ECTS), technical elective YZM488 Software Implementation (5 ECTS), YZM302 Software Quality Assurance and Testing (4 ECTS), YZB426 Economics for Engineers (elective, 5 ECTS), YZB005 Internet Programming (5 ECTS). Total: 30 ECTS.
+Semester 8 (Spring): technical elective YZM482 Software Engineering Trends (4 ECTS), YZM492 Graduation Project II (6 ECTS), YZB401 Project Management (elective, 6 ECTS), YZM399 Summer Training II (6 ECTS) and two more technical electives (4 ECTS each). Total: 30 ECTS.
+TR: Yazilim Muhendisligi 4. sinif (7. ve 8. donem) dersleri, bitirme projesi ve staj.
+
+Article 106 - Technical Elective Courses (TS):
+Students choose technical electives only from the program's elective list. A course that is not on the list does not count as an elective.
+The ECTS credit of an elective must be equal to or higher than the credit given in the curriculum.
+Department technical electives: YZM499 (YZM401) Software Project Management, YZM304 Software Requirements Analysis, YZM482 Software Engineering Trends, YZM488 Software Implementation, AIE204 Neural Computing and DAE020 Information Visualisation.
+Some other technical electives on the list: YZB431 E-Commerce, YZB412 Database Applications, YZB404 Artificial Neural Networks, YZB419 Image Processing, YZB417 Mobile Computing, YZB413 Introduction to Artificial Intelligence, YZB445 Introduction to Machine Learning, YZB461 Foundations of Generative AI, AIE306 Deep Learning and AIE303 Natural Language Processing.
+Restricted technical electives: YZB430, YZB427, YZB426 and YZB429. Non-technical electives: SEC351 and KTK100.
+TR: Teknik secmeli dersler yalnizca bolumun secmeli ders listesinden secilir.
+
+Article 107 - Assessment and Letter Grade Scale:
+Courses are usually assessed with face-to-face midterm and final exams. Some courses also use projects, presentations, homework, quizzes and group work.
+The instructor announces the assessment criteria at the start of the semester in the course syllabus. The course grade is the weighted average of all assessments.
+Letter grades: 90-100 AA (4.0), 85-89 BA (3.5), 80-84 BB (3.0), 75-79 CB (2.5), 70-74 CC (2.0), 60-69 DC (1.5), 50-59 DD (1.0), 0-49 FF (0.0).
+In undergraduate programs a student needs at least DD to pass a course. In courses outside the grade average, the student needs an S grade.
+TR: Not sistemi ve harf notlari: AA 90-100, BA 85-89, BB 80-84, CB 75-79, CC 70-74, DC 60-69, DD 50-59, FF 0-49. Lisansta gecme notu en az DD.
+
+Article 108 - Other Transcript Grades (I, S, U, P, NP, EX, NI, W, NA):
+I (Incomplete) is given when the student cannot finish the course work by the end of the semester for a reason the instructor accepts. The student must finish the missing work within one week after the grade deadline. In special cases the board can extend this until two weeks before the next semester. If the work is not finished, the I grade becomes FF or U.
+S means satisfactory and U means unsatisfactory in non-credit courses. P (Progress) and NP (No Progress) are used in non-credit courses that last more than one semester.
+EX means the student is exempt from the course. NI means the course is not included in the program and the grade average.
+NA is given to a student who does not meet the attendance requirement and loses the right to take the end-of-semester assessments. NA is not included in the grade average.
+TR: I, S, U, P, NP, EX, NI, W ve NA notlarinin anlamlari.
+
+Article 109 - Course Withdrawal (W Grade) in the Software Engineering Handbook:
+A student gets a W grade when they withdraw from a course after the add/drop period and within 10 weeks of the start of the semester.
+Withdrawal needs the academic advisor's recommendation and the instructor's permission.
+A student cannot withdraw from any course in the first two semesters of the program. A student cannot withdraw from the same course again after an earlier W.
+Undergraduate students can withdraw from at most four courses, and associate degree students from at most two courses.
+The student must take the withdrawn course again in the next semester it is offered.
+Last day for course withdrawal: 18 December 2026 (Fall) and 7 May 2027 (Spring).
+TR: Dersten cekilme (W notu) kurallari: ilk iki donemde cekilme yok, lisansta en fazla dort ders.
+
+Article 110 - Medical Reports and Make-up Exams:
+Medical reports from Near East University Hospital or a state hospital are accepted as an excuse.
+If a student misses an exam, the student must bring the medical report within 3 working days after the exam. Otherwise the student loses the right to take the make-up exam.
+Students follow the make-up exam schedule on the university announcements page or on the instructor's page. A student who misses an announced make-up exam loses the right to take it.
+Each course requires at least 70% participation. When a student retakes a course, the 70% rule applies again, but not for courses failed with FF.
+TR: Saglik raporu sinavdan sonra 3 is gunu icinde getirilmelidir; aksi halde mazeret sinavi hakki kaybedilir.
+
+Article 111 - Academic Calendar 2026-2027, Fall Semester:
+Course registration: 14 to 18 September 2026. Classes begin: 21 September 2026.
+Exemption exams for common courses: 29 September 2026 (English programs) and 1 October 2026 (Turkish programs).
+Last day for add/drop: 9 October 2026. Last day for late registration: 23 October 2026.
+Midterm exams: 7 to 13 November 2026. Public holidays: 29 October 2026, 15 November 2026 and 1 January 2027.
+Last day for course withdrawal: 18 December 2026. Last day of classes: 30 December 2026.
+Final exams: 4 to 13 January 2027. Last day for grade submission: 16 January 2027. Graduation ceremonies: 19 to 20 January 2027.
+TR: 2026 guz donemi akademik takvimi: ara sinavlar 7-13 Kasim 2026, final sinavlari 4-13 Ocak 2027.
+
+Article 112 - Academic Calendar, Spring 2027 Semester and Final Exams:
+Course registration: 3 to 5 February 2027. Classes begin: 8 February 2027.
+Last day for add/drop: 26 February 2027. Last day for late registration: 5 March 2027.
+Midterm exams: 5 to 10 April 2027. Public holidays: 9 to 11 March, 23 April, 1 May and 16 to 19 May 2027.
+Last day for course withdrawal: 7 May 2027. Last day of classes: 28 May 2027.
+Final exams: 31 May to 9 June 2027. Last day for grade submission and for summer school applications: 11 June 2027.
+Resit exams for annual programs: 15 to 18 June 2027. Graduation ceremonies: 21 to 25 June 2027.
+TR: 2027 bahar donemi akademik takvimi: ara sinavlar 5-10 Nisan 2027, final sinavlari 31 Mayis-9 Haziran 2027.
+
+Article 113 - Academic Calendar 2027, Summer Term:
+Course registration: 23 to 25 June 2027. Classes begin: 28 June 2027.
+Public holidays: 20 July and 1 August 2027. Last day of classes: 6 August 2027.
+Final exams: 9 to 14 August 2027. Last day for grade submission: 16 August 2027. The summer term ends on 17 August 2027.
+TR: 2027 yaz okulu takvimi: dersler 28 Haziran 2027'de baslar, finaller 9-14 Agustos 2027.
+
+Article 114 - Online Course Registration and Transfers:
+Course registration is online every semester at http://ogrsis.neu.edu.tr after the student pays the semester fee.
+The faculty secretariat gives each student a student ID number and a personal password for this system.
+After choosing courses online, the student needs the academic advisor's approval in the system. Students who have not paid their fees cannot use the online system.
+Course changes and withdrawals are only possible on the dates in the academic calendar, after talking to the academic advisor.
+Students who want a horizontal or vertical transfer apply to the Student Affairs Office. The Head of Department or Dean and an advisor review which earlier courses are equivalent.
+TR: Ders kaydi her donem ogrsis.neu.edu.tr uzerinden online yapilir ve danisman onayi gerekir.
+
+Article 115 - Student Affairs Office and Contact Information:
+The Student Affairs Office is on the first floor of the Faculty of Pharmacy building. It is open Monday to Friday, 08:00 to 17:00, and closed on public holidays.
+Students get the student certificate, transcript and exam entry documents there. The office also handles registration, transfers, student ID cards, academic leave and graduation documents.
+Phone: 0392 223 6464, extension 5377.
+Course materials, weekly content and course announcements are shared on UZEBIM: https://uzebim.neu.edu.tr/
+Students can contact instructors by their university e-mail or visit them in the office hours written on their doors. Academic staff information: https://aif.neu.edu.tr/academic/
+TR: Ogrenci Isleri Eczacilik Fakultesi binasinin 1. katindadir, hafta ici 08:00-17:00 aciktir.

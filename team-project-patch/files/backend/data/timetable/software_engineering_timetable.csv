@@ -1,0 +1,49 @@
+code,name,credits,day,start_time,end_time,classroom,instructor
+SWE301,Software Design and Architecture,4,Tuesday,16:30,17:30,EZ-0 D04,POLAWALE
+SWE301,Software Design and Architecture,4,Thursday,15:30,17:30,EZ-0 D04,POLAWALE
+SWE488,Software Implementation,3,Tuesday,09:30,11:30,VT-3 D02,POLAWALE
+SWE488,Software Implementation,3,Thursday,08:30,09:30,VT-4 D02,POLAWALE
+SWE491,Graduation Project I,3,Wednesday,08:30,10:30,VT-3 D02,RSALAMA
+SWE492,Graduation Project II,4,Monday,08:30,09:30,VT-2 D03,RSALAMA
+SWE492,Graduation Project II,4,Thursday,08:30,10:30,EZ-0 D05,RSALAMA
+YZB001,Logic Design,4,Monday,15:30,17:30,INO-106,KUYAR
+YZB001,Logic Design,4,Thursday,11:30,13:30,INO-105,KUYAR
+YZB003,Principles of Software Engineering,3,Wednesday,10:30,12:30,INO-105,NAHMADZADEH
+YZB003,Principles of Software Engineering,3,Friday,13:30,14:30,EZ-3 D01,NAHMADZADEH
+YZB004,Programming Languages I,3,Monday,08:30,10:30,INO-Central Computer Lab.201,UILHAN
+YZB004,Programming Languages I,3,Wednesday,09:30,10:30,INO-Central Computer Lab.201,UILHAN
+YZB005,Internet Programming,3,Tuesday,15:30,17:30,INO-Computer Lab. 104(LAB14),SILGI
+YZB005,Internet Programming,3,Friday,14:30,15:30,INO-Computer Lab. 104(LAB14),SILGI
+YZB102,Programming and Problem Solving,4,Monday,15:30,17:30,INO-Central Computer Lab.202,AILHAN
+YZB102,Programming and Problem Solving,4,Wednesday,11:30,13:30,INO-Central Computer Lab.202,AILHAN
+YZB104,Discrete Structures,3,Tuesday,13:30,15:30,INO-105,AILHAN
+YZB104,Discrete Structures,3,Friday,14:30,15:30,INO-105,AILHAN
+YZB108,Object Oriented Programming,3,Wednesday,12:30,14:30,INO-Central Computer Lab.201,SABIZADA
+YZB201,Data Structures and AI-Assisted Algorithms,4,Tuesday,11:30,13:30,INO-106,HALTIPARMAK
+YZB201,Data Structures and AI-Assisted Algorithms,4,Thursday,15:30,17:30,EZ-3 D01,HALTIPARMAK
+YZB234,Human Computer Interaction,3,Tuesday,09:30,10:30,EZ-2 D03,GASIKSOY
+YZB234,Human Computer Interaction,3,Thursday,08:30,10:30,VT-2 D03,GASIKSOY
+YZB302,Operating Systems,3,Monday,12:30,13:30,INO-Central Computer Lab.202,UILHAN
+YZB302,Operating Systems,3,Wednesday,15:30,17:30,INO-Central Computer Lab.202,UILHAN
+YZB406,System Programming,3,Tuesday,12:30,14:30,EZ-0 D05,COZKAN
+YZB406,System Programming,3,Wednesday,11:30,12:30,EZ-2 D03,COZKAN
+YZB408,Advanced Object Oriented Programming,3,Tuesday,14:30,15:30,EZ-2 D03,SILGI
+YZB408,Advanced Object Oriented Programming,3,Friday,08:30,10:30,EZ-0 D04,SILGI
+YZB412,Database Applications,3,Wednesday,10:30,11:30,VT-1 D03,COZKAN
+YZB412,Database Applications,3,Friday,12:30,14:30,VT-3 D02,COZKAN
+YZB413,Introduction to Artificial Intelligence,3,Monday,15:30,17:30,EZ-0 D03,HALTIPARMAK
+YZB413,Introduction to Artificial Intelligence,3,Thursday,08:30,09:30,EZ-3 D01,HALTIPARMAK
+YZB426,Economics for Engineers,3,Tuesday,08:30,09:30,INO-105,EABIYEVA
+YZB426,Economics for Engineers,3,Friday,08:30,10:30,EZ-3 D01,EABIYEVA
+YZB439,Occupational Health and Safety I,2,Friday,15:30,17:30,VT-4 D02,EABIYEVA
+YZB445,Introduction to Machine Learning,3,Tuesday,09:30,10:30,INO-105,BSEKEROGLU
+YZB445,Introduction to Machine Learning,3,Thursday,09:30,11:30,INO-105,BSEKEROGLU
+YZB452,Artificial Intelligence Applications,3,Tuesday,10:30,12:30,EZ-3 D01,COZKAN
+YZB452,Artificial Intelligence Applications,3,Thursday,13:30,14:30,INO-105,COZKAN
+YZM301,Software Design and Architecture,4,Tuesday,11:30,13:30,VT-4 D02,SILGI
+YZM301,Software Design and Architecture,4,Thursday,12:30,13:30,VT-4 D02,SILGI
+YZM488,Software Implementation,3,Monday,13:30,15:30,VT-4 D02,SILGI
+YZM488,Software Implementation,3,Wednesday,08:30,09:30,EZ-2 D03,SILGI
+YZM491,Graduation Project I,3,Tuesday,10:30,12:30,VT-2 D03,FALTURJMAN
+YZM492,Graduation Project II,4,Monday,11:30,13:30,EZ-0 D05,FALTURJMAN
+YZM492,Graduation Project II,4,Wednesday,16:30,17:30,VT-2 D03,FALTURJMAN

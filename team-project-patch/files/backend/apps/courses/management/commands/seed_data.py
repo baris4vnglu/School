@@ -9,7 +9,8 @@ from datetime import date
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand
 from django.db import transaction
-from apps.courses.models import Announcement, Course, Exam
+from apps.courses.models import Announcement, Building, Course, Exam
+from apps.courses.timetable import main_meetings, read_csv
 
 User = get_user_model()
 
@@ -136,6 +137,35 @@ ANNOUNCEMENTS = [
     ),
 ]
 
+# Campus map. `code` is the classroom prefix ("FE" for "FE-101", "AMFI" for "Amfi-2").
+# The points are approximate positions on the Near East University campus in
+# Nicosia; correct them in the Django admin (Buildings) with values from a map.
+TIMETABLE_COURSE_FIELDS = ["name", "instructor", "day", "start_time", "end_time", "classroom", "credits"]
+
+APPROXIMATE = "Approximate location."
+BUILDINGS = [
+    ("FE", "Faculty of Engineering", "Faculty of Engineering", 35.227200, 33.325200),
+    ("AI", "Artificial Intelligence Lab", "Faculty of Engineering", 35.227600, 33.325800),
+    ("EE", "Electrical & Electronics Labs", "Faculty of Engineering", 35.226800, 33.324600),
+    ("AMFI", "Amphitheatres (Amfi 1-3)", "Shared lecture halls", 35.226000, 33.326200),
+    ("LIB", "Grand Library", "Library", 35.226200, 33.327200),
+    ("REC", "Rectorate", "Administration", 35.225500, 33.328000),
+    ("ECON", "Faculty of Economics & Administrative Sciences", "Faculty of Economics", 35.228500, 33.326300),
+    ("LAW", "Faculty of Law", "Faculty of Law", 35.228000, 33.327500),
+    ("ARCH", "Faculty of Architecture", "Faculty of Architecture", 35.229000, 33.324800),
+    ("MED", "Faculty of Medicine", "Faculty of Medicine", 35.224500, 33.329800),
+    ("HOSP", "Near East University Hospital", "Hospital", 35.223800, 33.331000),
+    # Buildings used by Software Engineering classes in the 2026-2027 timetable.
+    ("EZ", "Faculty of Pharmacy (Eczacılık)", "Faculty of Pharmacy", 35.225000, 33.324000),
+    ("VT", "Faculty of Veterinary Medicine (Veterinerlik)", "Faculty of Veterinary Medicine", 35.229800, 33.323500),
+    ("INO", "Innovation and Information Technologies Centre", "Shared computer labs", 35.227900, 33.323800),
+]
+
+
+def classroom_building_code(classroom):
+    """"FE-101" -> "FE", "Amfi-2" -> "AMFI"."""
+    return classroom.split("-", 1)[0].strip().upper()
+
 
 class Command(BaseCommand):
     help = "Seeds initial SWE488 students, courses, exams, and announcements into SQLite."
@@ -162,6 +192,14 @@ class Command(BaseCommand):
             course, _ = Course.objects.get_or_create(code=data["code"], defaults=data)
             courses[data["code"]] = course
 
+        # Software Engineering courses from data/timetable (one weekly slot per course).
+        # Codes that already exist above, such as SWE488, keep their seeded values.
+        timetable_added = 0
+        for meeting in main_meetings(read_csv()):
+            data = {key: meeting[key] for key in TIMETABLE_COURSE_FIELDS}
+            _, created = Course.objects.get_or_create(code=meeting["code"], defaults=data)
+            timetable_added += created
+
         for code, exam_type, exam_date, exam_time, classroom, notes in EXAMS:
             self.seed_exam(
                 course=courses[code],
@@ -180,10 +218,23 @@ class Command(BaseCommand):
                 defaults={"content": content, "is_important": is_important},
             )
 
+        for code, name, faculty, latitude, longitude in BUILDINGS:
+            Building.objects.get_or_create(
+                code=code,
+                defaults={
+                    "name": name,
+                    "faculty": faculty,
+                    "description": APPROXIMATE,
+                    "latitude": latitude,
+                    "longitude": longitude,
+                },
+            )
+
         self.stdout.write(
             self.style.SUCCESS(
                 f"Successfully seeded {len(TEAM_MEMBERS)} team members (password: password123), "
-                f"{len(COURSES)} courses, {len(EXAMS)} exams and {len(ANNOUNCEMENTS)} announcements!"
+                f"{len(COURSES)} courses (+{timetable_added} from the timetable), {len(EXAMS)} exams, {len(ANNOUNCEMENTS)} announcements "
+                f"and {len(BUILDINGS)} campus buildings!"
             )
         )
 

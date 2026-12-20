@@ -9,8 +9,15 @@ from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from rest_framework import status
 from rest_framework.test import APITestCase
-from .management.commands.seed_data import ANNOUNCEMENTS, COURSES, EXAMS
-from .models import Announcement, Course, Exam
+from .management.commands.seed_data import (
+    ANNOUNCEMENTS,
+    BUILDINGS,
+    COURSES,
+    EXAMS,
+    classroom_building_code,
+)
+from .models import Announcement, Building, Course, Exam
+from .timetable import read_csv
 
 User = get_user_model()
 
@@ -182,8 +189,10 @@ class ListFilterTests(APITestCase):
 
     def test_courses_filter_by_day(self):
         data = self.list("/api/courses/", day="Wednesday")
-        self.assertEqual({item["code"] for item in data}, {"SWE488", "ECC201"})
-        self.assertEqual(len(self.list("/api/courses/", day=" wednesday ")), 2)
+        wednesday = set(Course.objects.filter(day="Wednesday").values_list("code", flat=True))
+        self.assertEqual({item["code"] for item in data}, wednesday)
+        self.assertTrue({"SWE488", "ECC201"} <= wednesday)
+        self.assertEqual(len(self.list("/api/courses/", day=" wednesday ")), len(wednesday))
 
     def test_courses_filter_by_day_and_code(self):
         self.assertEqual(self.list("/api/courses/", day="Monday", code="SWE488"), [])
@@ -239,7 +248,8 @@ class ListFilterTests(APITestCase):
 class SeedDataTests(APITestCase):
     def test_seed_creates_curriculum_exams_and_calendar(self):
         call_command("seed_data", stdout=StringIO())
-        self.assertEqual(Course.objects.count(), len(COURSES))
+        timetable_codes = {m["code"] for m in read_csv()} - {c["code"] for c in COURSES}
+        self.assertEqual(Course.objects.count(), len(COURSES) + len(timetable_codes))
         self.assertEqual(Exam.objects.count(), len(EXAMS))
         for code in ["SWE402", "ECC201", "MAT101"]:
             course = Course.objects.get(code=code)
@@ -342,3 +352,73 @@ class AdminPutExamTests(APITestCase):
         )
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assert_exam_unchanged()
+
+
+class CampusBuildingTests(APITestCase):
+    """Campus map API: /api/buildings/."""
+
+    def setUp(self):
+        self.building = Building.objects.create(
+            code="FE", name="Faculty of Engineering", latitude="35.227200", longitude="33.325200"
+        )
+        Building.objects.create(code="LIB", name="Grand Library", latitude="35.226200", longitude="33.327200")
+        self.student = User.objects.create_user(student_number="20230147", full_name="Rabia Basan", password="password123")
+        self.admin = User.objects.create_superuser(student_number="20220194", full_name="Admin", password="password123")
+
+    def test_anyone_can_list_buildings_with_coordinates(self):
+        response = self.client.get("/api/buildings/")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual([item["code"] for item in response.data], ["FE", "LIB"])
+        self.assertEqual(response.data[0]["latitude"], "35.227200")
+
+    def test_filter_by_code_is_case_insensitive(self):
+        response = self.client.get("/api/buildings/?code=fe")
+        self.assertEqual([item["name"] for item in response.data], ["Faculty of Engineering"])
+
+    def test_student_cannot_move_a_building(self):
+        self.client.force_authenticate(user=self.student)
+        response = self.client.patch(f"/api/buildings/{self.building.pk}/", {"latitude": "1"}, format="json")
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_admin_corrects_coordinates(self):
+        self.client.force_authenticate(user=self.admin)
+        response = self.client.patch(
+            f"/api/buildings/{self.building.pk}/",
+            {"latitude": "35.228100", "longitude": "33.324900"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.building.refresh_from_db()
+        self.assertEqual(str(self.building.latitude), "35.228100")
+
+    def test_admin_cannot_save_impossible_coordinates(self):
+        self.client.force_authenticate(user=self.admin)
+        response = self.client.patch(f"/api/buildings/{self.building.pk}/", {"latitude": "95"}, format="json")
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_admin_code_is_stored_upper_case(self):
+        self.client.force_authenticate(user=self.admin)
+        response = self.client.post(
+            "/api/buildings/",
+            {"code": " law ", "name": "Faculty of Law", "latitude": "35.228", "longitude": "33.3275"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(response.data["code"], "LAW")
+
+
+class SeedBuildingTests(APITestCase):
+    def test_every_seeded_classroom_has_a_building_on_the_map(self):
+        call_command("seed_data", stdout=StringIO())
+        self.assertEqual(Building.objects.count(), len(BUILDINGS))
+        codes = set(Building.objects.values_list("code", flat=True))
+        classrooms = list(Course.objects.values_list("classroom", flat=True)) + [exam[4] for exam in EXAMS]
+        missing = {room for room in classrooms if classroom_building_code(room) not in codes}
+        self.assertEqual(missing, set())
+
+    def test_reseed_keeps_admin_corrected_coordinates(self):
+        call_command("seed_data", stdout=StringIO())
+        Building.objects.filter(code="FE").update(latitude="35.230000")
+        call_command("seed_data", stdout=StringIO())
+        self.assertEqual(str(Building.objects.get(code="FE").latitude), "35.230000")
+        self.assertEqual(Building.objects.count(), len(BUILDINGS))
