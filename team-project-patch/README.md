@@ -4,7 +4,7 @@ Takım deposu: `ismailkaradayii/AI-Powered-University-Student-Assistant`
 Hedef dal: `feature/baris-courses-exams`
 
 Bu klasör, takım projesinin `main` dalının (yüklenen zip) üzerine yapılmış değişiklikleri içerir.
-Beş yama var, sırayla uygulanır:
+Altı yama var, sırayla uygulanır:
 
 1. `0001-...patch`: filtreler, örnek veriler, testler. Yalnızca `backend/apps/courses/` ve
    `docs/API_CONTRACT.md` değişir.
@@ -24,6 +24,12 @@ Beş yama var, sırayla uygulanır:
    build_timetable_csv` Excel'den `data/timetable/software_engineering_timetable.csv` üretir
    (26 ders, 48 ders saati). `seed_data` her ders için bir haftalık saati veritabanına ekler,
    haritaya EZ, VT ve INO binalarını ekler. SWE488 gibi zaten olan dersler değişmez.
+6. `0006-...patch`: chatbot ücretsiz Google Gemini Flash ile cevap yazabilir. `GEMINI_API_KEY`
+   ayarlanınca `rag_engine.py` bulunan maddeleri Gemini'ye verir (varsayılan model
+   `gemini-3.5-flash-lite`, soru başına yaklaşık 0,5–1 saniye). Cevap sorunun dilinde ve kısa olur,
+   "Article 18" kaynağını yazar. Anahtar yoksa ya da limit dolar, hata olur, 2,5 saniyede cevap
+   gelmezse chatbot eskisi gibi madde metnini gösterir. Testler gerçek API'yi çağırmaz.
+   **Bu Mustafa'nın dosyası, eklemeden önce ona haber ver.**
 
 ## Ne değişti?
 
@@ -41,7 +47,7 @@ Beş yama var, sırayla uygulanır:
 Google Maps'ten (noktaya sağ tık → koordinatı kopyala) alıp Django admin → Buildings ekranından
 düzeltebilirsin; `seed_data` tekrar çalışsa bile düzeltmeler korunur.
 
-Sonuç: `python manage.py test apps` ile 66 testin hepsi geçiyor (önceden 30).
+Sonuç: `python manage.py test apps` ile 69 testin hepsi geçiyor (önceden 30).
 `python ../tests/run_test_cases.py` ile TC-01…TC-05 de geçiyor.
 
 ## Nasıl eklenir? (Yol A: yama, önerilen)
@@ -54,7 +60,7 @@ cd AI-Powered-University-Student-Assistant
 git checkout feature/baris-courses-exams
 git merge origin/main            # dal eskiyse önce main'i al
 git am /YAMA/YOLU/000*.patch
-cd backend && python manage.py test apps   # 66 test geçmeli
+cd backend && python manage.py test apps   # 69 test geçmeli
 pip install -r requirements.txt            # openpyxl (sadece build_timetable_csv için)
 cd ../frontend && npm install               # leaflet paketi için
 cd .. && git push origin feature/baris-courses-exams
@@ -82,6 +88,13 @@ cd backend
 python manage.py migrate      # yeni indeksler ve Building tablosu
 python manage.py seed_data    # yeni dersler, sınavlar, duyurular ve binalar eklenir
 ```
+
+## Gemini'yi açmak
+
+1. https://aistudio.google.com adresinden ücretsiz API anahtarı al.
+2. `backend/.env` dosyasına `GEMINI_API_KEY=...` yaz. Vercel'de proje ayarlarına "sensitive"
+   ortam değişkeni olarak ekle. Anahtarı asla GitHub'a koyma.
+3. İsteğe bağlı: `LLM_MODEL` (model), `LLM_TIMEOUT_SECONDS` (bekleme süresi).
 
 ## Yeni ders programı gelirse
 
