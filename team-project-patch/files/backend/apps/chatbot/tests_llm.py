@@ -58,3 +58,31 @@ class GeminiModeTests(SimpleTestCase):
         answer, _ = generate_rag_answer("Devamsızlık kuralları nedir?")
 
         self.assertTrue(answer.startswith("According to Article 18"))
+
+
+@override_settings(**GEMINI)
+class GeminiCacheTests(SimpleTestCase):
+    def setUp(self):
+        from apps.chatbot.services import _cached_rag_answer
+
+        self.cached = _cached_rag_answer
+        self.cached.cache_clear()
+        self.addCleanup(self.cached.cache_clear)
+
+    @patch("openai.OpenAI")
+    def test_fallback_after_a_timeout_is_not_cached(self, client_class):
+        create = client_class.return_value.chat.completions.create
+        create.side_effect = [
+            RuntimeError("timeout"),
+            completion("Article 18'e göre en az %70 devam gerekir."),
+            AssertionError("the Gemini answer should come from the cache"),
+        ]
+
+        first, _ = self.cached("Devamsızlık kuralları nedir?")
+        second, _ = self.cached("Devamsızlık kuralları nedir?")
+        third, _ = self.cached("Devamsızlık kuralları nedir?")
+
+        self.assertTrue(first.startswith("According to Article 18"))
+        self.assertIn("%70", second)
+        self.assertEqual(third, second)
+        self.assertEqual(create.call_count, 2)

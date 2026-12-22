@@ -7,6 +7,7 @@ Owner: Mustafa Özgür Güdükboy (20220404)
 
 import logging
 import re
+import threading
 import unicodedata
 from math import sqrt
 from pathlib import Path
@@ -16,6 +17,14 @@ from pypdf import PdfReader
 
 
 logger = logging.getLogger(__name__)
+
+# Remembers, per thread, whether the last answer had to skip a configured LLM
+# (rate limit, error or timeout). Such answers should not be cached.
+_llm_state = threading.local()
+
+
+def last_answer_skipped_llm() -> bool:
+    return getattr(_llm_state, "skipped", False)
 
 STOP_WORDS = set(
     "what which how when where is are the for a an of in on to and or it can i my "
@@ -173,6 +182,8 @@ def generate_rag_answer(
     Otherwise, uses a deterministic local fallback.
     """
 
+    _llm_state.skipped = False
+
     matched_articles = retrieve_relevant_regulations(
         question,
         top_k=2
@@ -244,6 +255,8 @@ def generate_rag_answer(
 
         except Exception as error:
             logger.warning("LLM RAG unavailable (%s). Returning the source extract.", type(error).__name__)
+
+        _llm_state.skipped = True
 
     # Fast deterministic fallback for offline testing.
     primary = matched_articles[0]
