@@ -90,6 +90,12 @@ def test_backtest_does_not_see_the_future():
         ("Weaker dollar expected", 1),
         ("Central banks keep buying gold", 1),
         ("Outflows from gold ETFs continue", -1),
+        ("Gold slips as rate-hike bets persist after strong data", -1),
+        ("Fed may hike by 75 bps early next year", -1),
+        ("ECB to cut rates in March", 1),
+        ("Geopolitical tensions flare in the region", 1),
+        ("Geopolitical risk rises after the election", 1),
+        ("Five tools for geopolitical risk monitoring", 0),
         ("Rewards program for card users", 0),
         ("Warner Bros opens a new studio", 0),
     ],
@@ -121,6 +127,9 @@ def test_news_score():
     assert scored([fresh])[1] < scored(many)[1] < 0.8
     table, score = scored([fresh, old, (NOW, "Stronger dollar hits metals", "")])
     assert scenarios.by_event(table).sum() == pytest.approx(score)
+    mixed, _ = scored([(NOW, "Sticky inflation reinforces rate-hike bets", "")])
+    parts = scenarios.by_event(mixed)
+    assert parts["inflation_up"] > 0 > parts["rate_hike"]  # each event keeps its own direction
 
 
 def test_scenario_path():

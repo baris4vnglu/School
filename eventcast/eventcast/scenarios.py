@@ -11,21 +11,29 @@ ABOUT_GOLD = re.compile(r"\b(?:gold|bullion|xau|precious metals?)\b", re.I)
 FEW_NEWS = 3.0  # pulls the score towards 0 when there are only a few fresh headlines
 
 
-def impact(headline: str, polarity: float) -> tuple[float, dict[str, float], bool]:
-    """(push on gold from -1 to 1, events found, is the headline relevant)
+def _parts(headline: str, polarity: float) -> tuple[dict[str, float], float, float, bool]:
+    """(events found, weight of the events, weight of FinBERT's tone, is it about gold)
 
     FinBERT says whether news is good or bad in general. That is not the same as good for
     gold: "war escalates" is bad news but lifts gold. So known events decide first, and
-    FinBERT's polarity counts only when the headline is about gold itself.
+    FinBERT's tone counts only when the headline is about gold itself.
     """
     found = events.find(headline)
-    push = float(np.clip(sum(found.values()), -1, 1))
     about_gold = bool(ABOUT_GOLD.search(headline))
+    total = sum(found.values())
+    scale = 1 / max(1.0, abs(total))  # keeps the push between -1 and 1
     if found and about_gold:
-        return (push + polarity) / (1 + abs(polarity)), found, True  # neutral wording leaves the event as it is
+        both = 1 / (1 + abs(polarity))  # neutral wording leaves the event as it is
+        return found, both * scale, both, True
     if found:
-        return push, found, True
-    return (polarity if about_gold else 0.0), found, about_gold
+        return found, scale, 0.0, True
+    return found, 0.0, float(about_gold), about_gold
+
+
+def impact(headline: str, polarity: float) -> tuple[float, dict[str, float], bool]:
+    """(push on gold from -1 to 1, events found, is the headline relevant)"""
+    found, event_share, tone_share, relevant = _parts(headline, polarity)
+    return event_share * sum(found.values()) + tone_share * polarity, found, relevant
 
 
 def score_news(news: pd.DataFrame, sentiments: list, half_life: float = 3.0, now=None) -> tuple[pd.DataFrame, float]:
@@ -44,16 +52,17 @@ def score_news(news: pd.DataFrame, sentiments: list, half_life: float = 3.0, now
 
 
 def by_event(scored: pd.DataFrame) -> pd.Series:
-    """How much each event adds to the score, for the chart."""
+    """How much each event adds to the score, each with its own direction. Sums to the score."""
     total = scored["weight"].sum() + FEW_NEWS
     out: dict[str, float] = {}
     for _, row in scored.iterrows():
-        size = sum(abs(v) for v in row["events"].values())
-        for key, push in row["events"].items():
-            out[key] = out.get(key, 0.0) + row["impact"] * row["weight"] / total * abs(push) / size
-        if not row["events"] and row["weight"]:
-            out["gold_mood"] = out.get("gold_mood", 0.0) + row["impact"] * row["weight"] / total
-    return pd.Series(out, dtype=float).sort_values()
+        found, event_share, tone_share, _ = _parts(row["headline"], row["polarity"])
+        share = row["weight"] / total
+        for key, push in found.items():
+            out[key] = out.get(key, 0.0) + share * event_share * push
+        if tone_share and share:
+            out["gold_mood"] = out.get("gold_mood", 0.0) + share * tone_share * row["polarity"]
+    return pd.Series({k: v for k, v in out.items() if v}, dtype=float).sort_values()
 
 
 def scenario_score(keys: list[str], intensity: float) -> float:

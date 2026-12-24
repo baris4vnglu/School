@@ -65,11 +65,14 @@ Built-in monthly data, last 36 months (Dec 2023 – Nov 2026), forecasting one m
 | "The price stays the same" average error | 3.91% |
 | Inside the 80% range | 64% |
 
+With live daily prices (3 years of history, last 120 business days, measured on 24.12.2026), ARIMA's error was 1.16%
+against 1.15% for "the price stays the same", it got the direction right 53% of the time, and 78% of prices fell inside
+the 80% range. **On daily data ARIMA does not beat the simplest rule**, and the app says so.
+
 Read this carefully:
 
-- Monthly values are **averages** over the month. Averaging makes neighbouring months look alike, which helps ARIMA in this
-  test but could not be traded on. Daily data is the fair test, and there ARIMA often does no better than "the price stays the
-  same".
+- Monthly values are **averages** over the month. Averaging makes neighbouring months look alike, which helps ARIMA in the
+  monthly test. Daily data is the fair test.
 - Only 64% of prices fell inside the "80%" range. Gold has been wilder than its history, so treat the range as too narrow.
 - **The news effect is an assumption, not a measured result.** Its size is a slider. Testing it would need an archive of
   dated headlines.

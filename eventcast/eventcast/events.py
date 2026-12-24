@@ -18,12 +18,13 @@ class Event:
 
 
 _RATES = r"(?:interest[- ])?rates?"
+_BANK = r"\b(?:fed|federal reserve|ecb|central bank|boe|boj) (?:may |could |will |to |set to |expected to )?"
 EVENTS = [
-    Event("rate_cut", 0.8, "Faiz indirimi", "Rate cut", rf"\b{_RATES} cuts?\b|\bcut(?:s|ting)? {_RATES}|\blower(?:s|ing)? {_RATES}|\bdovish|\bmonetary easing"),
-    Event("rate_hike", -0.8, "Faiz artışı", "Rate hike", rf"\b{_RATES} (?:hikes?|increases?)\b|\b(?:hik|rais)(?:e|es|ing) {_RATES}|\bhawkish|\bhigher for longer"),
+    Event("rate_cut", 0.8, "Faiz indirimi", "Rate cut", rf"\b{_RATES}[- ]cuts?\b|{_BANK}cuts?\b|\bcut(?:s|ting)? {_RATES}|\blower(?:s|ing)? {_RATES}|\bdovish|\bmonetary easing"),
+    Event("rate_hike", -0.8, "Faiz artışı", "Rate hike", rf"\b{_RATES}[- ](?:hikes?|increases?)\b|{_BANK}(?:hikes?|raises?)\b|\b(?:hik|rais)(?:e|es|ing) {_RATES}|\bhawkish|\bhigher for longer"),
     Event("inflation_up", 0.5, "Enflasyon yükseliyor", "Inflation rising", r"\binflation (?:\w+ )?(?:ris|jump|accelerat|surg|climb|heat|hotter)\w*|\b(?:hot|hotter|rising|higher|sticky) inflation"),
     Event("inflation_down", -0.3, "Enflasyon düşüyor", "Inflation cooling", r"\binflation (?:\w+ )?(?:cool|slow|eas|fall|drop)\w*|\b(?:cooler|cooling|lower|falling) inflation"),
-    Event("conflict", 0.8, "Savaş / jeopolitik gerilim", "War / geopolitical tension", r"\bwars?\b|\bmissiles?\b|\binvasion|\binvades?\b|\bair ?strikes?\b|\bmilitary (?:strike|action|conflict)|\bgeopolitical (?:tension|risk)s?|\bconflict\b|\btensions (?:rise|flare|escalate|mount)"),
+    Event("conflict", 0.8, "Savaş / jeopolitik gerilim", "War / geopolitical tension", r"\bwars?\b|\bmissiles?\b|\binvasion|\binvades?\b|\bair ?strikes?\b|\bmilitary (?:strike|action|conflict)|\bgeopolitical tensions?\b|\bgeopolitical risks? (?:ris|grow|mount|escalat|jump|increas)\w*|\bconflict\b|\btensions (?:rise|flare|escalate|mount)"),
     Event("peace", -0.6, "Ateşkes / barış", "Ceasefire / peace", r"\bcease-?fire|\bpeace (?:deal|talks|agreement|plan)|\btruce|\bde-?escalat\w+|\btensions (?:ease|cool)"),
     Event("dollar_up", -0.6, "Dolar güçleniyor", "Dollar stronger", r"\bdollar (?:index )?(?:ris|gain|strengthen|climb|rall|firm|jump|surg)\w*|\b(?:stronger|firmer|strong) (?:us |u\.s\. )?dollar"),
     Event("dollar_down", 0.6, "Dolar zayıflıyor", "Dollar weaker", r"\bdollar (?:index )?(?:fall|slip|weaken|drop|slid|eas|declin|retreat)\w*|\b(?:weaker|softer|weak) (?:us |u\.s\. )?dollar"),
