@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Home Assistant</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <h1>AI Home Assistant</h1>
+  <div class="tools">
+    <span id="ai" class="ai" role="status"></span>
+    <button id="lang" class="quiet" type="button"></button>
+    <button id="openHome" class="quiet" type="button" data-t="myHome"></button>
+  </div>
+</header>
+
+<main>
+  <form id="form" class="ask">
+    <h2 data-t="title"></h2>
+    <fieldset>
+      <legend data-t="which"></legend>
+      <div id="appliances" class="picker"></div>
+    </fieldset>
+
+    <div class="block">
+      <span class="label" data-t="photo"></span>
+      <label id="drop" class="drop">
+        <input id="file" type="file" accept="image/*">
+        <img id="preview" alt="" hidden>
+        <span id="dropText" data-t="drop"></span>
+      </label>
+      <div class="row">
+        <button id="removePhoto" type="button" class="link" data-t="removePhoto" hidden></button>
+        <span id="samples" class="samples"></span>
+      </div>
+    </div>
+
+    <label class="block"><span class="label" data-t="need"></span>
+      <textarea id="text" rows="3" maxlength="1000"></textarea>
+    </label>
+
+    <div id="fields" class="fields"></div>
+    <button id="go" class="primary" type="submit"></button>
+    <p id="error" class="error" role="alert" hidden></p>
+  </form>
+
+  <section id="result" class="result" aria-live="polite">
+    <div id="empty" class="empty">
+      <p data-t="emptyTitle"></p>
+      <ul id="examples"></ul>
+    </div>
+    <div id="guide" hidden></div>
+    <form id="chat" class="chat" hidden>
+      <h3 data-t="chatTitle"></h3>
+      <div id="log"></div>
+      <div class="chatRow">
+        <input id="question" maxlength="1000" autocomplete="off">
+        <button type="submit" data-t="send"></button>
+      </div>
+    </form>
+  </section>
+</main>
+
+<dialog id="home">
+  <form method="dialog">
+    <h2 data-t="myHome"></h2>
+    <p class="muted" data-t="homeHint"></p>
+    <label><span class="label" data-t="watts"></span><input id="watts" type="number" min="400" max="1500" step="50"></label>
+    <label><span class="label" data-t="water"></span>
+      <select id="water"><option value="soft"></option><option value="medium"></option><option value="hard"></option></select></label>
+    <label class="check"><input id="sensitive" type="checkbox"><span data-t="sensitive"></span></label>
+    <label class="check"><input id="eco" type="checkbox"><span data-t="eco"></span></label>
+    <label><span class="label" data-t="key"></span><input id="key" type="password" autocomplete="off" spellcheck="false"></label>
+    <p class="muted" data-t="keyHint"></p>
+    <button class="primary" data-t="save"></button>
+  </form>
+</dialog>
+<script src="/static/app.js"></script>
+</body>
+</html>

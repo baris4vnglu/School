@@ -1,0 +1,17 @@
+[browser]
+gatherUsageStats = false
+
+[server]
+showEmailPrompt = false
+
+[theme.light]
+primaryColor = "#8a6100"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f6f4ef"
+textColor = "#191919"
+
+[theme.dark]
+primaryColor = "#f0b429"
+backgroundColor = "#191919"
+secondaryBackgroundColor = "#232220"
+textColor = "#efefef"
