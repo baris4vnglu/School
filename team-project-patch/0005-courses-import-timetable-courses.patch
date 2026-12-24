@@ -1,0 +1,506 @@
+From 64590e273e483fff9256f8fe1e5939e825672363 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?Bar=C4=B1=C5=9F=20Avano=C4=9Flu?=
+ <166416246+baris4vnglu@users.noreply.github.com>
+Date: Sun, 20 Dec 2026 20:29:45 +0000
+Subject: [PATCH 2/2] courses: import software engineering classes from the
+ campus timetable
+
+build_timetable_csv extracts SE meetings from data/timetable/timetable.xlsx
+into a CSV. seed_data adds one weekly slot per course from that CSV and
+the EZ, VT and INO buildings for the map. Existing seeded courses keep
+their values.
+---
+ .../commands/build_timetable_csv.py           |  32 +++
+ .../courses/management/commands/seed_data.py  |  17 +-
+ backend/apps/courses/tests.py                 |  12 +-
+ backend/apps/courses/tests_timetable.py       |  73 +++++++
+ backend/apps/courses/timetable.py             | 189 ++++++++++++++++++
+ .../software_engineering_timetable.csv        |  49 +++++
+ backend/requirements.txt                      |   1 +
+ 7 files changed, 368 insertions(+), 5 deletions(-)
+ create mode 100644 backend/apps/courses/management/commands/build_timetable_csv.py
+ create mode 100644 backend/apps/courses/tests_timetable.py
+ create mode 100644 backend/apps/courses/timetable.py
+ create mode 100644 backend/data/timetable/software_engineering_timetable.csv
+
+diff --git a/backend/apps/courses/management/commands/build_timetable_csv.py b/backend/apps/courses/management/commands/build_timetable_csv.py
+new file mode 100644
+index 0000000..db511c1
+--- /dev/null
++++ b/backend/apps/courses/management/commands/build_timetable_csv.py
+@@ -0,0 +1,32 @@
++"""
++Rebuilds data/timetable/software_engineering_timetable.csv from timetable.xlsx.
++Owner: Barış Avanoğlu (20220194)
++
++Run it again whenever the university publishes a new timetable:
++    python manage.py build_timetable_csv
++"""
++from django.core.management.base import BaseCommand, CommandError
++
++from apps.courses import timetable
++
++
++class Command(BaseCommand):
++    help = "Extracts Software Engineering class meetings from the room timetable into a CSV."
++
++    def add_arguments(self, parser):
++        parser.add_argument("--xlsx", default=str(timetable.TIMETABLE_XLSX))
++        parser.add_argument("--csv", default=str(timetable.TIMETABLE_CSV))
++
++    def handle(self, *args, **options):
++        try:
++            meetings = timetable.read_xlsx(options["xlsx"])
++        except ImportError as error:
++            raise CommandError("openpyxl is required: pip install -r requirements.txt") from error
++        except FileNotFoundError as error:
++            raise CommandError(f"Timetable not found: {options['xlsx']}") from error
++
++        timetable.write_csv(meetings, options["csv"])
++        courses = len({meeting["code"] for meeting in meetings})
++        self.stdout.write(
++            self.style.SUCCESS(f"Wrote {len(meetings)} class meetings for {courses} courses to {options['csv']}")
++        )
+diff --git a/backend/apps/courses/management/commands/seed_data.py b/backend/apps/courses/management/commands/seed_data.py
+index 04d6c98..7ad47b5 100644
+--- a/backend/apps/courses/management/commands/seed_data.py
++++ b/backend/apps/courses/management/commands/seed_data.py
+@@ -10,6 +10,7 @@ from django.contrib.auth import get_user_model
+ from django.core.management.base import BaseCommand
+ from django.db import transaction
+ from apps.courses.models import Announcement, Building, Course, Exam
++from apps.courses.timetable import main_meetings, read_csv
+ 
+ User = get_user_model()
+ 
+@@ -139,6 +140,8 @@ ANNOUNCEMENTS = [
+ # Campus map. `code` is the classroom prefix ("FE" for "FE-101", "AMFI" for "Amfi-2").
+ # The points are approximate positions on the Near East University campus in
+ # Nicosia; correct them in the Django admin (Buildings) with values from a map.
++TIMETABLE_COURSE_FIELDS = ["name", "instructor", "day", "start_time", "end_time", "classroom", "credits"]
++
+ APPROXIMATE = "Approximate location."
+ BUILDINGS = [
+     ("FE", "Faculty of Engineering", "Faculty of Engineering", 35.227200, 33.325200),
+@@ -152,6 +155,10 @@ BUILDINGS = [
+     ("ARCH", "Faculty of Architecture", "Faculty of Architecture", 35.229000, 33.324800),
+     ("MED", "Faculty of Medicine", "Faculty of Medicine", 35.224500, 33.329800),
+     ("HOSP", "Near East University Hospital", "Hospital", 35.223800, 33.331000),
++    # Buildings used by Software Engineering classes in the 2026-2027 timetable.
++    ("EZ", "Faculty of Pharmacy (Eczacılık)", "Faculty of Pharmacy", 35.225000, 33.324000),
++    ("VT", "Faculty of Veterinary Medicine (Veterinerlik)", "Faculty of Veterinary Medicine", 35.229800, 33.323500),
++    ("INO", "Innovation and Information Technologies Centre", "Shared computer labs", 35.227900, 33.323800),
+ ]
+ 
+ 
+@@ -185,6 +192,14 @@ class Command(BaseCommand):
+             course, _ = Course.objects.get_or_create(code=data["code"], defaults=data)
+             courses[data["code"]] = course
+ 
++        # Software Engineering courses from data/timetable (one weekly slot per course).
++        # Codes that already exist above, such as SWE488, keep their seeded values.
++        timetable_added = 0
++        for meeting in main_meetings(read_csv()):
++            data = {key: meeting[key] for key in TIMETABLE_COURSE_FIELDS}
++            _, created = Course.objects.get_or_create(code=meeting["code"], defaults=data)
++            timetable_added += created
++
+         for code, exam_type, exam_date, exam_time, classroom, notes in EXAMS:
+             self.seed_exam(
+                 course=courses[code],
+@@ -218,7 +233,7 @@ class Command(BaseCommand):
+         self.stdout.write(
+             self.style.SUCCESS(
+                 f"Successfully seeded {len(TEAM_MEMBERS)} team members (password: password123), "
+-                f"{len(COURSES)} courses, {len(EXAMS)} exams, {len(ANNOUNCEMENTS)} announcements "
++                f"{len(COURSES)} courses (+{timetable_added} from the timetable), {len(EXAMS)} exams, {len(ANNOUNCEMENTS)} announcements "
+                 f"and {len(BUILDINGS)} campus buildings!"
+             )
+         )
+diff --git a/backend/apps/courses/tests.py b/backend/apps/courses/tests.py
+index e759e4d..30667ba 100644
+--- a/backend/apps/courses/tests.py
++++ b/backend/apps/courses/tests.py
+@@ -17,6 +17,7 @@ from .management.commands.seed_data import (
+     classroom_building_code,
+ )
+ from .models import Announcement, Building, Course, Exam
++from .timetable import read_csv
+ 
+ User = get_user_model()
+ 
+@@ -188,8 +189,10 @@ class ListFilterTests(APITestCase):
+ 
+     def test_courses_filter_by_day(self):
+         data = self.list("/api/courses/", day="Wednesday")
+-        self.assertEqual({item["code"] for item in data}, {"SWE488", "ECC201"})
+-        self.assertEqual(len(self.list("/api/courses/", day=" wednesday ")), 2)
++        wednesday = set(Course.objects.filter(day="Wednesday").values_list("code", flat=True))
++        self.assertEqual({item["code"] for item in data}, wednesday)
++        self.assertTrue({"SWE488", "ECC201"} <= wednesday)
++        self.assertEqual(len(self.list("/api/courses/", day=" wednesday ")), len(wednesday))
+ 
+     def test_courses_filter_by_day_and_code(self):
+         self.assertEqual(self.list("/api/courses/", day="Monday", code="SWE488"), [])
+@@ -245,7 +248,8 @@ class ListFilterTests(APITestCase):
+ class SeedDataTests(APITestCase):
+     def test_seed_creates_curriculum_exams_and_calendar(self):
+         call_command("seed_data", stdout=StringIO())
+-        self.assertEqual(Course.objects.count(), len(COURSES))
++        timetable_codes = {m["code"] for m in read_csv()} - {c["code"] for c in COURSES}
++        self.assertEqual(Course.objects.count(), len(COURSES) + len(timetable_codes))
+         self.assertEqual(Exam.objects.count(), len(EXAMS))
+         for code in ["SWE402", "ECC201", "MAT101"]:
+             course = Course.objects.get(code=code)
+@@ -408,7 +412,7 @@ class SeedBuildingTests(APITestCase):
+         call_command("seed_data", stdout=StringIO())
+         self.assertEqual(Building.objects.count(), len(BUILDINGS))
+         codes = set(Building.objects.values_list("code", flat=True))
+-        classrooms = [course["classroom"] for course in COURSES] + [exam[4] for exam in EXAMS]
++        classrooms = list(Course.objects.values_list("classroom", flat=True)) + [exam[4] for exam in EXAMS]
+         missing = {room for room in classrooms if classroom_building_code(room) not in codes}
+         self.assertEqual(missing, set())
+ 
+diff --git a/backend/apps/courses/tests_timetable.py b/backend/apps/courses/tests_timetable.py
+new file mode 100644
+index 0000000..b5ee77c
+--- /dev/null
++++ b/backend/apps/courses/tests_timetable.py
+@@ -0,0 +1,73 @@
++"""
++Tests for the Software Engineering timetable import (data/timetable).
++Owner: Barış Avanoğlu (20220194)
++"""
++from io import StringIO
++from pathlib import Path
++from tempfile import TemporaryDirectory
++
++from django.core.management import call_command
++from django.test import SimpleTestCase, TestCase
++
++from . import timetable
++from .models import Course
++
++M, T, S = "PAZARTESİ     (MONDAY)", "SALI     (TUESDAY)", "CUMARTESİ (SATURDAY)"
++GRID = [
++    ["Güncelleme tarih ve saati: 22/09/2026"],
++    ["SALON", "KAPASİTE", "BEYAZ TAHTA", "PROJEKSİYON", M, M, M, T, S],
++    [None, None, None, None, "8:30-09:30", "09:30-10:30", "10:30-11:30", "8:30-09:30", "8:30-09:30"],
++    ["Eczacılık EZ 0 D03", 40, "VAR", "VAR", "YZB413 HALTIPARMAK", "YZB413 HALTIPARMAK", "X", None, "YZB413 HALTIPARMAK"],
++    ["Inovasyon 105", 60, "VAR", "VAR", "MAT101 SOMEONE", None, "YZB426+MOD426 EABIYEVA", "YZB426+MOD426 EABIYEVA", None],
++]
++
++
++class TimetableParserTests(SimpleTestCase):
++    def test_classroom_names_use_the_map_building_codes(self):
++        self.assertEqual(timetable.classroom_name("Eczacılık EZ 0 D03"), "EZ-0 D03")
++        self.assertEqual(timetable.classroom_name("Inovasyon 105"), "INO-105")
++
++    def test_cell_gives_codes_and_instructor(self):
++        self.assertEqual(timetable.parse_cell("YZB426+MOD426 EABIYEVA"), (["YZB426", "MOD426"], "EABIYEVA"))
++        self.assertEqual(timetable.parse_cell("X"), ([], ""))
++
++    def test_grid_keeps_software_engineering_weekday_blocks_only(self):
++        meetings = timetable.parse_rows(GRID)
++        simple = [(m["code"], m["day"], m["start_time"], m["end_time"], m["classroom"]) for m in meetings]
++        self.assertEqual(
++            simple,
++            [
++                ("YZB413", "Monday", "08:30", "10:30", "EZ-0 D03"),
++                ("YZB426", "Monday", "10:30", "11:30", "INO-105"),
++                ("YZB426", "Tuesday", "08:30", "09:30", "INO-105"),
++            ],
++        )
++        self.assertEqual(meetings[0]["name"], "Introduction to Artificial Intelligence")
++
++    def test_main_meeting_is_the_longest_block(self):
++        meetings = timetable.parse_rows(GRID)
++        main = {m["code"]: m for m in timetable.main_meetings(meetings)}
++        self.assertEqual(main["YZB413"]["end_time"], "10:30")
++        self.assertEqual(main["YZB426"]["day"], "Monday")
++
++    def test_csv_round_trip(self):
++        meetings = timetable.parse_rows(GRID)
++        with TemporaryDirectory() as folder:
++            path = Path(folder) / "out.csv"
++            timetable.write_csv(meetings, path)
++            self.assertEqual(timetable.read_csv(path), meetings)
++            self.assertEqual(timetable.read_csv(Path(folder) / "missing.csv"), [])
++
++    def test_committed_csv_matches_the_xlsx(self):
++        self.assertEqual(timetable.read_csv(), timetable.read_xlsx())
++
++
++class TimetableSeedTests(TestCase):
++    def test_seed_adds_timetable_courses_and_keeps_swe488(self):
++        call_command("seed_data", stdout=StringIO())
++        self.assertEqual(Course.objects.get(code="SWE488").classroom, "FE-101")
++        course = Course.objects.get(code="YZB102")
++        self.assertEqual(
++            (course.day, course.start_time, course.end_time, course.classroom, course.instructor),
++            ("Monday", "15:30", "17:30", "INO-Central Computer Lab.202", "AILHAN"),
++        )
+diff --git a/backend/apps/courses/timetable.py b/backend/apps/courses/timetable.py
+new file mode 100644
+index 0000000..d6fb714
+--- /dev/null
++++ b/backend/apps/courses/timetable.py
+@@ -0,0 +1,189 @@
++"""
++Software Engineering courses from the university room timetable.
++Owner: Barış Avanoğlu (20220194)
++
++The room timetable (data/timetable/timetable.xlsx) has one row per room and
++one column per one-hour slot. `build_timetable_csv` turns it into a small CSV
++with one row per class meeting of a Software Engineering course. `seed_data`
++reads that CSV, so the server never needs the Excel file or openpyxl.
++"""
++import csv
++import re
++from pathlib import Path
++
++from django.conf import settings
++
++TIMETABLE_DIR = Path(settings.BASE_DIR) / "data" / "timetable"
++TIMETABLE_XLSX = TIMETABLE_DIR / "timetable.xlsx"
++TIMETABLE_CSV = TIMETABLE_DIR / "software_engineering_timetable.csv"
++CSV_FIELDS = ["code", "name", "credits", "day", "start_time", "end_time", "classroom", "instructor"]
++
++# English names and local credits from the 2026-2027 Software Engineering
++# student handbook (data/handbook). The SWE codes are the English-taught
++# sections; their names are taken from the YZM course with the same number.
++SOFTWARE_ENGINEERING_COURSES = {
++    "YZB001": ("Logic Design", 4),
++    "YZB003": ("Principles of Software Engineering", 3),
++    "YZB004": ("Programming Languages I", 3),
++    "YZB005": ("Internet Programming", 3),
++    "YZB102": ("Programming and Problem Solving", 4),
++    "YZB104": ("Discrete Structures", 3),
++    "YZB108": ("Object Oriented Programming", 3),
++    "YZB201": ("Data Structures and AI-Assisted Algorithms", 4),
++    "YZB234": ("Human Computer Interaction", 3),
++    "YZB302": ("Operating Systems", 3),
++    "YZB406": ("System Programming", 3),
++    "YZB408": ("Advanced Object Oriented Programming", 3),
++    "YZB412": ("Database Applications", 3),
++    "YZB413": ("Introduction to Artificial Intelligence", 3),
++    "YZB426": ("Economics for Engineers", 3),
++    "YZB439": ("Occupational Health and Safety I", 2),
++    "YZB445": ("Introduction to Machine Learning", 3),
++    "YZB452": ("Artificial Intelligence Applications", 3),
++    "YZM301": ("Software Design and Architecture", 4),
++    "YZM488": ("Software Implementation", 3),
++    "YZM491": ("Graduation Project I", 3),
++    "YZM492": ("Graduation Project II", 4),
++    "SWE301": ("Software Design and Architecture", 4),
++    "SWE488": ("Software Implementation", 3),
++    "SWE491": ("Graduation Project I", 3),
++    "SWE492": ("Graduation Project II", 4),
++}
++
++WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]
++
++# Timetable building name -> campus map building code.
++TIMETABLE_BUILDINGS = {"ECZACILIK": "EZ", "VETERINERLIK": "VT", "INOVASYON": "INO"}
++
++CODE_PATTERN = re.compile(r"\b([A-Z]{2,4}\d{3})[A-Z]?\b")
++
++
++def _day(header):
++    """"PAZARTESİ     (MONDAY)" -> "Monday"."""
++    match = re.search(r"\(([A-Z]+)\)", str(header or ""))
++    return match.group(1).title() if match else None
++
++
++def _hour(text):
++    """"8:30" -> "08:30"."""
++    hours, minutes = text.strip().split(":")
++    return f"{int(hours):02d}:{minutes}"
++
++
++def _ascii_upper(text):
++    return text.upper().translate(str.maketrans("İIŞĞÜÖÇ", "IISGUOC"))
++
++
++def classroom_name(room):
++    """"Eczacılık EZ 0 D03" -> "EZ-0 D03", "Inovasyon 105" -> "INO-105"."""
++    parts = room.split()
++    if not parts:
++        return ""
++    building = _ascii_upper(parts[0])
++    code = TIMETABLE_BUILDINGS.get(building, building[:4])
++    rest = parts[1:]
++    if rest and _ascii_upper(rest[0]) == code:
++        rest = rest[1:]
++    return f"{code}-{' '.join(rest)}" if rest else code
++
++
++def parse_cell(value):
++    """"YZB426+MOD426 EABIYEVA" -> (["YZB426", "MOD426"], "EABIYEVA")."""
++    text = str(value or "").strip()
++    if not text or text.upper() == "X":
++        return [], ""
++    codes = CODE_PATTERN.findall(text.split()[0])
++    instructor = text.split()[-1] if len(text.split()) > 1 else ""
++    return codes, instructor
++
++
++def parse_rows(rows):
++    """Turns timetable rows (header rows included) into class meetings."""
++    rows = [list(row) for row in rows]
++    header = next(i for i, row in enumerate(rows) if row and str(row[0] or "").strip().upper() == "SALON")
++    days = [_day(value) for value in rows[header]]
++    slots = [str(value or "") for value in rows[header + 1]]
++
++    meetings = []
++    for row in rows[header + 2:]:
++        room = str(row[0] or "").strip()
++        if not room:
++            continue
++        open_block = None
++        for col in range(4, len(row)):
++            day, slot = days[col] if col < len(days) else None, slots[col] if col < len(slots) else ""
++            codes, instructor = parse_cell(row[col])
++            known = [code for code in codes if code in SOFTWARE_ENGINEERING_COURSES]
++            if day not in WEEKDAYS or "-" not in slot or not known:
++                open_block = None
++                continue
++            start, end = (_hour(part) for part in slot.split("-"))
++            key = (day, str(row[col]).strip())
++            if open_block and open_block["key"] == key and open_block["end"] == start:
++                for meeting in open_block["meetings"]:
++                    meeting["end_time"] = end
++                open_block["end"] = end
++                continue
++            open_block = {"key": key, "end": end, "meetings": []}
++            for code in known:
++                name, credits = SOFTWARE_ENGINEERING_COURSES[code]
++                meeting = {
++                    "code": code,
++                    "name": name,
++                    "credits": credits,
++                    "day": day,
++                    "start_time": start,
++                    "end_time": end,
++                    "classroom": classroom_name(room),
++                    "instructor": instructor,
++                }
++                open_block["meetings"].append(meeting)
++                meetings.append(meeting)
++
++    order = {day: i for i, day in enumerate(WEEKDAYS)}
++    meetings.sort(key=lambda m: (m["code"], order[m["day"]], m["start_time"]))
++    return meetings
++
++
++def read_xlsx(path=TIMETABLE_XLSX):
++    from openpyxl import load_workbook  # only needed to rebuild the CSV
++
++    sheet = load_workbook(path, read_only=True, data_only=True).active
++    return parse_rows(sheet.iter_rows(values_only=True))
++
++
++def write_csv(meetings, path=TIMETABLE_CSV):
++    with open(path, "w", newline="", encoding="utf-8") as handle:
++        writer = csv.DictWriter(handle, fieldnames=CSV_FIELDS, lineterminator="\n")
++        writer.writeheader()
++        writer.writerows(meetings)
++
++
++def read_csv(path=TIMETABLE_CSV):
++    if not Path(path).exists():
++        return []
++    with open(path, newline="", encoding="utf-8") as handle:
++        return [dict(row, credits=int(row["credits"])) for row in csv.DictReader(handle)]
++
++
++def _minutes(hhmm):
++    hours, minutes = hhmm.split(":")
++    return int(hours) * 60 + int(minutes)
++
++
++def main_meetings(meetings):
++    """One meeting per course: the longest one, and the earliest in the week on a tie.
++
++    The Course model stores one weekly slot, so the other meetings stay in the CSV.
++    """
++    order = {day: i for i, day in enumerate(WEEKDAYS)}
++    best = {}
++    for meeting in meetings:
++        rank = (
++            -(_minutes(meeting["end_time"]) - _minutes(meeting["start_time"])),
++            order[meeting["day"]],
++            meeting["start_time"],
++        )
++        if meeting["code"] not in best or rank < best[meeting["code"]][0]:
++            best[meeting["code"]] = (rank, meeting)
++    return [meeting for _, meeting in sorted(best.values(), key=lambda item: item[1]["code"])]
+diff --git a/backend/data/timetable/software_engineering_timetable.csv b/backend/data/timetable/software_engineering_timetable.csv
+new file mode 100644
+index 0000000..1a06c7f
+--- /dev/null
++++ b/backend/data/timetable/software_engineering_timetable.csv
+@@ -0,0 +1,49 @@
++code,name,credits,day,start_time,end_time,classroom,instructor
++SWE301,Software Design and Architecture,4,Tuesday,16:30,17:30,EZ-0 D04,POLAWALE
++SWE301,Software Design and Architecture,4,Thursday,15:30,17:30,EZ-0 D04,POLAWALE
++SWE488,Software Implementation,3,Tuesday,09:30,11:30,VT-3 D02,POLAWALE
++SWE488,Software Implementation,3,Thursday,08:30,09:30,VT-4 D02,POLAWALE
++SWE491,Graduation Project I,3,Wednesday,08:30,10:30,VT-3 D02,RSALAMA
++SWE492,Graduation Project II,4,Monday,08:30,09:30,VT-2 D03,RSALAMA
++SWE492,Graduation Project II,4,Thursday,08:30,10:30,EZ-0 D05,RSALAMA
++YZB001,Logic Design,4,Monday,15:30,17:30,INO-106,KUYAR
++YZB001,Logic Design,4,Thursday,11:30,13:30,INO-105,KUYAR
++YZB003,Principles of Software Engineering,3,Wednesday,10:30,12:30,INO-105,NAHMADZADEH
++YZB003,Principles of Software Engineering,3,Friday,13:30,14:30,EZ-3 D01,NAHMADZADEH
++YZB004,Programming Languages I,3,Monday,08:30,10:30,INO-Central Computer Lab.201,UILHAN
++YZB004,Programming Languages I,3,Wednesday,09:30,10:30,INO-Central Computer Lab.201,UILHAN
++YZB005,Internet Programming,3,Tuesday,15:30,17:30,INO-Computer Lab. 104(LAB14),SILGI
++YZB005,Internet Programming,3,Friday,14:30,15:30,INO-Computer Lab. 104(LAB14),SILGI
++YZB102,Programming and Problem Solving,4,Monday,15:30,17:30,INO-Central Computer Lab.202,AILHAN
++YZB102,Programming and Problem Solving,4,Wednesday,11:30,13:30,INO-Central Computer Lab.202,AILHAN
++YZB104,Discrete Structures,3,Tuesday,13:30,15:30,INO-105,AILHAN
++YZB104,Discrete Structures,3,Friday,14:30,15:30,INO-105,AILHAN
++YZB108,Object Oriented Programming,3,Wednesday,12:30,14:30,INO-Central Computer Lab.201,SABIZADA
++YZB201,Data Structures and AI-Assisted Algorithms,4,Tuesday,11:30,13:30,INO-106,HALTIPARMAK
++YZB201,Data Structures and AI-Assisted Algorithms,4,Thursday,15:30,17:30,EZ-3 D01,HALTIPARMAK
++YZB234,Human Computer Interaction,3,Tuesday,09:30,10:30,EZ-2 D03,GASIKSOY
++YZB234,Human Computer Interaction,3,Thursday,08:30,10:30,VT-2 D03,GASIKSOY
++YZB302,Operating Systems,3,Monday,12:30,13:30,INO-Central Computer Lab.202,UILHAN
++YZB302,Operating Systems,3,Wednesday,15:30,17:30,INO-Central Computer Lab.202,UILHAN
++YZB406,System Programming,3,Tuesday,12:30,14:30,EZ-0 D05,COZKAN
++YZB406,System Programming,3,Wednesday,11:30,12:30,EZ-2 D03,COZKAN
++YZB408,Advanced Object Oriented Programming,3,Tuesday,14:30,15:30,EZ-2 D03,SILGI
++YZB408,Advanced Object Oriented Programming,3,Friday,08:30,10:30,EZ-0 D04,SILGI
++YZB412,Database Applications,3,Wednesday,10:30,11:30,VT-1 D03,COZKAN
++YZB412,Database Applications,3,Friday,12:30,14:30,VT-3 D02,COZKAN
++YZB413,Introduction to Artificial Intelligence,3,Monday,15:30,17:30,EZ-0 D03,HALTIPARMAK
++YZB413,Introduction to Artificial Intelligence,3,Thursday,08:30,09:30,EZ-3 D01,HALTIPARMAK
++YZB426,Economics for Engineers,3,Tuesday,08:30,09:30,INO-105,EABIYEVA
++YZB426,Economics for Engineers,3,Friday,08:30,10:30,EZ-3 D01,EABIYEVA
++YZB439,Occupational Health and Safety I,2,Friday,15:30,17:30,VT-4 D02,EABIYEVA
++YZB445,Introduction to Machine Learning,3,Tuesday,09:30,10:30,INO-105,BSEKEROGLU
++YZB445,Introduction to Machine Learning,3,Thursday,09:30,11:30,INO-105,BSEKEROGLU
++YZB452,Artificial Intelligence Applications,3,Tuesday,10:30,12:30,EZ-3 D01,COZKAN
++YZB452,Artificial Intelligence Applications,3,Thursday,13:30,14:30,INO-105,COZKAN
++YZM301,Software Design and Architecture,4,Tuesday,11:30,13:30,VT-4 D02,SILGI
++YZM301,Software Design and Architecture,4,Thursday,12:30,13:30,VT-4 D02,SILGI
++YZM488,Software Implementation,3,Monday,13:30,15:30,VT-4 D02,SILGI
++YZM488,Software Implementation,3,Wednesday,08:30,09:30,EZ-2 D03,SILGI
++YZM491,Graduation Project I,3,Tuesday,10:30,12:30,VT-2 D03,FALTURJMAN
++YZM492,Graduation Project II,4,Monday,11:30,13:30,EZ-0 D05,FALTURJMAN
++YZM492,Graduation Project II,4,Wednesday,16:30,17:30,VT-2 D03,FALTURJMAN
+diff --git a/backend/requirements.txt b/backend/requirements.txt
+index 6fb31a6..09c3653 100644
+--- a/backend/requirements.txt
++++ b/backend/requirements.txt
+@@ -5,5 +5,6 @@ django-cors-headers>=4.3.1
+ python-dotenv>=1.0.1
+ openai>=1.30.0,<4
+ pypdf>=7.3.1,<8
++openpyxl>=3.1,<4
+ whitenoise>=6.8,<7
+ gunicorn>=23,<28; sys_platform != "win32"
+-- 
+2.43.0
+

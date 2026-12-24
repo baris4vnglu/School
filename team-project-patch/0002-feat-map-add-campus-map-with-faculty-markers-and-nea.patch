@@ -1,0 +1,992 @@
+From 361501bb9d25192a49ca09420734113dc2d36207 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?Bar=C4=B1=C5=9F=20Avano=C4=9Flu?=
+ <166416246+baris4vnglu@users.noreply.github.com>
+Date: Wed, 16 Dec 2026 12:07:07 +0000
+Subject: [PATCH] feat(map): add campus map with faculty markers and
+ nearest-faculty location
+
+- Building model, /api/buildings/ (admin-only writes) and seeded faculties
+- /pages/map: Leaflet + OpenStreetMap, find my location, nearest faculty,
+  classes and exams linked to their buildings
+- Dashboard classroom links open the map on that building
+---
+ backend/apps/courses/admin.py                 |   8 +-
+ .../courses/management/commands/seed_data.py  |  40 ++-
+ .../migrations/0003_campus_buildings.py       |  57 ++++
+ backend/apps/courses/models.py                |  29 +-
+ backend/apps/courses/serializers.py           |  11 +-
+ backend/apps/courses/tests.py                 |  80 +++++-
+ backend/apps/courses/urls.py                  |   3 +-
+ backend/apps/courses/views.py                 |  24 +-
+ docs/API_CONTRACT.md                          |  22 ++
+ frontend/next.config.js                       |   4 +
+ frontend/package-lock.json                    |   7 +
+ frontend/package.json                         |   1 +
+ frontend/src/components/CampusMap.jsx         | 117 ++++++++
+ frontend/src/components/Layout.jsx            |   8 +
+ frontend/src/lib/campus.js                    |  32 +++
+ frontend/src/pages/_app.js                    |   1 +
+ frontend/src/pages/dashboard.js               |  10 +-
+ frontend/src/pages/map.js                     | 265 ++++++++++++++++++
+ 18 files changed, 708 insertions(+), 11 deletions(-)
+ create mode 100644 backend/apps/courses/migrations/0003_campus_buildings.py
+ create mode 100644 frontend/src/components/CampusMap.jsx
+ create mode 100644 frontend/src/lib/campus.js
+ create mode 100644 frontend/src/pages/map.js
+
+diff --git a/backend/apps/courses/admin.py b/backend/apps/courses/admin.py
+index 24b6ced..938cdfc 100644
+--- a/backend/apps/courses/admin.py
++++ b/backend/apps/courses/admin.py
+@@ -1,5 +1,5 @@
+ from django.contrib import admin
+-from .models import Announcement, Course, Exam
++from .models import Announcement, Building, Course, Exam
+ 
+ 
+ @admin.register(Course)
+@@ -21,3 +21,9 @@ class AnnouncementAdmin(admin.ModelAdmin):
+     list_display = ("title", "is_important", "created_at")
+     list_filter = ("is_important",)
+     search_fields = ("title", "content")
++
++
++@admin.register(Building)
++class BuildingAdmin(admin.ModelAdmin):
++    list_display = ("code", "name", "faculty", "latitude", "longitude")
++    search_fields = ("code", "name", "faculty")
+diff --git a/backend/apps/courses/management/commands/seed_data.py b/backend/apps/courses/management/commands/seed_data.py
+index 935b22c..04d6c98 100644
+--- a/backend/apps/courses/management/commands/seed_data.py
++++ b/backend/apps/courses/management/commands/seed_data.py
+@@ -9,7 +9,7 @@ from datetime import date
+ from django.contrib.auth import get_user_model
+ from django.core.management.base import BaseCommand
+ from django.db import transaction
+-from apps.courses.models import Announcement, Course, Exam
++from apps.courses.models import Announcement, Building, Course, Exam
+ 
+ User = get_user_model()
+ 
+@@ -136,6 +136,29 @@ ANNOUNCEMENTS = [
+     ),
+ ]
+ 
++# Campus map. `code` is the classroom prefix ("FE" for "FE-101", "AMFI" for "Amfi-2").
++# The points are approximate positions on the Near East University campus in
++# Nicosia; correct them in the Django admin (Buildings) with values from a map.
++APPROXIMATE = "Approximate location."
++BUILDINGS = [
++    ("FE", "Faculty of Engineering", "Faculty of Engineering", 35.227200, 33.325200),
++    ("AI", "Artificial Intelligence Lab", "Faculty of Engineering", 35.227600, 33.325800),
++    ("EE", "Electrical & Electronics Labs", "Faculty of Engineering", 35.226800, 33.324600),
++    ("AMFI", "Amphitheatres (Amfi 1-3)", "Shared lecture halls", 35.226000, 33.326200),
++    ("LIB", "Grand Library", "Library", 35.226200, 33.327200),
++    ("REC", "Rectorate", "Administration", 35.225500, 33.328000),
++    ("ECON", "Faculty of Economics & Administrative Sciences", "Faculty of Economics", 35.228500, 33.326300),
++    ("LAW", "Faculty of Law", "Faculty of Law", 35.228000, 33.327500),
++    ("ARCH", "Faculty of Architecture", "Faculty of Architecture", 35.229000, 33.324800),
++    ("MED", "Faculty of Medicine", "Faculty of Medicine", 35.224500, 33.329800),
++    ("HOSP", "Near East University Hospital", "Hospital", 35.223800, 33.331000),
++]
++
++
++def classroom_building_code(classroom):
++    """"FE-101" -> "FE", "Amfi-2" -> "AMFI"."""
++    return classroom.split("-", 1)[0].strip().upper()
++
+ 
+ class Command(BaseCommand):
+     help = "Seeds initial SWE488 students, courses, exams, and announcements into SQLite."
+@@ -180,10 +203,23 @@ class Command(BaseCommand):
+                 defaults={"content": content, "is_important": is_important},
+             )
+ 
++        for code, name, faculty, latitude, longitude in BUILDINGS:
++            Building.objects.get_or_create(
++                code=code,
++                defaults={
++                    "name": name,
++                    "faculty": faculty,
++                    "description": APPROXIMATE,
++                    "latitude": latitude,
++                    "longitude": longitude,
++                },
++            )
++
+         self.stdout.write(
+             self.style.SUCCESS(
+                 f"Successfully seeded {len(TEAM_MEMBERS)} team members (password: password123), "
+-                f"{len(COURSES)} courses, {len(EXAMS)} exams and {len(ANNOUNCEMENTS)} announcements!"
++                f"{len(COURSES)} courses, {len(EXAMS)} exams, {len(ANNOUNCEMENTS)} announcements "
++                f"and {len(BUILDINGS)} campus buildings!"
+             )
+         )
+ 
+diff --git a/backend/apps/courses/migrations/0003_campus_buildings.py b/backend/apps/courses/migrations/0003_campus_buildings.py
+new file mode 100644
+index 0000000..f2a6396
+--- /dev/null
++++ b/backend/apps/courses/migrations/0003_campus_buildings.py
+@@ -0,0 +1,57 @@
++# Generated by Django 5.2.20 on 2026-12-16 12:03
++
++import django.core.validators
++from django.db import migrations, models
++
++
++class Migration(migrations.Migration):
++
++    dependencies = [
++        ("courses", "0002_query_indexes"),
++    ]
++
++    operations = [
++        migrations.CreateModel(
++            name="Building",
++            fields=[
++                (
++                    "id",
++                    models.BigAutoField(
++                        auto_created=True,
++                        primary_key=True,
++                        serialize=False,
++                        verbose_name="ID",
++                    ),
++                ),
++                ("code", models.CharField(max_length=20, unique=True)),
++                ("name", models.CharField(max_length=150)),
++                ("faculty", models.CharField(blank=True, max_length=150)),
++                ("description", models.CharField(blank=True, max_length=255)),
++                (
++                    "latitude",
++                    models.DecimalField(
++                        decimal_places=6,
++                        max_digits=9,
++                        validators=[
++                            django.core.validators.MinValueValidator(-90),
++                            django.core.validators.MaxValueValidator(90),
++                        ],
++                    ),
++                ),
++                (
++                    "longitude",
++                    models.DecimalField(
++                        decimal_places=6,
++                        max_digits=9,
++                        validators=[
++                            django.core.validators.MinValueValidator(-180),
++                            django.core.validators.MaxValueValidator(180),
++                        ],
++                    ),
++                ),
++            ],
++            options={
++                "ordering": ["name"],
++            },
++        ),
++    ]
+diff --git a/backend/apps/courses/models.py b/backend/apps/courses/models.py
+index bc4ab8e..08a3fd4 100644
+--- a/backend/apps/courses/models.py
++++ b/backend/apps/courses/models.py
+@@ -2,7 +2,7 @@
+ WBS 2.1 & 2.3 - Course, Exam & Announcement Models
+ Owner: Barış Avanoğlu (20220194)
+ """
+-from django.core.validators import RegexValidator
++from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
+ from django.db import models
+ 
+ 
+@@ -78,3 +78,30 @@ class Announcement(models.Model):
+ 
+     def __str__(self):
+         return self.title
++
++
++class Building(models.Model):
++    """Campus building or faculty shown on the campus map.
++
++    `code` matches the start of a classroom name, e.g. "FE" for "FE-101".
++    Coordinates are WGS84 (the format used by GPS and OpenStreetMap).
++    """
++
++    code = models.CharField(max_length=20, unique=True)
++    name = models.CharField(max_length=150)
++    faculty = models.CharField(max_length=150, blank=True)
++    description = models.CharField(max_length=255, blank=True)
++    latitude = models.DecimalField(
++        max_digits=9, decimal_places=6,
++        validators=[MinValueValidator(-90), MaxValueValidator(90)],
++    )
++    longitude = models.DecimalField(
++        max_digits=9, decimal_places=6,
++        validators=[MinValueValidator(-180), MaxValueValidator(180)],
++    )
++
++    class Meta:
++        ordering = ["name"]
++
++    def __str__(self):
++        return f"{self.code} - {self.name}"
+diff --git a/backend/apps/courses/serializers.py b/backend/apps/courses/serializers.py
+index e080c47..d25b8aa 100644
+--- a/backend/apps/courses/serializers.py
++++ b/backend/apps/courses/serializers.py
+@@ -3,7 +3,7 @@ WBS 2.3 - Course, Exam & Announcement Serializers
+ Owner: Barış Avanoğlu (20220194)
+ """
+ from rest_framework import serializers
+-from .models import Announcement, Course, Exam
++from .models import Announcement, Building, Course, Exam
+ 
+ 
+ class CourseSerializer(serializers.ModelSerializer):
+@@ -53,3 +53,12 @@ class AnnouncementSerializer(serializers.ModelSerializer):
+     class Meta:
+         model = Announcement
+         fields = ["id", "title", "content", "is_important", "created_at", "updated_at"]
++
++
++class BuildingSerializer(serializers.ModelSerializer):
++    class Meta:
++        model = Building
++        fields = ["id", "code", "name", "faculty", "description", "latitude", "longitude"]
++
++    def validate_code(self, value):
++        return value.strip().upper()
+diff --git a/backend/apps/courses/tests.py b/backend/apps/courses/tests.py
+index 2f1467f..e759e4d 100644
+--- a/backend/apps/courses/tests.py
++++ b/backend/apps/courses/tests.py
+@@ -9,8 +9,14 @@ from django.contrib.auth import get_user_model
+ from django.core.management import call_command
+ from rest_framework import status
+ from rest_framework.test import APITestCase
+-from .management.commands.seed_data import ANNOUNCEMENTS, COURSES, EXAMS
+-from .models import Announcement, Course, Exam
++from .management.commands.seed_data import (
++    ANNOUNCEMENTS,
++    BUILDINGS,
++    COURSES,
++    EXAMS,
++    classroom_building_code,
++)
++from .models import Announcement, Building, Course, Exam
+ 
+ User = get_user_model()
+ 
+@@ -342,3 +348,73 @@ class AdminPutExamTests(APITestCase):
+         )
+         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+         self.assert_exam_unchanged()
++
++
++class CampusBuildingTests(APITestCase):
++    """Campus map API: /api/buildings/."""
++
++    def setUp(self):
++        self.building = Building.objects.create(
++            code="FE", name="Faculty of Engineering", latitude="35.227200", longitude="33.325200"
++        )
++        Building.objects.create(code="LIB", name="Grand Library", latitude="35.226200", longitude="33.327200")
++        self.student = User.objects.create_user(student_number="20230147", full_name="Rabia Basan", password="password123")
++        self.admin = User.objects.create_superuser(student_number="20220194", full_name="Admin", password="password123")
++
++    def test_anyone_can_list_buildings_with_coordinates(self):
++        response = self.client.get("/api/buildings/")
++        self.assertEqual(response.status_code, status.HTTP_200_OK)
++        self.assertEqual([item["code"] for item in response.data], ["FE", "LIB"])
++        self.assertEqual(response.data[0]["latitude"], "35.227200")
++
++    def test_filter_by_code_is_case_insensitive(self):
++        response = self.client.get("/api/buildings/?code=fe")
++        self.assertEqual([item["name"] for item in response.data], ["Faculty of Engineering"])
++
++    def test_student_cannot_move_a_building(self):
++        self.client.force_authenticate(user=self.student)
++        response = self.client.patch(f"/api/buildings/{self.building.pk}/", {"latitude": "1"}, format="json")
++        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
++
++    def test_admin_corrects_coordinates(self):
++        self.client.force_authenticate(user=self.admin)
++        response = self.client.patch(
++            f"/api/buildings/{self.building.pk}/",
++            {"latitude": "35.228100", "longitude": "33.324900"},
++            format="json",
++        )
++        self.assertEqual(response.status_code, status.HTTP_200_OK)
++        self.building.refresh_from_db()
++        self.assertEqual(str(self.building.latitude), "35.228100")
++
++    def test_admin_cannot_save_impossible_coordinates(self):
++        self.client.force_authenticate(user=self.admin)
++        response = self.client.patch(f"/api/buildings/{self.building.pk}/", {"latitude": "95"}, format="json")
++        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
++
++    def test_admin_code_is_stored_upper_case(self):
++        self.client.force_authenticate(user=self.admin)
++        response = self.client.post(
++            "/api/buildings/",
++            {"code": " law ", "name": "Faculty of Law", "latitude": "35.228", "longitude": "33.3275"},
++            format="json",
++        )
++        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
++        self.assertEqual(response.data["code"], "LAW")
++
++
++class SeedBuildingTests(APITestCase):
++    def test_every_seeded_classroom_has_a_building_on_the_map(self):
++        call_command("seed_data", stdout=StringIO())
++        self.assertEqual(Building.objects.count(), len(BUILDINGS))
++        codes = set(Building.objects.values_list("code", flat=True))
++        classrooms = [course["classroom"] for course in COURSES] + [exam[4] for exam in EXAMS]
++        missing = {room for room in classrooms if classroom_building_code(room) not in codes}
++        self.assertEqual(missing, set())
++
++    def test_reseed_keeps_admin_corrected_coordinates(self):
++        call_command("seed_data", stdout=StringIO())
++        Building.objects.filter(code="FE").update(latitude="35.230000")
++        call_command("seed_data", stdout=StringIO())
++        self.assertEqual(str(Building.objects.get(code="FE").latitude), "35.230000")
++        self.assertEqual(Building.objects.count(), len(BUILDINGS))
+diff --git a/backend/apps/courses/urls.py b/backend/apps/courses/urls.py
+index 5d1ac65..9bd8d4d 100644
+--- a/backend/apps/courses/urls.py
++++ b/backend/apps/courses/urls.py
+@@ -1,11 +1,12 @@
+ from django.urls import include, path
+ from rest_framework.routers import DefaultRouter
+-from .views import AnnouncementViewSet, CourseViewSet, ExamViewSet
++from .views import AnnouncementViewSet, BuildingViewSet, CourseViewSet, ExamViewSet
+ 
+ router = DefaultRouter()
+ router.register(r"courses", CourseViewSet, basename="course")
+ router.register(r"exams", ExamViewSet, basename="exam")
+ router.register(r"announcements", AnnouncementViewSet, basename="announcement")
++router.register(r"buildings", BuildingViewSet, basename="building")
+ 
+ urlpatterns = [
+     path("", include(router.urls)),
+diff --git a/backend/apps/courses/views.py b/backend/apps/courses/views.py
+index 681eaba..729b1af 100644
+--- a/backend/apps/courses/views.py
++++ b/backend/apps/courses/views.py
+@@ -8,10 +8,11 @@ List filters (all case-insensitive, can be combined):
+   GET /api/exams/?course_code=SWE488       exams of a course (?code= also works)
+   GET /api/exams/?exam_type=Midterm        Midterm, Final or Make-up
+   GET /api/announcements/?important=true   only important (false: only normal)
++  GET /api/buildings/?code=FE              campus building for classroom "FE-101"
+ """
+ from rest_framework import permissions, viewsets
+-from .models import Announcement, Course, Exam
+-from .serializers import AnnouncementSerializer, CourseSerializer, ExamSerializer
++from .models import Announcement, Building, Course, Exam
++from .serializers import AnnouncementSerializer, BuildingSerializer, CourseSerializer, ExamSerializer
+ 
+ TRUE_VALUES = {"true", "1", "yes"}
+ FALSE_VALUES = {"false", "0", "no"}
+@@ -95,3 +96,22 @@ class AnnouncementViewSet(viewsets.ModelViewSet):
+             queryset = queryset.filter(is_important=False)
+ 
+         return queryset
++
++
++class BuildingViewSet(viewsets.ModelViewSet):
++    """Campus map buildings. Everyone can read; only admins can change them."""
++
++    queryset = Building.objects.all()
++    serializer_class = BuildingSerializer
++    permission_classes = [IsAdminOrReadOnly]
++
++    def get_queryset(self):
++        queryset = super().get_queryset()
++        if self.action != "list":
++            return queryset
++
++        code = query_param(self.request, "code")
++        if code:
++            queryset = queryset.filter(code__iexact=code)
++
++        return queryset
+diff --git a/docs/API_CONTRACT.md b/docs/API_CONTRACT.md
+index 2951f0b..bba06bb 100644
+--- a/docs/API_CONTRACT.md
++++ b/docs/API_CONTRACT.md
+@@ -104,6 +104,28 @@ Duyuruları listeler ve Admin panelinden yeni duyuru ekler.
+ 
+ ---
+ 
++### `GET /api/buildings/` (Kampüs haritası)
++Kampüsteki fakülte ve binaları koordinatlarıyla listeler. Herkes okuyabilir; ekleme/düzenleme yalnızca admin (`is_staff=True`) içindir.
++`?code=FE` tek bir binayı döndürür. Bir dersliğin binası, derslik adının `-` öncesindeki kısmıdır: `FE-101` → `FE`, `Amfi-2` → `AMFI`.
++
++- **Success Response (`200 OK`):**
++```json
++[
++  {
++    "id": 1,
++    "code": "FE",
++    "name": "Faculty of Engineering",
++    "faculty": "Faculty of Engineering",
++    "description": "Approximate location.",
++    "latitude": "35.227200",
++    "longitude": "33.325200"
++  }
++]
++```
++Koordinatlar yaklaşıktır; Django admin → Buildings ekranından düzeltilebilir. Frontend bu veriyi `/pages/map` sayfasında Leaflet + OpenStreetMap ile gösterir.
++
++---
++
+ ## 3. AI Chatbot & RAG Engine (`apps/chatbot` - Mustafa Özgür Güdükboy)
+ 
+ ### `POST /api/chatbot/ask/` (TC-03 & TC-04, NFR < 3.0s)
+diff --git a/frontend/next.config.js b/frontend/next.config.js
+index 96c6e2f..a732e94 100644
+--- a/frontend/next.config.js
++++ b/frontend/next.config.js
+@@ -15,6 +15,10 @@ const nextConfig = {
+         source: "/pages/admin",
+         destination: "/admin",
+       },
++      {
++        source: "/pages/map",
++        destination: "/map",
++      },
+     ];
+   },
+ };
+diff --git a/frontend/package-lock.json b/frontend/package-lock.json
+index 5e423f7..edd3cd0 100644
+--- a/frontend/package-lock.json
++++ b/frontend/package-lock.json
+@@ -8,6 +8,7 @@
+       "name": "ai-university-student-assistant-frontend",
+       "version": "1.0.0",
+       "dependencies": {
++        "leaflet": "^1.9.4",
+         "next": "16.5.1",
+         "react": "19.3.1",
+         "react-dom": "19.3.1"
+@@ -1463,6 +1464,12 @@
+         "jiti": "bin/jiti.js"
+       }
+     },
++    "node_modules/leaflet": {
++      "version": "1.9.4",
++      "resolved": "https://registry.npmjs.org/leaflet/-/leaflet-1.9.4.tgz",
++      "integrity": "sha512-nxS1ynzJOmOlHp+iL3FyWqK89GtNL8U8rvlMOsQdTTssxZwCXh8N2NB3GDQOL+YR3XnWyZAxwQixURb+FA74PA==",
++      "license": "BSD-2-Clause"
++    },
+     "node_modules/lilconfig": {
+       "version": "3.1.5",
+       "resolved": "https://registry.npmjs.org/lilconfig/-/lilconfig-3.1.5.tgz",
+diff --git a/frontend/package.json b/frontend/package.json
+index b728d41..267b1ba 100644
+--- a/frontend/package.json
++++ b/frontend/package.json
+@@ -8,6 +8,7 @@
+     "start": "next start"
+   },
+   "dependencies": {
++    "leaflet": "^1.9.4",
+     "next": "16.5.1",
+     "react": "19.3.1",
+     "react-dom": "19.3.1"
+diff --git a/frontend/src/components/CampusMap.jsx b/frontend/src/components/CampusMap.jsx
+new file mode 100644
+index 0000000..eb1f019
+--- /dev/null
++++ b/frontend/src/components/CampusMap.jsx
+@@ -0,0 +1,117 @@
++/**
++ * Campus map (Leaflet + OpenStreetMap) with faculty markers and the student's location.
++ * Owner: Barış Avanoğlu (20220194)
++ */
++import { useEffect, useRef, useState } from "react";
++import { CAMPUS_CENTER, buildingPosition, distanceInMetres } from "../lib/campus";
++
++export default function CampusMap({ buildings, selectedCode, userLocation, onSelect }) {
++  const containerRef = useRef(null);
++  const leafletRef = useRef(null);
++  const [ready, setReady] = useState(false);
++
++  // Leaflet needs `window`, so it is loaded only in the browser.
++  useEffect(() => {
++    let cancelled = false;
++
++    import("leaflet").then(({ default: L }) => {
++      if (cancelled || !containerRef.current) return;
++      const map = L.map(containerRef.current, { scrollWheelZoom: false }).setView(CAMPUS_CENTER, 17);
++      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
++        maxZoom: 19,
++        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
++      }).addTo(map);
++
++      leafletRef.current = {
++        L,
++        map,
++        buildingLayer: L.layerGroup().addTo(map),
++        userLayer: L.layerGroup().addTo(map),
++      };
++      setReady(true);
++    });
++
++    return () => {
++      cancelled = true;
++      leafletRef.current?.map.remove();
++      leafletRef.current = null;
++    };
++  }, []);
++
++  // Building markers; the selected one is bigger and gold.
++  useEffect(() => {
++    if (!ready) return;
++    const { L, map, buildingLayer } = leafletRef.current;
++    buildingLayer.clearLayers();
++
++    buildings.forEach((building) => {
++      const selected = building.code === selectedCode;
++      const marker = L.circleMarker(buildingPosition(building), {
++        radius: selected ? 13 : 9,
++        color: "#ffffff",
++        weight: 2,
++        fillColor: selected ? "#d97706" : "#b91c1c",
++        fillOpacity: 0.95,
++      });
++
++      const popup = document.createElement("div");
++      const title = document.createElement("strong");
++      title.textContent = `${building.name} (${building.code})`;
++      popup.append(title);
++      [building.faculty, building.description].filter(Boolean).forEach((line) => {
++        const p = document.createElement("div");
++        p.textContent = line;
++        popup.append(p);
++      });
++
++      marker.bindPopup(popup).bindTooltip(building.code);
++      marker.on("click", () => onSelect?.(building.code));
++      marker.addTo(buildingLayer);
++      if (selected) {
++        // Open the popup once the map has finished moving to the building.
++        map.once("moveend", () => marker.openPopup());
++        map.flyTo(buildingPosition(building), 18, { duration: 0.6 });
++      }
++    });
++  }, [ready, buildings, selectedCode, onSelect]);
++
++  // Student location (blue dot + GPS accuracy circle).
++  useEffect(() => {
++    if (!ready) return;
++    const { L, map, userLayer } = leafletRef.current;
++    userLayer.clearLayers();
++    if (!userLocation) return;
++
++    const position = [userLocation.latitude, userLocation.longitude];
++    L.circle(position, {
++      radius: userLocation.accuracy,
++      color: "#2563eb",
++      weight: 1,
++      fillOpacity: 0.1,
++    }).addTo(userLayer);
++    L.circleMarker(position, {
++      radius: 8,
++      color: "#ffffff",
++      weight: 3,
++      fillColor: "#2563eb",
++      fillOpacity: 1,
++    })
++      .bindTooltip("You are here")
++      .addTo(userLayer);
++
++    // Show the student together with the nearest building.
++    const nearest = buildings
++      .map(buildingPosition)
++      .sort((a, b) => distanceInMetres(position, a) - distanceInMetres(position, b))[0];
++    map.fitBounds(nearest ? [position, nearest] : [position], { padding: [60, 60], maxZoom: 18 });
++  }, [ready, userLocation, buildings]);
++
++  return (
++    <div
++      ref={containerRef}
++      role="region"
++      aria-label="Campus map"
++      className="h-[420px] sm:h-[560px] w-full rounded-xl border border-slate-200 z-0"
++    />
++  );
++}
+diff --git a/frontend/src/components/Layout.jsx b/frontend/src/components/Layout.jsx
+index bf7176e..73998db 100644
+--- a/frontend/src/components/Layout.jsx
++++ b/frontend/src/components/Layout.jsx
+@@ -48,6 +48,14 @@ export default function Layout({ user, children }) {
+                 Student Dashboard
+               </Link>
+ 
++              {/* Campus Map Link */}
++              <Link
++                href="/pages/map"
++                className="hover:text-red-400 transition-colors"
++              >
++                Campus Map
++              </Link>
++
+               {/* Admin Panel Link */}
+               {user.is_staff && (
+                 <Link
+diff --git a/frontend/src/lib/campus.js b/frontend/src/lib/campus.js
+new file mode 100644
+index 0000000..569bd16
+--- /dev/null
++++ b/frontend/src/lib/campus.js
+@@ -0,0 +1,32 @@
++/**
++ * Campus map helpers: classroom -> building code, distances.
++ * Owner: Barış Avanoğlu (20220194)
++ */
++
++// Near East University campus, Nicosia (used before buildings load).
++export const CAMPUS_CENTER = [35.2265, 33.3266];
++
++// "FE-101" -> "FE", "Amfi-2" -> "AMFI" (same rule as the backend seed data).
++export function buildingCodeFor(classroom) {
++  return String(classroom || "").split("-")[0].trim().toUpperCase();
++}
++
++// Great-circle distance in metres between two [lat, lng] points.
++export function distanceInMetres([lat1, lng1], [lat2, lng2]) {
++  const toRad = (deg) => (deg * Math.PI) / 180;
++  const dLat = toRad(lat2 - lat1);
++  const dLng = toRad(lng2 - lng1);
++  const a =
++    Math.sin(dLat / 2) ** 2 +
++    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
++  return 2 * 6371000 * Math.asin(Math.sqrt(a));
++}
++
++export function formatDistance(metres) {
++  if (metres < 1000) return `${Math.round(metres)} m`;
++  return `${(metres / 1000).toFixed(1)} km`;
++}
++
++export function buildingPosition(building) {
++  return [Number(building.latitude), Number(building.longitude)];
++}
+diff --git a/frontend/src/pages/_app.js b/frontend/src/pages/_app.js
+index 2591851..3d295ed 100644
+--- a/frontend/src/pages/_app.js
++++ b/frontend/src/pages/_app.js
+@@ -1,3 +1,4 @@
++import "leaflet/dist/leaflet.css";
+ import "../styles/globals.css";
+ 
+ export default function App({ Component, pageProps }) {
+diff --git a/frontend/src/pages/dashboard.js b/frontend/src/pages/dashboard.js
+index af380a7..ec02475 100644
+--- a/frontend/src/pages/dashboard.js
++++ b/frontend/src/pages/dashboard.js
+@@ -7,10 +7,12 @@
+  */
+ 
+ import { useEffect, useState } from "react";
++import Link from "next/link";
+ import Router from "next/router";
+ import Layout from "../components/Layout";
+ import ChatbotWidget from "../components/ChatbotWidget";
+ import { apiRequest, getDashboardUser } from "../lib/api";
++import { buildingCodeFor } from "../lib/campus";
+ 
+ export default function DashboardPage() {
+   const [user, setUser] = useState(null);
+@@ -574,7 +576,13 @@ const getExamCountdown = (exam) => {
+                         </td>
+ 
+                         <td className="py-3 px-3 text-slate-600">
+-                          {course.classroom}
++                          <Link
++                            href={`/pages/map?building=${encodeURIComponent(buildingCodeFor(course.classroom))}`}
++                            className="text-red-700 hover:underline"
++                            title="Show on campus map"
++                          >
++                            {course.classroom}
++                          </Link>
+                         </td>
+ 
+                         <td className="py-3 px-3 text-slate-600">
+diff --git a/frontend/src/pages/map.js b/frontend/src/pages/map.js
+new file mode 100644
+index 0000000..eb04e41
+--- /dev/null
++++ b/frontend/src/pages/map.js
+@@ -0,0 +1,265 @@
++/**
++ * Campus Map Page (/pages/map)
++ * Shows faculties and classrooms on the Near East University campus,
++ * finds the student's location and the nearest faculty.
++ * Owner: Barış Avanoğlu (20220194)
++ */
++import { useCallback, useEffect, useMemo, useState } from "react";
++import Router, { useRouter } from "next/router";
++import Layout from "../components/Layout";
++import CampusMap from "../components/CampusMap";
++import { apiRequest, getDashboardUser } from "../lib/api";
++import { buildingCodeFor, buildingPosition, distanceInMetres, formatDistance } from "../lib/campus";
++
++const LOCATION_ERRORS = {
++  1: "Location permission was denied. Allow location access in your browser and try again.",
++  2: "Your location is not available right now.",
++  3: "Finding your location took too long. Please try again.",
++};
++
++export default function CampusMapPage() {
++  const router = useRouter();
++  const [user, setUser] = useState(null);
++  const [buildings, setBuildings] = useState([]);
++  const [courses, setCourses] = useState([]);
++  const [exams, setExams] = useState([]);
++  const [loading, setLoading] = useState(true);
++  const [loadError, setLoadError] = useState("");
++  const [selectedCode, setSelectedCode] = useState("");
++  const [userLocation, setUserLocation] = useState(null);
++  const [locating, setLocating] = useState(false);
++  const [locationError, setLocationError] = useState("");
++
++  useEffect(() => {
++    const controller = new AbortController();
++    const { signal } = controller;
++
++    async function load() {
++      try {
++        const profile = await getDashboardUser(signal);
++        if (signal.aborted) return;
++        if (profile === null) {
++          await Router.replace("/pages/login");
++          return;
++        }
++        setUser(profile);
++
++        const [buildingData, courseData, examData] = await Promise.all([
++          apiRequest("/buildings/", { signal }),
++          apiRequest("/courses/", { signal }),
++          apiRequest("/exams/", { signal }),
++        ]);
++        if (signal.aborted) return;
++        setBuildings(buildingData);
++        setCourses(courseData);
++        setExams(examData);
++      } catch (error) {
++        if (!signal.aborted && error?.name !== "AbortError") {
++          setLoadError(error?.message || "Please try again.");
++        }
++      } finally {
++        if (!signal.aborted) setLoading(false);
++      }
++    }
++
++    load();
++    return () => controller.abort();
++  }, []);
++
++  // /pages/map?building=FE opens the map on that building.
++  useEffect(() => {
++    if (!router.isReady) return;
++    const requested = router.query.building;
++    if (typeof requested === "string" && requested) setSelectedCode(requested.toUpperCase());
++  }, [router.isReady, router.query.building]);
++
++  const buildingsByCode = useMemo(
++    () => Object.fromEntries(buildings.map((building) => [building.code, building])),
++    [buildings]
++  );
++
++  // Buildings sorted by distance once the student's location is known.
++  const distances = useMemo(() => {
++    if (!userLocation) return {};
++    const here = [userLocation.latitude, userLocation.longitude];
++    return Object.fromEntries(
++      buildings.map((building) => [building.code, distanceInMetres(here, buildingPosition(building))])
++    );
++  }, [buildings, userLocation]);
++
++  const sortedBuildings = useMemo(() => {
++    if (!userLocation) return buildings;
++    return [...buildings].sort((a, b) => distances[a.code] - distances[b.code]);
++  }, [buildings, distances, userLocation]);
++
++  const nearest = userLocation ? sortedBuildings[0] : null;
++
++  const places = useMemo(
++    () => [
++      ...courses.map((course) => ({
++        key: `course-${course.id}`,
++        title: `${course.code} – ${course.name}`,
++        detail: `${course.day} ${course.start_time}-${course.end_time}`,
++        classroom: course.classroom,
++      })),
++      ...exams.map((exam) => ({
++        key: `exam-${exam.id}`,
++        title: `${exam.course_code} ${exam.exam_type} exam`,
++        detail: `${exam.exam_date} ${exam.exam_time}`,
++        classroom: exam.classroom,
++      })),
++    ],
++    [courses, exams]
++  );
++
++  const selectBuilding = useCallback((code) => setSelectedCode(code), []);
++
++  const findMyLocation = () => {
++    setLocationError("");
++    if (!("geolocation" in navigator)) {
++      setLocationError("Your browser does not support location.");
++      return;
++    }
++    setLocating(true);
++    navigator.geolocation.getCurrentPosition(
++      ({ coords }) => {
++        setUserLocation({
++          latitude: coords.latitude,
++          longitude: coords.longitude,
++          accuracy: coords.accuracy,
++        });
++        setLocating(false);
++      },
++      (error) => {
++        setLocationError(LOCATION_ERRORS[error.code] || "Could not find your location.");
++        setLocating(false);
++      },
++      { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }
++    );
++  };
++
++  if (!user) {
++    return loadError ? (
++      <Layout>
++        <p role="alert" className="rounded-lg border border-red-300 bg-red-50 p-4 text-red-800">
++          Could not load the campus map. {loadError}
++        </p>
++      </Layout>
++    ) : null;
++  }
++
++  return (
++    <Layout user={user}>
++      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
++        <div>
++          <h1 className="text-2xl font-bold text-slate-900">Campus Map</h1>
++          <p className="mt-1 text-sm text-slate-500">
++            Faculties and classrooms on the Near East University campus.
++          </p>
++        </div>
++        <button
++          type="button"
++          onClick={findMyLocation}
++          disabled={locating || loading}
++          className="rounded-lg bg-red-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-800 disabled:opacity-50"
++        >
++          {locating ? "Finding your location..." : "📍 Find my location"}
++        </button>
++      </div>
++
++      {loadError && (
++        <p role="alert" className="mb-4 rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800">
++          Could not load the campus map. {loadError}
++        </p>
++      )}
++      {locationError && (
++        <p role="alert" className="mb-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800">
++          {locationError}
++        </p>
++      )}
++      {nearest && (
++        <p role="status" className="mb-4 rounded-lg border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-800">
++          Nearest to you: <strong>{nearest.name}</strong> ({nearest.faculty || nearest.code}),
++          about {formatDistance(distances[nearest.code])} away.
++          {distances[nearest.code] > 2000 && " You seem to be off campus."}
++        </p>
++      )}
++
++      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
++        <div className="lg:col-span-2">
++          <CampusMap
++            buildings={buildings}
++            selectedCode={selectedCode}
++            userLocation={userLocation}
++            onSelect={selectBuilding}
++          />
++          <p className="mt-2 text-xs text-slate-500">
++            Marker positions are approximate. Admins can correct them in the Django admin (Buildings).
++          </p>
++        </div>
++
++        <div className="space-y-6">
++          <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
++            <h2 className="mb-3 text-base font-bold text-slate-900">My classes &amp; exams</h2>
++            {loading ? (
++              <p className="text-sm text-slate-500">Loading...</p>
++            ) : places.length === 0 ? (
++              <p className="text-sm text-slate-500">No classes or exams yet.</p>
++            ) : (
++              <ul className="max-h-64 space-y-2 overflow-y-auto pr-1">
++                {places.map((place) => {
++                  const building = buildingsByCode[buildingCodeFor(place.classroom)];
++                  return (
++                    <li key={place.key}>
++                      <button
++                        type="button"
++                        disabled={!building}
++                        onClick={() => building && selectBuilding(building.code)}
++                        className="w-full rounded-lg border border-slate-200 px-3 py-2 text-left text-sm hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
++                      >
++                        <span className="block font-semibold text-slate-800">{place.title}</span>
++                        <span className="block text-xs text-slate-500">
++                          {place.detail} · {place.classroom}
++                          {building ? ` · ${building.name}` : " · not on the map"}
++                        </span>
++                      </button>
++                    </li>
++                  );
++                })}
++              </ul>
++            )}
++          </section>
++
++          <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
++            <h2 className="mb-3 text-base font-bold text-slate-900">
++              {userLocation ? "Faculties by distance" : "Faculties & buildings"}
++            </h2>
++            <ul className="max-h-72 space-y-1 overflow-y-auto pr-1">
++              {sortedBuildings.map((building) => (
++                <li key={building.code}>
++                  <button
++                    type="button"
++                    aria-pressed={building.code === selectedCode}
++                    onClick={() => selectBuilding(building.code)}
++                    className={`flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm ${
++                      building.code === selectedCode ? "bg-amber-100 text-amber-900" : "hover:bg-slate-50"
++                    }`}
++                  >
++                    <span>
++                      <span className="font-semibold">{building.code}</span> · {building.name}
++                    </span>
++                    {userLocation && (
++                      <span className="shrink-0 text-xs text-slate-500">
++                        {formatDistance(distances[building.code])}
++                      </span>
++                    )}
++                  </button>
++                </li>
++              ))}
++            </ul>
++          </section>
++        </div>
++      </div>
++    </Layout>
++  );
++}
+-- 
+2.43.0
+

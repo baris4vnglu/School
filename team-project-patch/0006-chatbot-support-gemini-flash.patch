@@ -1,0 +1,327 @@
+From 94d94345e4aa4f3c9bcbfbb4fc177b6ba0cb93df Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?Bar=C4=B1=C5=9F=20Avano=C4=9Flu?=
+ <166416246+baris4vnglu@users.noreply.github.com>
+Date: Sun, 20 Dec 2026 21:23:31 +0000
+Subject: [PATCH] chatbot: support Google Gemini Flash for RAG answers
+
+GEMINI_API_KEY switches the RAG engine to Gemini through its
+OpenAI-compatible endpoint (default model gemini-3.5-flash-lite).
+LLM_MODEL, LLM_BASE_URL, LLM_TIMEOUT_SECONDS and LLM_REASONING_EFFORT
+are optional settings. The prompt asks for short answers in the
+question's language with English Article references. Without a key,
+or on a rate limit, error or timeout, the chatbot still returns the
+retrieved regulation text as before. Such fallback answers are not
+cached, so the next identical question tries the LLM again.
+---
+ backend/.env.example               |  3 +
+ backend/apps/chatbot/rag_engine.py | 35 +++++++++---
+ backend/apps/chatbot/services.py   | 29 +++++++++-
+ backend/apps/chatbot/tests.py      |  4 +-
+ backend/apps/chatbot/tests_llm.py  | 88 ++++++++++++++++++++++++++++++
+ backend/config/settings.py         | 12 ++++
+ 6 files changed, 159 insertions(+), 12 deletions(-)
+ create mode 100644 backend/apps/chatbot/tests_llm.py
+
+diff --git a/backend/.env.example b/backend/.env.example
+index 522cd37..73a73c2 100644
+--- a/backend/.env.example
++++ b/backend/.env.example
+@@ -2,4 +2,7 @@ SECRET_KEY=django-insecure-swe488-university-assistant-dev-key
+ DEBUG=True
+ ALLOWED_HOSTS=127.0.0.1,localhost
+ OPENAI_API_KEY=
++# Free Google Gemini key from Google AI Studio (used instead of OPENAI_API_KEY when set)
++GEMINI_API_KEY=
++# Optional: LLM_MODEL=gemini-3.5-flash-lite  LLM_TIMEOUT_SECONDS=2.5  LLM_REASONING_EFFORT=none
+ CORS_ALLOWED_ORIGINS=http://localhost:3000,http://127.0.0.1:3000
+diff --git a/backend/apps/chatbot/rag_engine.py b/backend/apps/chatbot/rag_engine.py
+index 944b9e0..e8600a3 100644
+--- a/backend/apps/chatbot/rag_engine.py
++++ b/backend/apps/chatbot/rag_engine.py
+@@ -7,6 +7,7 @@ Owner: Mustafa Özgür Güdükboy (20220404)
+ 
+ import logging
+ import re
++import threading
+ import unicodedata
+ from math import sqrt
+ from pathlib import Path
+@@ -17,6 +18,14 @@ from pypdf import PdfReader
+ 
+ logger = logging.getLogger(__name__)
+ 
++# Remembers, per thread, whether the last answer had to skip a configured LLM
++# (rate limit, error or timeout). Such answers should not be cached.
++_llm_state = threading.local()
++
++
++def last_answer_skipped_llm() -> bool:
++    return getattr(_llm_state, "skipped", False)
++
+ STOP_WORDS = set(
+     "what which how when where is are the for a an of in on to and or it can i my "
+     "university rule rules about course courses information student students do does "
+@@ -36,6 +45,8 @@ CRITICAL INSTRUCTION (Risk R2 Mitigation - Strict Context Prompting):
+ 1. Answer the student's question ONLY using the provided University Regulation Articles or Database Facts below.
+ 2. Always quote the relevant Article number (e.g., "According to Article 14...") when answering regulation questions.
+ 3. If the answer is not present in the provided context, state clearly that the regulation document does not contain that information. Never hallucinate or invent rules.
++4. The regulation context is in English, but reply in the language of the STUDENT QUESTION. If the question is in Turkish, write the whole answer in Turkish and start like "Article 18'e göre, ..." instead of "According to Article 18". Keep the answer short: 1 to 4 sentences.
++5. Always write the article reference exactly in English form, for example "Article 18", even in a Turkish answer (never "Madde 18").
+ """
+ 
+ 
+@@ -167,10 +178,12 @@ def generate_rag_answer(
+     """
+     Executes Strict Context Prompting over retrieved regulation articles.
+ 
+-    Uses OpenAI API when configured.
++    Uses the configured LLM (Gemini or OpenAI) when an API key is set.
+     Otherwise, uses a deterministic local fallback.
+     """
+ 
++    _llm_state.skipped = False
++
+     matched_articles = retrieve_relevant_regulations(
+         question,
+         top_k=2
+@@ -194,7 +207,7 @@ def generate_rag_answer(
+         for article in matched_articles
+     )
+ 
+-    api_key = settings.OPENAI_API_KEY.strip()
++    api_key = settings.LLM_API_KEY.strip()
+ 
+     if api_key and api_key != "your-openai-api-key-here":
+         try:
+@@ -202,14 +215,19 @@ def generate_rag_answer(
+ 
+             client = OpenAI(
+                 api_key=api_key,
+-                timeout=1.5,
++                base_url=settings.LLM_BASE_URL,
++                timeout=settings.LLM_TIMEOUT_SECONDS,
+                 max_retries=0,
+             )
+ 
++            options = {}
++            if settings.LLM_REASONING_EFFORT:
++                options["reasoning_effort"] = settings.LLM_REASONING_EFFORT
++
+             completion = client.chat.completions.create(
+-                model="gpt-4o-mini",
++                model=settings.LLM_MODEL,
+                 temperature=0.0,
+-                max_completion_tokens=250,
++                max_completion_tokens=400,
+                 messages=[
+                     {
+                         "role": "system",
+@@ -222,7 +240,8 @@ def generate_rag_answer(
+                             f"STUDENT QUESTION:\n{question}"
+                         )
+                     }
+-                ]
++                ],
++                **options,
+             )
+ 
+             answer = completion.choices[0].message.content
+@@ -235,7 +254,9 @@ def generate_rag_answer(
+                     return answer.strip(), citations
+ 
+         except Exception as error:
+-            logger.warning("OpenAI RAG unavailable (%s). Returning the source extract.", type(error).__name__)
++            logger.warning("LLM RAG unavailable (%s). Returning the source extract.", type(error).__name__)
++
++        _llm_state.skipped = True
+ 
+     # Fast deterministic fallback for offline testing.
+     primary = matched_articles[0]
+diff --git a/backend/apps/chatbot/services.py b/backend/apps/chatbot/services.py
+index af07f01..b47ab06 100644
+--- a/backend/apps/chatbot/services.py
++++ b/backend/apps/chatbot/services.py
+@@ -10,17 +10,40 @@ import time
+ from functools import lru_cache
+ 
+ from apps.courses.models import Announcement, Course, Exam
+-from .rag_engine import generate_rag_answer
++from .rag_engine import generate_rag_answer, last_answer_skipped_llm
++
++
++class _UncachedAnswer(Exception):
++    """Carries an answer past lru_cache, which never caches exceptions."""
++
++    def __init__(self, result):
++        super().__init__()
++        self.result = result
+ 
+ 
+ @lru_cache(maxsize=256)
++def _cached_rag_answer_or_raise(question: str) -> tuple[str, tuple[str, ...]]:
++    answer, citations = generate_rag_answer(question)
++    result = (answer, tuple(citations))
++    if last_answer_skipped_llm():
++        # The LLM was configured but busy or slow: try it again next time.
++        raise _UncachedAnswer(result)
++    return result
++
++
+ def _cached_rag_answer(question: str) -> tuple[str, tuple[str, ...]]:
+     """
+     Caches frequently asked regulation questions.
+     Maximum cache size: 256 different questions.
++    Fallback answers given while the LLM was unavailable are not cached.
+     """
+-    answer, citations = generate_rag_answer(question)
+-    return answer, tuple(citations)
++    try:
++        return _cached_rag_answer_or_raise(question)
++    except _UncachedAnswer as uncached:
++        return uncached.result
++
++
++_cached_rag_answer.cache_clear = _cached_rag_answer_or_raise.cache_clear
+ 
+ 
+ def _response(answer, source_type, citations, start_time):
+diff --git a/backend/apps/chatbot/tests.py b/backend/apps/chatbot/tests.py
+index 6636db2..6a38e28 100644
+--- a/backend/apps/chatbot/tests.py
++++ b/backend/apps/chatbot/tests.py
+@@ -22,7 +22,7 @@ from apps.chatbot.services import _cached_rag_answer
+ from apps.courses.models import Course, Exam
+ 
+ 
+-@override_settings(OPENAI_API_KEY="")
++@override_settings(OPENAI_API_KEY="", LLM_API_KEY="")
+ class ChatbotRAGTests(APITestCase):
+ 
+     def setUp(self):
+@@ -228,7 +228,7 @@ class ChatHistoryTests(APITestCase):
+         self.assertEqual(ChatQueryLog.objects.count(), 23)
+ 
+ 
+-@override_settings(OPENAI_API_KEY="")
++@override_settings(OPENAI_API_KEY="", LLM_API_KEY="")
+ class ChatHistoryIsolationAPITests(APITestCase):
+     ask_url = "/api/chatbot/ask/"
+     history_url = "/api/chatbot/history/"
+diff --git a/backend/apps/chatbot/tests_llm.py b/backend/apps/chatbot/tests_llm.py
+new file mode 100644
+index 0000000..8e127c9
+--- /dev/null
++++ b/backend/apps/chatbot/tests_llm.py
+@@ -0,0 +1,88 @@
++"""
++Tests for the Gemini / OpenAI-compatible LLM mode of the RAG engine.
++The real API is never called: the OpenAI client is replaced by a mock.
++Owner: Barış Avanoğlu (20220194)
++"""
++from types import SimpleNamespace
++from unittest.mock import patch
++
++from django.test import SimpleTestCase, override_settings
++
++from apps.chatbot.rag_engine import generate_rag_answer
++
++GEMINI = dict(
++    LLM_API_KEY="test-key",
++    LLM_BASE_URL="https://generativelanguage.googleapis.com/v1beta/openai/",
++    LLM_MODEL="gemini-3.5-flash-lite",
++    LLM_TIMEOUT_SECONDS=2.5,
++    LLM_REASONING_EFFORT="none",
++)
++
++
++def completion(text):
++    return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=text))])
++
++
++@override_settings(**GEMINI)
++class GeminiModeTests(SimpleTestCase):
++    @patch("openai.OpenAI")
++    def test_gemini_answer_is_used_with_its_cited_article(self, client_class):
++        create = client_class.return_value.chat.completions.create
++        create.return_value = completion("Article 18'e göre derslerin en az %70'ine katılmalısın.")
++
++        answer, citations = generate_rag_answer("Devamsızlık kuralları nedir?")
++
++        self.assertIn("%70", answer)
++        self.assertEqual(citations, ["Article 18 - Attendance Requirements"])
++        client_class.assert_called_once_with(
++            api_key="test-key", base_url=GEMINI["LLM_BASE_URL"], timeout=2.5, max_retries=0
++        )
++        self.assertEqual(create.call_args.kwargs["model"], "gemini-3.5-flash-lite")
++        self.assertEqual(create.call_args.kwargs["reasoning_effort"], "none")
++
++    @patch("openai.OpenAI")
++    def test_rate_limit_or_timeout_falls_back_to_the_regulation_text(self, client_class):
++        client_class.return_value.chat.completions.create.side_effect = RuntimeError("429")
++
++        answer, citations = generate_rag_answer("Devamsızlık kuralları nedir?")
++
++        self.assertTrue(answer.startswith("According to Article 18"))
++        self.assertEqual(citations, ["Article 18 - Attendance Requirements"])
++
++    @patch("openai.OpenAI")
++    def test_answer_without_a_retrieved_article_number_is_not_trusted(self, client_class):
++        client_class.return_value.chat.completions.create.return_value = completion(
++            "You can miss as many classes as you want."
++        )
++
++        answer, _ = generate_rag_answer("Devamsızlık kuralları nedir?")
++
++        self.assertTrue(answer.startswith("According to Article 18"))
++
++
++@override_settings(**GEMINI)
++class GeminiCacheTests(SimpleTestCase):
++    def setUp(self):
++        from apps.chatbot.services import _cached_rag_answer
++
++        self.cached = _cached_rag_answer
++        self.cached.cache_clear()
++        self.addCleanup(self.cached.cache_clear)
++
++    @patch("openai.OpenAI")
++    def test_fallback_after_a_timeout_is_not_cached(self, client_class):
++        create = client_class.return_value.chat.completions.create
++        create.side_effect = [
++            RuntimeError("timeout"),
++            completion("Article 18'e göre en az %70 devam gerekir."),
++            AssertionError("the Gemini answer should come from the cache"),
++        ]
++
++        first, _ = self.cached("Devamsızlık kuralları nedir?")
++        second, _ = self.cached("Devamsızlık kuralları nedir?")
++        third, _ = self.cached("Devamsızlık kuralları nedir?")
++
++        self.assertTrue(first.startswith("According to Article 18"))
++        self.assertIn("%70", second)
++        self.assertEqual(third, second)
++        self.assertEqual(create.call_count, 2)
+diff --git a/backend/config/settings.py b/backend/config/settings.py
+index 1d2fa9d..b94830b 100644
+--- a/backend/config/settings.py
++++ b/backend/config/settings.py
+@@ -129,4 +129,16 @@ CORS_ALLOWED_ORIGINS = [
+ 
+ # AI & RAG Configuration
+ OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
++# Google Gemini through its OpenAI-compatible endpoint. When GEMINI_API_KEY is
++# set it is used instead of OPENAI_API_KEY. Without any key the chatbot answers
++# with the retrieved regulation text (offline mode used by the tests).
++GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
++GEMINI_OPENAI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
++LLM_API_KEY = GEMINI_API_KEY or OPENAI_API_KEY
++LLM_BASE_URL = os.getenv("LLM_BASE_URL", GEMINI_OPENAI_BASE_URL if GEMINI_API_KEY else "") or None
++LLM_MODEL = os.getenv("LLM_MODEL", "gemini-3.5-flash-lite" if GEMINI_API_KEY else "gpt-4o-mini")
++# Seconds to wait for the model before falling back (NFR: answers under 3 seconds).
++LLM_TIMEOUT_SECONDS = float(os.getenv("LLM_TIMEOUT_SECONDS", "2.5"))
++# Optional, e.g. "none" or "low" to make Gemini thinking models answer faster.
++LLM_REASONING_EFFORT = os.getenv("LLM_REASONING_EFFORT", "")
+ REGULATIONS_DIR = BASE_DIR / "data" / "regulations"
+-- 
+2.43.0
+
