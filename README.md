@@ -71,4 +71,10 @@ OLLAMA_MODEL=qwen2.5vl:3b uvicorn backend.app:app --port 8000
 
 ---
 
-> 🚗 This repo also contains a customer tracking app for car dealerships: [`auto-crm/`](auto-crm/README.md)
+## Bu depodaki diğer projeler
+
+| Proje | Ne yapar |
+|---|---|
+| 🚗 [`auto-crm/`](auto-crm/README.md) | Oto galeriler için müşteri takibi |
+| 🏠 [`home-assistant/`](home-assistant/README.md) | Ev aletinin fotoğrafından doğru ayarları ve basılacak tuşu söyler (Gemini / Ollama) |
+| 🪙 [`eventcast/`](eventcast/README.md) | Altın fiyatı tahmini: ARIMA + FinBERT haber analizi, Streamlit paneli |
