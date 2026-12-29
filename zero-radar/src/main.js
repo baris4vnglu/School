@@ -1,18 +1,20 @@
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import '@fontsource/overpass/600.css';
+import '@fontsource/overpass/800.css';
 import './styles.css';
 import { TYPES, typeOf } from './types.js';
 import { AlertEngine } from './alerts.js';
 import { distance, offset, dirName, dirTo } from './geo.js';
 import { withLik, approachText } from './speech-text.js';
-import { parseCommand, parseYesNo, HELP_TEXT } from './zero.js';
+import { parseCommand, parseYesNo, settleDelay, settleYesNo, HELP_TEXT } from './zero.js';
 import * as store from './store.js';
 import { HINTS, HINT_STATUS, HINTS_UPDATED } from './hints.js';
 import * as P from './platform.js';
 import * as R from './route.js';
 import { Guide } from './guide.js';
 
-const APP_VERSION = '0.1.0';
+const APP_VERSION = '0.2.0';
 const APK_URL = 'https://github.com/baris4vnglu/School/releases/download/ziro-radar-latest/ziro-radar.apk';
 const KKTC = [35.24, 33.55];
 
@@ -55,19 +57,42 @@ function pointIcon(p) {
   });
 }
 
+// Sadece değişen işaretler yeniden çizilir; nokta sayısı artınca harita takılmasın.
+const markers = new Map(); // nokta id -> { marker, key }
 function renderPoints() {
-  pointLayer.clearLayers();
-  for (const p of state.points) {
-    L.marker([p.lat, p.lng], { icon: pointIcon(p), title: typeOf(p).label })
-      .on('click', () => showPlace({ lat: p.lat, lng: p.lng, name: p.name || typeOf(p).label, pointId: p.id }))
-      .addTo(pointLayer);
+  const ids = new Set(state.points.map((p) => p.id));
+  for (const [id, m] of markers) {
+    if (ids.has(id)) continue;
+    m.marker.remove();
+    markers.delete(id);
   }
-  renderList();
+  for (const p of state.points) {
+    const key = [p.type, p.limit, p.dir, p.lat, p.lng].join('|');
+    const old = markers.get(p.id);
+    if (old?.key === key) continue;
+    old?.marker.remove();
+    const marker = L.marker([p.lat, p.lng], { icon: pointIcon(p), title: typeOf(p).label })
+      .on('click', () => {
+        const q = state.points.find((x) => x.id === p.id);
+        if (q) showPlace({ lat: q.lat, lng: q.lng, name: q.name || typeOf(q).label, pointId: q.id });
+      })
+      .addTo(pointLayer);
+    markers.set(p.id, { marker, key });
+  }
+  if (!$('menu').hidden) renderList();
+}
+
+/** Ok 359°'den 1°'ye geçerken ters yöne tam tur atmasın. */
+let shownTurn = 0;
+function turnTo(deg) {
+  shownTurn += ((((deg - shownTurn) % 360) + 540) % 360) - 180;
+  return shownTurn;
 }
 
 function updateMe(fix, heading) {
   const ll = [fix.lat, fix.lng];
-  const html = `<div class="me ${heading != null ? 'moving' : ''}" style="transform: rotate(${heading || 0}deg)"></div>`;
+  const turn = turnTo(heading || 0);
+  const html = `<div class="me ${heading != null ? 'moving' : ''}" style="transform: rotate(${turn}deg)"></div>`;
   if (!meMarker) {
     meMarker = L.marker(ll, {
       icon: L.divIcon({ className: 'me-wrap', html, iconSize: [30, 30], iconAnchor: [15, 15] }),
@@ -77,7 +102,7 @@ function updateMe(fix, heading) {
     accuracyCircle = L.circle(ll, { radius: fix.accuracy || 20, interactive: false, className: 'acc' }).addTo(map);
   } else {
     meMarker.setLatLng(ll);
-    meMarker.getElement()?.querySelector('.me')?.setAttribute('style', `transform: rotate(${heading || 0}deg)`);
+    meMarker.getElement()?.querySelector('.me')?.setAttribute('style', `transform: rotate(${turn}deg)`);
     meMarker.getElement()?.querySelector('.me')?.classList.toggle('moving', heading != null);
     accuracyCircle.setLatLng(ll).setRadius(fix.accuracy || 20);
   }
@@ -128,11 +153,11 @@ async function askStillThere(point) {
   if (p.confirmedAt && Date.now() - p.confirmedAt < ASK_EVERY_MS) return;
   asking = true;
   try {
-    await new Promise((r) => setTimeout(r, 1500));
+    await new Promise((r) => setTimeout(r, 400));
     const what = p.type === 'police' ? 'Çevirme' : 'Kamera';
     await P.say(`${what} hâlâ orada mı? Evet ya da hayır de.`);
     document.body.classList.add('listening');
-    const alts = await P.listenOnce().catch(() => []);
+    const alts = await P.listenOnce({ settle: settleYesNo }).catch(() => []);
     document.body.classList.remove('listening');
     const ans = alts.map(parseYesNo).find((v) => v !== null);
     if (ans === true) {
@@ -166,21 +191,28 @@ function updateHud(r) {
   state.lastNext = r.next;
   if (r.next && r.next.distance < 1500) {
     const t = typeOf(r.next.point);
-    const lim = r.next.point.limit ? ` ${r.next.point.limit}` : '';
-    $('hudNext').textContent = `${t.icon}${lim} · ${Math.round(r.next.distance / 10) * 10} m`;
+    $('hudSign').textContent = r.next.point.limit || t.icon;
+    $('hudSign').classList.toggle('limit', !!r.next.point.limit);
+    $('hudNext').textContent = `${Math.round(r.next.distance / 10) * 10} m`;
+    $('hudLabel').textContent = over ? 'Yavaşla' : t.label;
+    $('hudBar').style.transform = `scaleX(${1 - r.next.distance / 1500})`;
   } else {
     $('hudNext').textContent = 'Yol açık';
+    $('hudLabel').textContent = 'Yakında uyarı yok';
+    $('hudBar').style.transform = 'scaleX(0)';
   }
+  $('hudSign').hidden = !(r.next && r.next.distance < 1500);
 }
 
 async function startDrive() {
   P.unlockAudio();
   state.driving = true;
   engine.reset();
+  follow.zoomIn = true;
   document.body.classList.add('driving');
-  $('btnDrive').textContent = '■ Sürüşü bitir';
+  $('btnDrive').textContent = 'Sürüşü bitir';
   $('hud').hidden = false;
-  await P.keepScreenOn(true);
+  P.keepScreenOn(true);
   if (!P.isNative || state.sim) P.say('Ziro hazır. İyi yolculuklar.'); // uygulamada servis kendisi söyler
   if (!P.isNative && !localStorage.getItem('zr.webNoteSeen')) {
     localStorage.setItem('zr.webNoteSeen', '1');
@@ -220,8 +252,9 @@ const nativeHandlers = {
 function enterDrivingUi() {
   state.driving = true;
   engine.reset();
+  follow.zoomIn = true;
   document.body.classList.add('driving');
-  $('btnDrive').textContent = '■ Sürüşü bitir';
+  $('btnDrive').textContent = 'Sürüşü bitir';
   $('hud').hidden = false;
   P.keepScreenOn(true);
 }
@@ -233,7 +266,7 @@ async function stopDrive({ fromService = false } = {}) {
   if (!fromService) await P.stopLocation();
   await P.keepScreenOn(false);
   document.body.classList.remove('driving');
-  $('btnDrive').textContent = '▶ Sürüşü başlat';
+  $('btnDrive').textContent = 'Sürüşü başlat';
   $('hud').hidden = true;
 }
 
@@ -457,7 +490,7 @@ $('btnZero').onclick = async () => {
   document.body.classList.add('listening');
   P.unlockAudio();
   try {
-    const alts = await P.listenOnce();
+    const alts = await P.listenOnce({ settle: settleDelay, onPartial: (t) => toast(`“${t}”`, 4000) });
     const cmd = alts.map(parseCommand).find((c) => c.action !== 'unknown') || (alts.length ? parseCommand(alts[0]) : null);
     if (!cmd) {
       P.say('Seni duyamadım.');
@@ -535,6 +568,7 @@ function runCommand(cmd, heard) {
 // ---------------- Menü ----------------
 function openMenu(tab = 'list') {
   $('menu').hidden = false;
+  renderList();
   showTab(tab);
 }
 function closeMenu() {
@@ -994,7 +1028,7 @@ $('searchInput').oninput = () => {
   $('searchClear').hidden = !$('searchInput').value;
   renderSearch();
   clearTimeout(searchTimer);
-  searchTimer = setTimeout(runSearch, 600);
+  searchTimer = setTimeout(runSearch, 400);
 };
 $('searchInput').onkeydown = (e) => {
   if (e.key === 'Enter') {
@@ -1024,7 +1058,11 @@ async function getOrigin() {
   return { lat: p.lat, lng: p.lng };
 }
 
-/** OpenStreetMap ışıkları: bölge bölge 7 gün saklanır, internet yoksa eski liste kullanılır. */
+/**
+ * OpenStreetMap ışıkları: bölge bölge 7 gün saklanır. Eski liste varsa hemen o kullanılır, yenisi arkada iner.
+ * Alınamazsa null döner.
+ */
+const lightFetches = new Map();
 async function osmLights(from, to) {
   if (!nav.osm) return [];
   const snap = (v, up) => (up ? Math.ceil(v * 20) : Math.floor(v * 20)) / 20; // 0,05° ızgara
@@ -1037,8 +1075,19 @@ async function osmLights(from, to) {
   } catch {}
   const hit = cache[key];
   if (hit && Date.now() - hit.at < OSM_TTL) return hit.lights;
+  if (!lightFetches.has(key)) {
+    lightFetches.set(key, downloadLights(box, key).finally(() => lightFetches.delete(key)));
+  }
+  return hit ? hit.lights : lightFetches.get(key);
+}
+
+async function downloadLights(box, key) {
   try {
     const lights = await R.fetchOsmLights(box);
+    let cache = {};
+    try {
+      cache = JSON.parse(localStorage.getItem(OSM_KEY) || '{}');
+    } catch {}
     cache[key] = { at: Date.now(), lights };
     const keys = Object.keys(cache).sort((a, c) => cache[c].at - cache[a].at);
     for (const k of keys.slice(12)) delete cache[k];
@@ -1047,20 +1096,45 @@ async function osmLights(from, to) {
     } catch {}
     return lights;
   } catch {
-    return hit ? hit.lights : [];
+    return null;
   }
 }
 
-async function allLights(from, to) {
+const LIGHTS_WAIT_MS = 4000;
+
+function withOwnLights(osm) {
   const mine = state.points.filter((p) => p.type === 'light').map((p) => ({ id: p.id, lat: p.lat, lng: p.lng }));
-  const osm = await osmLights(from, to);
-  return { lights: [...mine, ...osm.filter((o) => !mine.some((m) => distance(m, o) < 10))], mine: mine.length, osm: osm.length };
+  const failed = !osm;
+  osm = osm || [];
+  return { failed, lights: [...mine, ...osm.filter((o) => !mine.some((m) => distance(m, o) < 10))], mine: mine.length, osm: osm.length };
 }
 
 async function computeRoute(from, to) {
-  const L2 = await allLights(from, to);
-  const res = await R.planRoutes({ from, to, lights: L2.lights, avoid: nav.avoid, fetchRoute: (f, t, ex) => R.fetchValhalla(f, t, ex) });
-  return { ...res, lights: L2.lights, mine: L2.mine, osm: L2.osm };
+  // Rota ve ışık listesi aynı anda istenir. Işıklardan kaçınma kapalıysa liste hiç beklenmez.
+  const first = R.fetchValhalla(from, to);
+  first.catch(() => {});
+  const osm = osmLights(from, to);
+  const waiting = Symbol('bekliyor');
+  const got = await Promise.race([osm, new Promise((r) => setTimeout(r, nav.avoid ? LIGHTS_WAIT_MS : 0, waiting))]);
+  const L2 = withOwnLights(got === waiting ? null : got);
+  const res = await R.planRoutes({
+    from, to, lights: L2.lights, avoid: nav.avoid,
+    fetchRoute: (f, t, ex) => (ex.length ? R.fetchValhalla(f, t, ex) : first),
+  });
+  const out = { ...res, ...L2, pending: got === waiting };
+  if (out.pending) {
+    osm.then((late) => {
+      out.pending = false;
+      Object.assign(out, withOwnLights(late));
+      R.rescore(out, out.lights);
+      if (nav.result !== out) return;
+      // Kaçınma açıkken liste geç geldiyse rotayı bu kez ışıkları bilerek ara (liste artık telefonda)
+      if (nav.avoid && late?.length && !nav.guide) return findRoute();
+      renderRouteList();
+      drawRoutes();
+    });
+  }
+  return out;
 }
 
 function routeOptions() {
@@ -1114,7 +1188,7 @@ async function findRoute() {
     if (id !== nav.reqId) return;
     nav.result = null;
     $('rpList').innerHTML = '';
-    $('rpMsg').textContent = e.code === 1 || e.code === 'NOT_AUTHORIZED' ? locErr(e) : `Rota bulunamadı: ${e.message || e}`;
+    $('rpMsg').textContent = e.code === 1 || e.code === 'NOT_AUTHORIZED' ? locErr(e) : e.name === 'TimeoutError' ? 'Rota servisi yanıt vermedi. Tekrar dene.' : `Rota bulunamadı: ${e.message || e}`;
   } finally {
     if (id === nav.reqId) {
       nav.busy = false;
@@ -1126,7 +1200,11 @@ async function findRoute() {
 
 function renderRouteList() {
   const r = nav.result;
-  const lightTxt = (n) => (n === 0 ? 'ışık yok' : `${n} ışık`);
+  const lightTxt = (n) => {
+    if (r.pending) return 'ışıklar sayılıyor';
+    if (n) return `${n} ışık`;
+    return r.failed ? 'ışık bilgisi yok' : 'ışık yok';
+  };
   $('rpList').innerHTML = routeOptions()
     .map(
       (o) => `<button class="rp-row ${o.route === nav.chosen ? 'on' : ''}" data-key="${o.key}">
@@ -1137,8 +1215,9 @@ function renderRouteList() {
   let msg = '';
   if (nav.avoid) {
     msg = `Işıklar: senin eklediğin ${r.mine}${nav.osm ? ` + haritadan ${r.osm}` : ''}.`;
-    if (r.best.lightCount > 0) msg += ' Bazı ışıklardan kaçan başka yol yok.';
-    if (!r.mine && !r.osm) msg = 'Bu bölgede bilinen ışık yok. Işık eklemek için o yere dokun → "＋ Nokta ekle" → 🚦.';
+    if (r.best.lightCount > 0) msg += ' Daha az ışıklı bir yol bulunamadı.';
+    if (r.failed) msg = `Haritadaki ışıklar ${r.pending ? 'henüz gelmedi' : 'şu an alınamadı'}; bu rota sadece senin eklediğin ${r.mine} ışığa göre.`;
+    else if (!r.mine && !r.osm) msg = 'Bu bölgede bilinen ışık yok. Işık eklemek için o yere dokun → "＋ Nokta ekle" → 🚦.';
   }
   $('rpMsg').textContent = msg;
 }
@@ -1180,7 +1259,7 @@ function drawRoutes() {
   if (!nav.guide) {
     for (const o of routeOptions()) {
       if (o.route === nav.chosen) continue;
-      L.polyline(ll(o.route.line), { color: '#5b6b8f', weight: 7, opacity: 0.85 })
+      L.polyline(ll(o.route.line), { color: '#7d868a', weight: 7, opacity: 0.85 })
         .on('click', (e) => {
           L.DomEvent.stop(e);
           nav.chosen = o.route;
@@ -1190,8 +1269,8 @@ function drawRoutes() {
         .addTo(routeLayer);
     }
   }
-  L.polyline(ll(nav.chosen.line), { color: '#0b6fa8', weight: 11, opacity: 1, interactive: false }).addTo(routeLayer);
-  L.polyline(ll(nav.chosen.line), { color: '#19d3ff', weight: 7, opacity: 1, interactive: false }).addTo(routeLayer);
+  L.polyline(ll(nav.chosen.line), { color: '#003d25', weight: 11, opacity: 1, interactive: false }).addTo(routeLayer);
+  L.polyline(ll(nav.chosen.line), { color: '#12a366', weight: 7, opacity: 1, interactive: false }).addTo(routeLayer);
   for (const l of nav.chosen.lights) {
     L.marker([l.lat, l.lng], {
       icon: L.divIcon({ className: 'light-dot hit', html: '🚦', iconSize: [22, 22], iconAnchor: [11, 11] }),
@@ -1324,12 +1403,13 @@ async function voiceRoute(cmd) {
   await openRoutePanel(place);
   if (!nav.chosen) return P.say('Rota bulunamadı.');
   const n = nav.chosen.lightCount;
-  await P.say(`Rota hazır. ${R.formatDuration(nav.chosen.time).replace('dk', 'dakika').replace('sa', 'saat')}, ${n === 0 ? 'ışık yok' : `${n} ışık`}.`);
+  const known = !nav.result.pending && !nav.result.failed;
+  P.say(`Rota hazır. ${R.formatDuration(nav.chosen.time).replace('dk', 'dakika').replace('sa', 'saat')}${known ? `, ${n === 0 ? 'ışık yok' : `${n} ışık`}` : ''}.`);
   startGuidance();
 }
 
 // ---------------- Haritayı akıcı takip ----------------
-const follow = { on: true, programmatic: false };
+const follow = { on: true, zoomIn: false };
 map.on('dragstart', () => {
   if (!state.driving) return;
   follow.on = false;
@@ -1348,6 +1428,11 @@ map.on('zoomend', () => setTimeout(() => map.getContainer().classList.remove('no
 /** Sürüşte haritayı yumuşakça kaydırır; yol tarifinde konumu biraz aşağıda tutar (önünü görürsün). */
 function followMap(fix, heading) {
   if (!follow.on) return;
+  // Sürüş uzak bakışta başladıysa yola yaklaş (sonrasında kullanıcının yakınlaştırmasına dokunma)
+  if (follow.zoomIn) {
+    follow.zoomIn = false;
+    if (map.getZoom() < 15) return map.setView([fix.lat, fix.lng], 16, { animate: false });
+  }
   const z = map.getZoom();
   let target = L.latLng(fix.lat, fix.lng);
   if (nav.guide && heading != null) {

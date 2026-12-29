@@ -2,7 +2,6 @@
 // Uygulamada (Capacitor) yerel eklentiler, tarayıcıda Web API'leri kullanılır.
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { TextToSpeech } from '@capacitor-community/text-to-speech';
-import { SpeechRecognition } from '@capacitor-community/speech-recognition';
 import { KeepAwake } from '@capacitor-community/keep-awake';
 
 export const isNative = Capacitor.isNativePlatform();
@@ -86,13 +85,19 @@ export async function syncNative(points, settings) {
 
 /** Tek seferlik konum (haritayı ortalamak için). */
 export function getCurrentLocation() {
-  return new Promise((resolve, reject) => {
-    if (!('geolocation' in navigator)) return reject(new Error('no geolocation'));
-    navigator.geolocation.getCurrentPosition(
-      (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude }),
-      reject,
-      { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 },
-    );
+  const ask = (opts) =>
+    new Promise((resolve, reject) => {
+      if (!('geolocation' in navigator)) return reject(new Error('no geolocation'));
+      navigator.geolocation.getCurrentPosition(
+        (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude }),
+        reject,
+        opts,
+      );
+    });
+  // Kapalı alanda GPS uzun sürer: 5 saniyede gelmezse ağ konumuyla devam et.
+  return ask({ enableHighAccuracy: true, timeout: 5000, maximumAge: 60000 }).catch((e) => {
+    if (e?.code !== 2 && e?.code !== 3) throw e;
+    return ask({ enableHighAccuracy: false, timeout: 5000, maximumAge: 120000 });
   });
 }
 
@@ -112,8 +117,8 @@ if (!isNative && 'speechSynthesis' in window) {
 export async function say(text, { interrupt = true } = {}) {
   if (isNative) {
     try {
-      if (interrupt) await TextToSpeech.stop();
-      await TextToSpeech.speak({ text, lang: 'tr-TR', rate: 1.0, volume: 1.0 });
+      // 0: konuşmayı kesip hemen söyle, 1: sıraya ekle
+      await TextToSpeech.speak({ text, lang: 'tr-TR', rate: 1.0, volume: 1.0, queueStrategy: interrupt ? 0 : 1 });
     } catch (e) {
       console.warn('TTS hatası', e);
     }
@@ -193,41 +198,66 @@ export function canListen() {
   return !!(window.SpeechRecognition || window.webkitSpeechRecognition);
 }
 
-/** Tek bir cümle dinler, tanınan metin(ler)i döner. */
-export async function listenOnce() {
-  if (isNative) {
-    const perm = await SpeechRecognition.checkPermissions();
-    if (perm.speechRecognition !== 'granted') {
-      const r = await SpeechRecognition.requestPermissions();
-      if (r.speechRecognition !== 'granted') throw new Error('Mikrofon izni verilmedi');
-    }
-    const res = await SpeechRecognition.start({
-      language: 'tr-TR',
-      maxResults: 3,
-      partialResults: false,
-      popup: false,
-    });
-    return res.matches || [];
+/**
+ * Tek bir cümle dinler, tanınan metin(ler)i döner.
+ * settle(metin): komut anlaşıldıysa kaç ms daha beklenip bitirileceği, anlaşılmadıysa null.
+ * Böylece Android'in cümle sonu sessizliğini beklemesine gerek kalmaz.
+ */
+export async function listenOnce({ settle = () => null, onPartial } = {}) {
+  let timer;
+  let finish;
+  const early = new Promise((resolve) => (finish = resolve));
+  let last = '';
+  const heard = (texts) => {
+    if (!texts?.[0] || texts[0] === last) return;
+    last = texts[0];
+    onPartial?.(last);
+    clearTimeout(timer);
+    const ms = settle(last);
+    if (ms != null) timer = setTimeout(() => finish(texts), ms);
+  };
+  try {
+    return await (isNative ? listenNative(heard, early) : listenWeb(heard, early));
+  } finally {
+    clearTimeout(timer);
   }
+}
+
+async function listenNative(heard, early) {
+  const sub = await Ziro.addListener('partial', (r) => heard(r.matches));
+  try {
+    const full = Ziro.listen().then((r) => ({ matches: r.matches || [] }));
+    const res = await Promise.race([full, early.then((matches) => ({ matches, early: true }))]);
+    if (res.early) await Ziro.stopListening();
+    return res.matches;
+  } finally {
+    sub.remove();
+  }
+}
+
+function listenWeb(heard, early) {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) throw new Error('Bu tarayıcı sesli komut desteklemiyor (Chrome kullanın).');
+  if (!SR) return Promise.reject(new Error('Bu tarayıcı sesli komut desteklemiyor (Chrome kullanın).'));
   return new Promise((resolve, reject) => {
     const rec = new SR();
     rec.lang = 'tr-TR';
     rec.maxAlternatives = 3;
-    rec.interimResults = false;
-    let done = false;
+    rec.interimResults = true;
+    early.then((texts) => {
+      resolve(texts);
+      rec.abort();
+    });
     rec.onresult = (e) => {
-      done = true;
-      resolve(Array.from(e.results[0]).map((a) => a.transcript));
+      const r = e.results[0];
+      const texts = Array.from(r).map((a) => a.transcript);
+      if (r.isFinal) resolve(texts);
+      else heard([Array.from(e.results).map((x) => x[0].transcript).join(' ')]);
     };
     rec.onerror = (e) => {
-      done = true;
-      reject(new Error(e.error === 'not-allowed' ? 'Mikrofon izni verilmedi' : 'Anlayamadım'));
+      if (e.error === 'no-speech') resolve([]);
+      else reject(new Error(e.error === 'not-allowed' ? 'Mikrofon izni verilmedi' : 'Dinleyemedim, tekrar dene'));
     };
-    rec.onend = () => {
-      if (!done) resolve([]);
-    };
+    rec.onend = () => resolve([]);
     rec.start();
   });
 }

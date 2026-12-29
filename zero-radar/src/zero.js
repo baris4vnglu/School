@@ -133,3 +133,30 @@ export function parseYesNo(raw) {
   if (/\b(evet|var|duruyor|orada|hala|hâlâ|aynen|tamam)/.test(t)) return true;
   return null;
 }
+
+/**
+ * Konuşma sürerken: bu metin çalıştırılacak kadar tam mı?
+ * Tamsa kaç ms daha beklenip işleneceğini, değilse null döner. Devamı gelebilecek sözlerde
+ * ("yetmiş" → "yetmiş beşlik", "ev" → "eve git") daha uzun bekler.
+ */
+export function settleDelay(raw) {
+  const text = normalize(raw);
+  const cmd = parseCommand(raw);
+  if (cmd.action === 'unknown') return null;
+  if (cmd.action === 'help') return /yardım|yapabilirsin|neler/.test(text) ? 400 : null; // sadece "Ziro" dendi
+  if (cmd.action === 'undo') return 700;
+  if (cmd.action === 'route') return cmd.to ? 500 : 1000;
+  if (cmd.action !== 'add') return 400;
+  if (['home', 'work', 'friend'].includes(cmd.type)) return 1000;
+  if (cmd.type === 'camera' || cmd.type === 'school') {
+    const words = text.split(' ');
+    if (!cmd.limit || findNumber(words[words.length - 1])) return 900;
+  }
+  return 450;
+}
+
+/** settleDelay'in evet/hayır sorusu için olanı: "orada değil" gibi devamı ters anlam verenlerde bekler. */
+export function settleYesNo(raw) {
+  if (parseYesNo(raw) === null) return null;
+  return /(^|\s)(evet|hayır)$/.test(normalize(raw)) ? 250 : 800;
+}

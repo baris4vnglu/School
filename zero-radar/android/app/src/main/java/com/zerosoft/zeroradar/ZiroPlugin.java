@@ -7,7 +7,13 @@ import android.bluetooth.BluetoothManager;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.Settings;
+import android.speech.RecognitionListener;
+import android.speech.RecognizerIntent;
+import android.speech.SpeechRecognizer;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.PermissionState;
@@ -17,6 +23,7 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Set;
 import org.json.JSONArray;
@@ -28,7 +35,8 @@ import org.json.JSONArray;
         @Permission(alias = "location", strings = { Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION }),
         @Permission(alias = "backgroundLocation", strings = { Manifest.permission.ACCESS_BACKGROUND_LOCATION }),
         @Permission(alias = "bluetooth", strings = { Manifest.permission.BLUETOOTH_CONNECT }),
-        @Permission(alias = "notifications", strings = { Manifest.permission.POST_NOTIFICATIONS })
+        @Permission(alias = "notifications", strings = { Manifest.permission.POST_NOTIFICATIONS }),
+        @Permission(alias = "microphone", strings = { Manifest.permission.RECORD_AUDIO })
     }
 )
 public class ZiroPlugin extends Plugin implements DriveService.Listener {
@@ -43,6 +51,8 @@ public class ZiroPlugin extends Plugin implements DriveService.Listener {
     @Override
     protected void handleOnDestroy() {
         DriveService.removeListener(this);
+        main.removeCallbacks(listenTimeout);
+        dropRecognizer();
     }
 
     // ---------- İzin yardımcıları (eski Android sürümlerinde bazı izinler yok sayılır) ----------
@@ -207,6 +217,116 @@ public class ZiroPlugin extends Plugin implements DriveService.Listener {
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         getContext().startActivity(i);
         call.resolve();
+    }
+
+    // ---------- Sesli komut ----------
+    // Duydukça "partial" olayı gönderir; web tarafı komutu anladığı anda stopListening der,
+    // böylece Android'in cümle sonu sessizliğini beklemesi gerekmez.
+    private static final long LISTEN_MAX_MS = 10_000;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final Runnable listenTimeout = () -> endListening(new ArrayList<>(), null);
+    private SpeechRecognizer recognizer;
+    private PluginCall listenCall;
+
+    @PluginMethod
+    public void listen(PluginCall call) {
+        if (!granted("microphone")) {
+            requestPermissionForAlias("microphone", call, "listenCb");
+            return;
+        }
+        if (!SpeechRecognizer.isRecognitionAvailable(getContext())) {
+            call.reject("Bu telefonda ses tanıma yok. Google uygulamasını yükle.");
+            return;
+        }
+        main.post(() -> beginListening(call));
+    }
+
+    @PermissionCallback
+    private void listenCb(PluginCall call) {
+        if (granted("microphone")) listen(call);
+        else call.reject("Mikrofon izni verilmedi", "NOT_AUTHORIZED");
+    }
+
+    @PluginMethod
+    public void stopListening(PluginCall call) {
+        main.post(() -> {
+            endListening(new ArrayList<>(), null);
+            call.resolve();
+        });
+    }
+
+    private void beginListening(PluginCall call) {
+        endListening(new ArrayList<>(), null);
+        listenCall = call;
+        try {
+            if (recognizer == null) {
+                recognizer = SpeechRecognizer.createSpeechRecognizer(getContext());
+                recognizer.setRecognitionListener(new Ears());
+            }
+            recognizer.startListening(new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                    .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                    .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "tr-TR")
+                    .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
+                    .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+                    .putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, getContext().getPackageName())
+                    .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 800)
+                    .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 800));
+            main.postDelayed(listenTimeout, LISTEN_MAX_MS);
+        } catch (Exception e) {
+            dropRecognizer();
+            endListening(null, "Dinleme başlatılamadı");
+        }
+    }
+
+    /** Bekleyen dinlemeyi tam bir kez sonuçlandırır. */
+    private void endListening(ArrayList<String> matches, String error) {
+        main.removeCallbacks(listenTimeout);
+        PluginCall call = listenCall;
+        listenCall = null;
+        if (call == null) return;
+        if (recognizer != null) recognizer.cancel();
+        if (error != null) call.reject(error);
+        else call.resolve(new JSObject().put("matches", new JSArray(matches)));
+    }
+
+    private void dropRecognizer() {
+        if (recognizer != null) recognizer.destroy();
+        recognizer = null;
+    }
+
+    private final class Ears implements RecognitionListener {
+        private ArrayList<String> texts(Bundle b) {
+            ArrayList<String> l = b == null ? null : b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+            return l == null ? new ArrayList<>() : l;
+        }
+
+        @Override public void onPartialResults(Bundle b) {
+            ArrayList<String> t = texts(b);
+            if (listenCall != null && !t.isEmpty() && !t.get(0).isEmpty()) {
+                notifyListeners("partial", new JSObject().put("matches", new JSArray(t)));
+            }
+        }
+
+        @Override public void onResults(Bundle b) { endListening(texts(b), null); }
+
+        @Override public void onError(int error) {
+            if (listenCall == null) return; // kendi iptalimizden kalan hata
+            if (error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) {
+                endListening(new ArrayList<>(), null);
+                return;
+            }
+            dropRecognizer(); // bozuk kalmasın, bir dahaki sefere yenisi açılır
+            boolean net = error == SpeechRecognizer.ERROR_NETWORK || error == SpeechRecognizer.ERROR_NETWORK_TIMEOUT
+                    || error == SpeechRecognizer.ERROR_SERVER;
+            endListening(null, net ? "Ses tanıma için internet gerekli" : "Dinleyemedim, tekrar dene");
+        }
+
+        @Override public void onReadyForSpeech(Bundle b) { notifyListeners("ready", new JSObject()); }
+        @Override public void onBeginningOfSpeech() {}
+        @Override public void onRmsChanged(float v) {}
+        @Override public void onBufferReceived(byte[] b) {}
+        @Override public void onEndOfSpeech() {}
+        @Override public void onEvent(int t, Bundle b) {}
     }
 
     // ---------- Servisten gelen olaylar ----------

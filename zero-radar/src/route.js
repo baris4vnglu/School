@@ -10,7 +10,9 @@ export const NOMINATIM_URL = 'https://nominatim.openstreetmap.org/search';
 const ON_ROUTE_M = 15; // ışık rotaya bu kadar yakınsa "rotada" sayılır
 const CLUSTER_M = 40; // aynı kavşaktaki ışıklar tek ışık sayılır
 const EXCLUDE_HALF_M = 10; // kaçınılacak ışığın etrafındaki kare (20x20 m)
-const MAX_EXCLUDE = 80; // servisin sınırını aşmamak için
+const MAX_EXCLUDE = 20; // servis en fazla 100 köşe kabul eder, her kare 5 köşe
+const ROUTE_TIMEOUT_MS = 12000;
+const LIGHTS_TIMEOUT_MS = 20000;
 const NEAR_ENDS_M = 60; // başlangıç/varış noktasına çok yakın ışıktan kaçılamaz
 
 /** Valhalla'nın 6 haneli polyline biçimini çözer. */
@@ -135,6 +137,15 @@ export function excludeSquare(l, half = EXCLUDE_HALF_M) {
   ];
 }
 
+/** Kavşaktaki bütün ışıkları içine alan tek kare: { lat, lng, half, members }. */
+export function junctionSquares(lights) {
+  return clusterLights(lights).map(({ members }) => {
+    const mid = (k) => (Math.min(...members.map((m) => m[k])) + Math.max(...members.map((m) => m[k]))) / 2;
+    const c = { lat: mid('lat'), lng: mid('lng') };
+    return { ...c, half: EXCLUDE_HALF_M + Math.max(...members.map((m) => distance(c, m))), members };
+  });
+}
+
 export function valhallaRequest(from, to, exclude = [], { alternates = 2 } = {}) {
   const req = {
     locations: [
@@ -145,7 +156,7 @@ export function valhallaRequest(from, to, exclude = [], { alternates = 2 } = {})
     directions_options: { language: 'tr-TR', units: 'kilometers' },
     alternates,
   };
-  if (exclude.length) req.exclude_polygons = exclude.map((l) => excludeSquare(l));
+  if (exclude.length) req.exclude_polygons = exclude.map((l) => excludeSquare(l, l.half));
   return req;
 }
 
@@ -179,6 +190,7 @@ export async function fetchValhalla(from, to, exclude = [], fetchFn = fetch) {
     // text/plain: tarayıcı ön kontrol (CORS preflight) yapmasın diye
     headers: { 'Content-Type': 'text/plain' },
     body: JSON.stringify(valhallaRequest(from, to, exclude)),
+    signal: AbortSignal.timeout(ROUTE_TIMEOUT_MS),
   });
   const json = await res.json().catch(() => ({}));
   if (!res.ok || json.error) {
@@ -187,6 +199,11 @@ export async function fetchValhalla(from, to, exclude = [], fetchFn = fetch) {
     throw err;
   }
   return parseValhalla(json);
+}
+
+/** Işık listesi sonradan geldiyse rotaların ışık sayısını günceller (aynı nesneler üzerinde). */
+export function rescore(res, lights) {
+  for (const r of res.routes) Object.assign(r, score(r, lights));
 }
 
 function score(trip, lights) {
@@ -198,8 +215,10 @@ function score(trip, lights) {
  * Rotaları planlar.
  * Dönüş: { fastest, best, routes } — fastest: en hızlı rota, best: seçilen rota
  * (ışıktan kaçınma açıksa en az ışıklı olanlardan en hızlısı).
+ * Işıksız yol araması budgetMs'yi geçerse o ana kadarki en iyi rotayla yetinir.
  */
-export async function planRoutes({ from, to, lights = [], avoid = false, fetchRoute, maxRounds = 5 }) {
+export async function planRoutes({ from, to, lights = [], avoid = false, fetchRoute, maxRounds = 5, budgetMs = 6000 }) {
+  const started = Date.now();
   const first = (await fetchRoute(from, to, [])).map((t) => score(t, lights));
   const fastest = first[0];
   const routes = [...first];
@@ -207,17 +226,16 @@ export async function planRoutes({ from, to, lights = [], avoid = false, fetchRo
     const avoidable = (l) => distance(l, from) > NEAR_ENDS_M && distance(l, to) > NEAR_ENDS_M;
     let excluded = [];
     let current = pickBest(first);
-    for (let round = 0; round < maxRounds && current.lightCount > 0; round++) {
-      const fresh = current.lights.filter((l) => avoidable(l) && !excluded.includes(l));
+    for (let round = 0; round < maxRounds && current.lightCount > 0 && Date.now() - started < budgetMs; round++) {
+      const fresh = current.lights.filter((l) => avoidable(l) && !excluded.some((x) => x.members.includes(l)));
       if (!fresh.length) break;
-      const tryEx = [...excluded, ...fresh].slice(0, MAX_EXCLUDE);
+      const tryEx = [...excluded, ...junctionSquares(fresh)].slice(0, MAX_EXCLUDE);
       if (tryEx.length === excluded.length) break;
       let trips;
       try {
         trips = (await fetchRoute(from, to, tryEx)).map((t) => score(t, lights));
-      } catch (e) {
-        if (e.noRoute) break; // bu ışıklardan kaçan yol yok: elimizdekinin en iyisi
-        throw e;
+      } catch {
+        break; // bu ışıklardan kaçan yol yok ya da servis yanıt vermedi: elimizdekinin en iyisi
       }
       excluded = tryEx;
       routes.push(...trips);
@@ -259,6 +277,7 @@ export async function fetchOsmLights(bbox, fetchFn = fetch) {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: 'data=' + encodeURIComponent(q),
+    signal: AbortSignal.timeout(LIGHTS_TIMEOUT_MS),
   });
   if (!res.ok) throw new Error(`Işık listesi alınamadı (${res.status})`);
   const json = await res.json();

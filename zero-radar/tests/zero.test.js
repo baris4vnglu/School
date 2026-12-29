@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseCommand, findNumber, parseYesNo } from '../src/zero.js';
+import { parseCommand, findNumber, parseYesNo, settleDelay, settleYesNo } from '../src/zero.js';
 
 describe('Zero komutları', () => {
   it.each([
@@ -60,4 +60,19 @@ describe('evet / hayır', () => {
     ['Hayır', false], ['yok', false], ['kaldırılmış', false], ['artık yok', false],
     ['bilmiyorum', null],
   ])('"%s" -> %s', (t, v) => expect(parseYesNo(t)).toBe(v));
+});
+
+describe('Erken bitirme: komut anlaşılınca sessizlik beklenmez', () => {
+  it.each(['yetmiş beşlik kamera', 'ziro kasis', 'eve git', 'hızım kaç', 'rotayı bitir'])('"%s" hemen işlenir', (s) => {
+    expect(settleDelay(s)).toBeLessThanOrEqual(500);
+  });
+  it.each(['yetmiş', 'burada kamera', 'ev', 'okul bölgesi', 'kamera yetmiş'])('"%s" devamı gelebilir, daha uzun bekler', (s) => {
+    expect(settleDelay(s)).toBeGreaterThanOrEqual(900);
+  });
+  it.each(['ziro', 'hey ziro', 'şey burada'])('"%s" tek başına komut değildir', (s) => expect(settleDelay(s)).toBeNull());
+  it('evet/hayır', () => {
+    expect(settleYesNo('evet')).toBe(250);
+    expect(settleYesNo('orada')).toBe(800);
+    expect(settleYesNo('bilmem ki')).toBeNull();
+  });
 });

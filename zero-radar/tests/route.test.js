@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  decodePolyline6, encodePolyline6, lightsOnRoute, clusterLights, planRoutes, pickBest,
+  decodePolyline6, encodePolyline6, lightsOnRoute, clusterLights, planRoutes, rescore, pickBest,
   parseValhalla, valhallaRequest, googleMapsUrl, excludeSquare, formatDuration, formatDistance,
 } from '../src/route.js';
 import { Guide, spokenDistance } from '../src/guide.js';
@@ -117,6 +117,40 @@ describe('planRoutes', () => {
       fetchRoute: async (f, d, ex) => { calls.push(ex.length); return [{ ...direct, line: [A, to] }]; },
     });
     expect(calls).toEqual([0]);
+  });
+  it('ışık aramasında servis hata verirse eldeki rotayı döner', async () => {
+    const r = await planRoutes({
+      from: A, to, lights: [light], avoid: true,
+      fetchRoute: async (f, d, ex) => { if (ex.length) throw new Error('timeout'); return [direct]; },
+    });
+    expect(r.best.time).toBe(200);
+  });
+  it('çok ışıkta servisin 100 köşe sınırını aşmaz, kavşağı tek kare sayar', async () => {
+    const far = offset(A, 90, 9000);
+    const many = [];
+    for (let i = 1; i <= 40; i++) many.push(offset(A, 90, i * 200), offset(A, 90, i * 200 + 10));
+    let sent = [];
+    await planRoutes({
+      from: A, to: far, lights: many, avoid: true, maxRounds: 1,
+      fetchRoute: async (f, d, ex) => { if (ex.length) sent = ex; return [{ ...direct, line: [A, far] }]; },
+    });
+    expect(sent.length).toBe(20);
+    expect(valhallaRequest(A, far, sent).exclude_polygons.flat().length).toBeLessThanOrEqual(100);
+    expect(sent[0].members.length).toBe(2);
+  });
+  it('süre bütçesi dolunca yeni rota istemez', async () => {
+    const calls = [];
+    await planRoutes({
+      from: A, to, lights: [light], avoid: true, budgetMs: 0,
+      fetchRoute: async (f, d, ex) => { calls.push(ex.length); return [direct]; },
+    });
+    expect(calls).toEqual([0]);
+  });
+  it('ışıklar sonradan gelince sayılar güncellenir', async () => {
+    const r = await planRoutes({ from: A, to, fetchRoute });
+    expect(r.fastest.lightCount).toBe(0);
+    rescore(r, [light]);
+    expect(r.fastest.lightCount).toBe(1);
   });
   it('pickBest: önce ışık, sonra süre', () => {
     expect(pickBest([{ lightCount: 2, time: 1 }, { lightCount: 0, time: 9 }, { lightCount: 0, time: 5 }]).time).toBe(5);

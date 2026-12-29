@@ -39,6 +39,19 @@ Hem **web sitesi** hem **Android uygulaması** olarak çalışır; ikisi de ayn�
 | Google Maps açıkken / ekran kapalıyken uyarı | ❌ Sayfa açık kalmalı | ✅ Arka planda çalışır |
 | Ziro sesli komut | Chrome'da ✅ | ✅ |
 
+## Android Auto
+
+İki ayrı derleme var; ikisi de ekranı `car/CarPainter` ile çizer, aynı anda yalnızca biri kurulu olabilir.
+
+| | `araba` (ziro-radar.apk) | `nav` (ziro-radar-nav.apk) |
+|---|---|---|
+| Android Auto'daki türü | Medya (Spotify gibi) | Navigasyon (Waze gibi) |
+| Çizim alanı | Kapak resmi | Ekranın büyük kısmı |
+| Arabada görünmesi için | "Bilinmeyen kaynaklar" ayarı | Play Console dahili testi |
+
+"Bilinmeyen kaynaklar": telefonda Android Auto ayarları → en alttaki "Sürüm"e 10 kez dokun → sağ üstte ⋮ →
+Geliştirici ayarları → "Bilinmeyen kaynaklar". Sonra Android Auto ayarlarında "Başlatıcıyı özelleştir"den Ziro Radar'ı işaretle.
+
 ## APK'yı indirme ve kurma
 
 1. Telefondan şu bağlantıyı aç: https://github.com/baris4vnglu/School/releases/download/ziro-radar-latest/ziro-radar.apk
@@ -74,7 +87,8 @@ npx cap sync android   # web'i Android projesine kopyalar
 ```
 
 APK, `zero-radar/` altında bir değişiklik push edildiğinde GitHub Actions tarafından derlenir
-(`.github/workflows/zero-radar.yml`) ve yukarıdaki indirme bağlantısına yüklenir.
+(`.github/workflows/zero-radar.yml`). İndirme bağlantısı yalnızca yayın dalından güncellenir; diğer dalların APK'sı
+Actions sayfasındaki `ziro-radar-apk` dosyasındadır.
 
 ### Klasörler
 
@@ -85,6 +99,7 @@ APK, `zero-radar/` altında bir değişiklik push edildiğinde GitHub Actions ta
 - `android/app/src/main/java/com/zerosoft/zeroradar/` yerel kısım: `DriveService` (arka plan GPS + konuşma),
   `ZiroEngine` (alerts.js'in Java karşılığı, testli), `CarBluetoothReceiver` (araba bağlanınca başlat), `ZiroPlugin` (JS köprüsü)
 - `src/main.js` arayüz
+- `android/app/src/main/java/.../car/` araba ekranının ortak kısmı; `src/araba` ve `src/nav` iki Android Auto sürümü
 - `android/` Capacitor Android projesi
 
 ### Not

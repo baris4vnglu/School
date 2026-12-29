@@ -21,12 +21,14 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.IBinder;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 import android.util.Log;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.ServiceCompat;
 import androidx.core.content.ContextCompat;
+import com.zerosoft.zeroradar.car.CarView;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -55,12 +57,14 @@ public class DriveService extends Service implements LocationListener {
     private static final List<Listener> listeners = new CopyOnWriteArrayList<>();
     private static volatile ZiroEngine.Fix lastFix;
     private static volatile Double lastHeading, lastSpeed;
+    private static volatile long lastFixAt;
+    private static final long FRESH_MS = 10_000;
 
     public static boolean isRunning() {
         return instance != null;
     }
 
-    /** Uygulama ekranı (ZiroPlugin) ve Android Auto ekranı (car/ZiroCarScreen) dinler. */
+    /** Uygulama ekranı (ZiroPlugin) ve Android Auto ekranı (car/) dinler. */
     public static void addListener(Listener l) {
         if (!listeners.contains(l)) listeners.add(l);
     }
@@ -72,6 +76,24 @@ public class DriveService extends Service implements LocationListener {
     public static ZiroEngine.Fix lastFix() { return lastFix; }
     public static Double lastHeading() { return lastHeading; }
     public static Double lastSpeed() { return lastSpeed; }
+
+    /** Son 10 saniyede gelen konum; sürüş kapalıysa ya da GPS koptuysa null. */
+    public static ZiroEngine.Fix freshFix() {
+        return isRunning() && lastFix != null && SystemClock.elapsedRealtime() - lastFixAt < FRESH_MS ? lastFix : null;
+    }
+
+    /** Araba ekranının göstereceği durum. GPS saniyede bir geldiği için aradaki konum hızdan tahmin edilir. */
+    public static CarView carView() {
+        DriveService s = instance;
+        ZiroEngine.Fix fix = freshFix();
+        if (s == null) return CarView.of(false, null, null, null, new ArrayList<>(), 0);
+        if (fix != null && lastHeading != null && fix.speed != null) {
+            double sec = Math.min(1.5, (SystemClock.elapsedRealtime() - lastFixAt) / 1000.0);
+            double[] at = ZiroEngine.offset(fix.lat, fix.lng, lastHeading, fix.speed * sec);
+            fix = new ZiroEngine.Fix(at[0], at[1], fix.speed, fix.heading, fix.time);
+        }
+        return CarView.of(true, fix, lastHeading, lastSpeed, s.points, s.engine.settings.tolerance);
+    }
 
     public static void start(Context ctx, boolean byCar) {
         Intent i = new Intent(ctx, DriveService.class).putExtra(EXTRA_BY_CAR, byCar);
@@ -143,6 +165,7 @@ public class DriveService extends Service implements LocationListener {
         }
         if (instance == null) {
             instance = this;
+            lastFix = null;
             engine.reset();
             loadData();
             if (!startLocation()) {
@@ -189,9 +212,10 @@ public class DriveService extends Service implements LocationListener {
             else speak(a.text, true);
             updateNotification(a.text.isEmpty() ? "Kamera " + Math.round(a.distance / 50) * 50 + " m" : a.text);
         }
-        lastFix = fix;
         lastHeading = engine.heading;
         lastSpeed = engine.speed;
+        lastFixAt = SystemClock.elapsedRealtime();
+        lastFix = fix;
         for (Listener l : listeners) {
             l.onFix(fix, engine.heading, engine.speed);
             for (ZiroEngine.Alert a : alerts) l.onAlert(a);

@@ -70,16 +70,31 @@ jobs:
         working-directory: zero-radar/android
         run: |
           chmod +x gradlew
-          ./gradlew testDebugUnitTest assembleDebug --no-daemon || (sleep 30 && ./gradlew testDebugUnitTest assembleDebug --no-daemon)
-          cp app/build/outputs/apk/debug/app-debug.apk ../ziro-radar.apk
+          TASKS="testArabaDebugUnitTest assembleArabaDebug assembleNavDebug"
+          ./gradlew $TASKS --no-daemon || (sleep 30 && ./gradlew $TASKS --no-daemon)
+          cp app/build/outputs/apk/araba/debug/app-araba-debug.apk ../ziro-radar.apk
+          cp app/build/outputs/apk/nav/debug/app-nav-debug.apk ../ziro-radar-nav.apk
 
       - name: APK'yı yükle (Actions)
         uses: actions/upload-artifact@v4
         with:
           name: ziro-radar-apk
-          path: zero-radar/ziro-radar.apk
+          path: |
+            zero-radar/ziro-radar.apk
+            zero-radar/ziro-radar-nav.apk
 
+      - name: Araba ekranı resimleri ve test raporu
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: araba-ekrani
+          path: |
+            zero-radar/android/app/build/araba-ekrani
+            zero-radar/android/app/build/reports/tests
+
+      # Herkesin kullandığı indirme bağlantısı yalnızca yayın dalından güncellenir; deneme dalları dokunmaz.
       - name: APK'yı indirme bağlantısına koy
+        if: github.ref_name == 'claude/focused-cerf-hef0om' || github.ref_name == github.event.repository.default_branch
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
