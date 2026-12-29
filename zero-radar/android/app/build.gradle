@@ -31,7 +31,11 @@ android {
     }
     testOptions {
         unitTests.includeAndroidResources = true
-        unitTests.all { systemProperty 'ziro.shots', file("$buildDir/araba-ekrani").path }
+        unitTests.all {
+            systemProperty 'ziro.shots', file("$buildDir/araba-ekrani").path
+            // Robolectric kendi indirir ve Gradle'ın aynasını görmez; Maven Central CI'da 429 verebiliyor.
+            systemProperty 'robolectric.dependency.repo.url', 'https://maven-central.storage-download.googleapis.com/maven2'
+        }
     }
     signingConfigs {
         // Herkese açık, sabit "hata ayıklama" anahtarı: kişisel kurulum ve test içindir.
