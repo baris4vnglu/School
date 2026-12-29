@@ -67,13 +67,13 @@ public class CarViewTest {
     private static void shot(String name, int w, int h, CarView v) throws Exception {
         Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         new CarPainter().draw(new Canvas(b), 0, 0, w, h, v);
-        // Levha, kenar çizgisinin içinde her zaman yeşil ya da kırmızı olmalı
-        int plate = w > h * 1.25f ? b.getPixel((int) (w * 0.2f), (int) (h * 0.075f)) : b.getPixel(w / 2, (int) (w * 0.058f));
-        assertEquals(v.over ? CarPainter.RED : CarPainter.GREEN, plate);
         File dir = new File(System.getProperty("ziro.shots", "build/araba-ekrani"));
         dir.mkdirs();
         try (FileOutputStream out = new FileOutputStream(new File(dir, name + ".png"))) {
             b.compress(Bitmap.CompressFormat.PNG, 100, out);
         }
+        // Levha, beyaz kenar çizgisinin dışında her zaman yeşil ya da kırmızı olmalı
+        int plate = w > h * 1.25f ? b.getPixel((int) (w * 0.2f), (int) (h * 0.068f)) : b.getPixel(w / 2, (int) (w * 0.058f));
+        assertEquals(v.over ? CarPainter.RED : CarPainter.GREEN, plate);
     }
 }
