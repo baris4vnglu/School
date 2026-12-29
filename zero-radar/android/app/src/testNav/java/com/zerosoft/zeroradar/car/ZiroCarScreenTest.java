@@ -2,6 +2,7 @@ package com.zerosoft.zeroradar.car;
 
 import static org.junit.Assert.*;
 
+import androidx.car.app.CarContext;
 import androidx.car.app.model.Distance;
 import androidx.car.app.navigation.model.NavigationTemplate;
 import androidx.car.app.navigation.model.RoutingInfo;
@@ -9,6 +10,7 @@ import androidx.car.app.testing.TestCarContext;
 import androidx.test.core.app.ApplicationProvider;
 import com.zerosoft.zeroradar.DriveService;
 import org.junit.After;
+import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
@@ -20,6 +22,11 @@ import org.robolectric.util.ReflectionHelpers;
 @Config(sdk = 34, application = android.app.Application.class)
 public class ZiroCarScreenTest {
     private final TestCarContext car = TestCarContext.createCarContext(ApplicationProvider.getApplicationContext());
+
+    /** Gerçek arabada bağlantı kurulurken gelen sürüm bilgisi. */
+    @Before public void connect() {
+        ReflectionHelpers.setField(CarContext.class, car, "mCarAppApiLevel", 5);
+    }
 
     @After public void stop() {
         ReflectionHelpers.setStaticField(DriveService.class, "instance", null);
