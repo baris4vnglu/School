@@ -13,8 +13,9 @@ import { HINTS, HINT_STATUS, HINTS_UPDATED } from './hints.js';
 import * as P from './platform.js';
 import * as R from './route.js';
 import { Guide } from './guide.js';
+import * as T from './traffic.js';
 
-const APP_VERSION = '0.2.0';
+const APP_VERSION = '0.3.0';
 const APK_URL = 'https://github.com/baris4vnglu/School/releases/download/ziro-radar-latest/ziro-radar.apk';
 const KKTC = [35.24, 33.55];
 
@@ -243,6 +244,9 @@ async function startDrive() {
 // Uygulamada yerel servisten gelen olaylar
 const nativeHandlers = {
   onAlert: (a) => flashBanner(a.text || '📷 Kamera yakında', a.kind === 'overspeed' || (a.kind === 'beep' && a.text) ? 'bad' : 'warn'),
+  onRouteClosed: () => {
+    if (nav.guide) stopGuidance({ quiet: true });
+  },
   onState: (running) => {
     if (!running && state.driving && !state.sim) stopDrive({ fromService: true });
     if (running && !state.driving) enterDrivingUi();
@@ -631,6 +635,7 @@ function loadSettingsUI() {
   $('setAsk').checked = s.askConfirm !== false;
   $('setBeep').checked = s.beep !== false;
   $('setOffset').value = String(s.speedOffset ?? 0);
+  $('setTraffic').value = trafficKey();
 }
 function saveSettingsUI() {
   state.settings = {
@@ -648,6 +653,21 @@ function saveSettingsUI() {
   P.syncNative(state.points.filter((p) => p.id !== 'demo'), state.settings);
 }
 for (const id of ['setWarn', 'setTol', 'setQuiet', 'setRepeat', 'setAsk', 'setBeep', 'setOffset']) $(id).onchange = saveSettingsUI;
+// Anahtar yalnızca bu telefonda durur; yedeğe ve pakete girmez.
+$('setTraffic').onchange = () => {
+  localStorage.setItem('zr.tomtom', $('setTraffic').value.trim());
+  keyWarned = false;
+};
+$('btnTrafficTest').onclick = async () => {
+  const key = trafficKey();
+  if (!key) return toast('Önce TomTom anahtarını yapıştır.');
+  try {
+    await T.fetchTraffic([{ lat: 35.2085, lng: 33.3105 }, { lat: 35.2145, lng: 33.3075 }], key);
+    toast('Trafik bağlantısı çalışıyor.');
+  } catch (e) {
+    toast(e.badKey ? 'TomTom bu anahtarı kabul etmedi.' : 'TomTom\'a ulaşılamadı. İnterneti kontrol edip yeniden dene.', 5000);
+  }
+};
 $('btnVoiceTest').onclick = () => {
   P.unlockAudio();
   if (!P.isNative) P.beeps(3);
@@ -1109,6 +1129,69 @@ function withOwnLights(osm) {
   return { failed, lights: [...mine, ...osm.filter((o) => !mine.some((m) => distance(m, o) < 10))], mine: mine.length, osm: osm.length };
 }
 
+const trafficKey = () => (localStorage.getItem('zr.tomtom') || '').trim();
+let keyWarned = false;
+
+const TRAFFIC_WAIT_MS = 2000;
+
+/**
+ * Rotaların süresini şu anki trafiğe göre düzeltir ve en hızlıyı yeniden seçer.
+ * Cevap geç kalırsa rota trafiksiz gösterilir, trafik gelince ekran güncellenir.
+ */
+async function liveTraffic(res) {
+  const key = trafficKey();
+  if (!key) return res;
+  // En fazla dört rota sorulur (seçili olanlar önce) ki ücretsiz kota çabuk bitmesin.
+  const routes = [...new Set([res.best, res.fastest, ...res.routes])].slice(0, 4);
+  const live = T.addTraffic(routes, key).then(({ all, error }) => {
+    trafficProblem(error);
+    if (!all) return;
+    const fastest = routes.reduce((a, b) => (b.time < a.time ? b : a));
+    Object.assign(res, { routes, fastest, best: nav.avoid ? R.pickBest(routes) : fastest });
+  });
+  const waiting = Symbol('bekliyor');
+  const got = await Promise.race([live, new Promise((r) => setTimeout(r, TRAFFIC_WAIT_MS, waiting))]);
+  if (got === waiting) live.then(() => lateTraffic(res));
+  return res;
+}
+
+function lateTraffic(res) {
+  const cur = nav.result;
+  if (!cur || !res.routes.includes(nav.chosen)) return;
+  const wasDefault = nav.chosen === (nav.avoid ? cur.best : cur.fastest);
+  Object.assign(cur, { routes: res.routes, fastest: res.fastest, best: res.best });
+  if (nav.guide) {
+    P.sendRoute(T.carRoute(nav.chosen, nav.dest.name)); // yoldayken rota değişmez, süresi güncellenir
+  } else {
+    if (wasDefault) nav.chosen = nav.avoid ? cur.best : cur.fastest;
+    renderRouteList();
+  }
+  drawRoutes();
+}
+
+function trafficProblem(error) {
+  if (!error?.badKey || keyWarned) return;
+  keyWarned = true;
+  toast('TomTom anahtarı kabul edilmedi. Süreler trafiksiz gösteriliyor.', 6000);
+}
+
+/** Yoldayken kalan parçanın trafiğini tazeler. */
+async function updateTraffic(remaining) {
+  const key = trafficKey();
+  const route = nav.chosen;
+  if (!key || nav.busy || Date.now() - nav.trafficAt < T.REFRESH_MS) return;
+  nav.trafficAt = Date.now();
+  try {
+    const t = await T.refreshTraffic(route, nav.guide.total - remaining, key);
+    if (!t || !nav.guide || nav.chosen !== route) return;
+    route.traffic = t;
+    drawRoutes();
+    P.sendRoute(T.carRoute(route, nav.dest.name));
+  } catch (e) {
+    trafficProblem(e); // bağlantı koptuysa eski bilgiyle devam
+  }
+}
+
 async function computeRoute(from, to) {
   // Rota ve ışık listesi aynı anda istenir. Işıklardan kaçınma kapalıysa liste hiç beklenmez.
   const first = R.fetchValhalla(from, to);
@@ -1121,6 +1204,7 @@ async function computeRoute(from, to) {
     from, to, lights: L2.lights, avoid: nav.avoid,
     fetchRoute: (f, t, ex) => (ex.length ? R.fetchValhalla(f, t, ex) : first),
   });
+  await liveTraffic(res);
   const out = { ...res, ...L2, pending: got === waiting };
   if (out.pending) {
     osm.then((late) => {
@@ -1198,6 +1282,11 @@ async function findRoute() {
   }
 }
 
+function trafficTxt(t) {
+  if (!t) return '';
+  return t.delay < 60 ? ' · trafik açık' : ` · trafikten +${R.formatDuration(t.delay)}`;
+}
+
 function renderRouteList() {
   const r = nav.result;
   const lightTxt = (n) => {
@@ -1208,7 +1297,7 @@ function renderRouteList() {
   $('rpList').innerHTML = routeOptions()
     .map(
       (o) => `<button class="rp-row ${o.route === nav.chosen ? 'on' : ''}" data-key="${o.key}">
-        <span class="rp-main"><b>${R.formatDuration(o.route.time)}</b><small>${R.formatDistance(o.route.length)} · 🚦 ${lightTxt(o.route.lightCount)}</small></span>
+        <span class="rp-main"><b>${R.formatDuration(o.route.time)}</b><small>${R.formatDistance(o.route.length)}${trafficTxt(o.route.traffic)} · 🚦 ${lightTxt(o.route.lightCount)}</small></span>
         <span class="tag">${o.tag}</span></button>`,
     )
     .join('');
@@ -1251,6 +1340,8 @@ $('rpClose').onclick = () => {
   else setPanel(null);
 };
 
+const JAM_COLORS = { 1: '#f5a623', 2: '#e8432e', 3: '#9c1520' };
+
 function drawRoutes() {
   routeLayer.clearLayers();
   const r = nav.result;
@@ -1269,8 +1360,11 @@ function drawRoutes() {
         .addTo(routeLayer);
     }
   }
-  L.polyline(ll(nav.chosen.line), { color: '#003d25', weight: 11, opacity: 1, interactive: false }).addTo(routeLayer);
-  L.polyline(ll(nav.chosen.line), { color: '#12a366', weight: 7, opacity: 1, interactive: false }).addTo(routeLayer);
+  L.polyline(ll(nav.chosen.line), { color: '#0f4bb0', weight: 11, opacity: 1, interactive: false }).addTo(routeLayer);
+  L.polyline(ll(nav.chosen.line), { color: '#1f6feb', weight: 7, opacity: 1, interactive: false }).addTo(routeLayer);
+  for (const j of nav.chosen.traffic?.jams || []) {
+    L.polyline(ll(T.slice(nav.chosen.line, j.from, j.to)), { color: JAM_COLORS[j.level], weight: 7, opacity: 1, interactive: false }).addTo(routeLayer);
+  }
   for (const l of nav.chosen.lights) {
     L.marker([l.lat, l.lng], {
       icon: L.divIcon({ className: 'light-dot hit', html: '🚦', iconSize: [22, 22], iconAnchor: [11, 11] }),
@@ -1311,10 +1405,12 @@ async function startGuidance() {
   $('navText').textContent = 'Yola çık';
   $('navSub').textContent = nav.dest.name;
   updateEta(nav.chosen.length, nav.chosen.time);
+  nav.trafficAt = Date.now();
   drawRoutes();
   follow.on = true;
   $('btnRecenter').hidden = true;
   if (!state.driving) await startDrive();
+  if (nav.guide) P.sendRoute(T.carRoute(nav.chosen, nav.dest.name));
   const f = state.lastFix;
   if (f && Date.now() - f.time < 30_000) {
     map.setView([f.lat, f.lng], 17, { animate: true });
@@ -1322,13 +1418,18 @@ async function startGuidance() {
   }
 }
 
+/** 0 açık, 1 biraz yoğun, 2 yoğun (RouteTrack.java ile aynı sınırlar). */
+const loadOf = (delay) => (delay < 120 ? 0 : delay < 600 ? 1 : 2);
+
 function updateEta(remainingM, remainingS) {
   const arrive = new Date(Date.now() + remainingS * 1000);
+  $('niEta').className = nav.chosen?.traffic ? `load${loadOf(nav.chosen.traffic.delay)}` : '';
   $('niEta').textContent = `${R.formatDuration(remainingS)} · ${arrive.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}`;
   $('niRest').textContent = `${R.formatDistance(remainingM)} · ${nav.dest?.name || ''}`;
 }
 
 function stopGuidance({ quiet = false } = {}) {
+  P.sendRoute(null);
   nav.guide = null;
   nav.result = null;
   place = null;
@@ -1355,9 +1456,8 @@ async function guideStep(fix) {
   if (r.next) {
     $('navText').textContent = `${R.formatDistance(r.distToNext)} · ${r.next.text}`;
     $('navSub').textContent = r.next.street || nav.dest.name;
-    // kalan süre: rotanın ortalama hızıyla
-    const avg = nav.chosen.length / Math.max(1, nav.chosen.time);
-    updateEta(r.remaining, r.remaining / avg);
+    updateEta(r.remaining, T.secondsLeft(nav.chosen, r.remaining));
+    updateTraffic(r.remaining);
   }
   if (r.offRoute && Date.now() - nav.lastReroute > 20_000 && !nav.busy) {
     nav.lastReroute = Date.now();
@@ -1372,6 +1472,8 @@ async function guideStep(fix) {
       if (nav.guide === g) {
         nav.guide = new Guide(nav.chosen);
         nav.guide.started = true; // ilk talimatı tekrar okuma
+        nav.trafficAt = Date.now();
+        P.sendRoute(T.carRoute(nav.chosen, nav.dest.name));
         drawRoutes();
       }
     } catch {

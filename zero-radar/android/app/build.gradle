@@ -15,7 +15,7 @@ android {
         minSdkVersion rootProject.ext.minSdkVersion
         // CI her derlemede sürüm numarasını artırır, böylece yeni APK eskisinin üstüne kurulur.
         versionCode((System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInteger())
-        versionName "0.2." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")
+        versionName "0.3." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -72,6 +72,8 @@ dependencies {
     // CarPainter testinin gerçek resim çizebilmesi için
     testImplementation "org.robolectric:robolectric:4.16"
     testImplementation "junit:junit:$junitVersion"
+    testNavImplementation "androidx.car.app:app-testing:1.7.0"
+    testNavImplementation "androidx.test:core:1.7.0"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
 }

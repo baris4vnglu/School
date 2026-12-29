@@ -23,10 +23,13 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
+import com.zerosoft.zeroradar.car.CarMap;
+import com.zerosoft.zeroradar.car.RouteTrack;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Set;
 import org.json.JSONArray;
+import org.json.JSONException;
 
 /** Web arayüzü ile yerel sürüş servisi arasındaki köprü (JS tarafı: src/platform.js). */
 @CapacitorPlugin(
@@ -77,6 +80,20 @@ public class ZiroPlugin extends Plugin implements DriveService.Listener {
         JSObject r = new JSObject();
         r.put("points", store.takePending());
         call.resolve(r);
+    }
+
+    /** Araba ekranında izlenecek rota; "route" yoksa rota kapanır. */
+    @PluginMethod
+    public void setRoute(PluginCall call) {
+        JSObject o = call.getObject("route");
+        try {
+            RouteTrack r = o == null ? null : new RouteTrack(o);
+            DriveService.setRoute(r);
+            if (r != null) CarMap.store(getContext()).prefetch(r.lat, r.lng);
+            call.resolve();
+        } catch (JSONException e) {
+            call.reject("Rota okunamadı");
+        }
     }
 
     // ---------- Sürüş ----------
@@ -349,6 +366,11 @@ public class ZiroPlugin extends Plugin implements DriveService.Listener {
         o.put("pointId", a.point.id);
         o.put("distance", a.distance);
         notifyListeners("alert", o);
+    }
+
+    @Override
+    public void onRouteClosed() {
+        notifyListeners("routeClosed", new JSObject());
     }
 
     @Override

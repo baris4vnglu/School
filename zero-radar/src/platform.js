@@ -22,6 +22,7 @@ export async function attachNative(handlers) {
     Ziro.addListener('fix', (f) => handlers.onFix?.({ ...f, accuracy: null })),
     Ziro.addListener('alert', (a) => handlers.onAlert?.(a)),
     Ziro.addListener('state', (s) => handlers.onState?.(s.running)),
+    Ziro.addListener('routeClosed', () => handlers.onRouteClosed?.()),
   ]);
 }
 
@@ -80,6 +81,16 @@ export async function syncNative(points, settings) {
     await Ziro.syncData({ points: JSON.stringify(points), settings: JSON.stringify(settings) });
   } catch (e) {
     console.warn('syncData', e);
+  }
+}
+
+/** Araba ekranı da aynı rotayı göstersin; null rotayı kapatır. */
+export async function sendRoute(route) {
+  if (!isNative) return;
+  try {
+    await Ziro.setRoute(route ? { route } : {});
+  } catch (e) {
+    console.warn('setRoute', e);
   }
 }
 

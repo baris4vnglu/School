@@ -159,6 +159,15 @@
           <label class="check"><input id="setAsk" type="checkbox" /> Kameranın yanından geçince "hâlâ orada mı?" diye sor</label>
           <p class="muted">"Evet" ya da "hayır" de. İki kez "hayır" denen kamera haritadan kalkar. Aynı kamerayı haftada en fazla bir kez sorar. Sadece Ziro ekranı açıkken sorar.</p>
 
+          <div class="card">
+            <h3>Canlı trafik</h3>
+            <p class="muted">Varış süresi trafiğe göre hesaplanır, sıkışık yollar turuncu ve kırmızı görünür. Bunun için ücretsiz bir TomTom anahtarı gerekir: my.tomtom.com'da hesap aç, API anahtarını kopyala, buraya yapıştır.</p>
+            <label for="setTraffic">TomTom API anahtarı</label>
+            <input id="setTraffic" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" />
+            <div class="row"><button id="btnTrafficTest">Bağlantıyı dene</button></div>
+            <p class="muted">Trafik açıkken rotanın TomTom'a gönderilir. Anahtar sadece bu telefonda saklanır.</p>
+          </div>
+
           <div id="carSection" class="card" hidden>
             <h3>Arabaya binince kendiliğinden başlasın</h3>
             <p class="muted">Telefon seçtiğin araba Bluetooth'una bağlanınca Ziro sürüşü kendisi başlatır, bağlantı kopunca durdurur. Hiçbir şeye dokunmana gerek kalmaz.</p>

@@ -9,7 +9,7 @@ import androidx.car.app.validation.HostValidator;
 
 /**
  * Android Auto girişi. Araba ekranında "Ziro Radar" simgesi buradan gelir.
- * Not: Play Store dışından kurulan uygulamalar için Android Auto'da "Bilinmeyen kaynaklar" açık olmalı.
+ * Not: gerçek arabada yalnızca Google Play'den (ör. dahili test) kurulunca görünür; "Bilinmeyen kaynaklar" ayarı bu türe yetmez.
  */
 public class ZiroCarAppService extends CarAppService {
     @NonNull

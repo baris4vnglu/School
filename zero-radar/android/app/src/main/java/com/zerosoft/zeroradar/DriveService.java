@@ -29,6 +29,7 @@ import androidx.core.app.NotificationCompat;
 import androidx.core.app.ServiceCompat;
 import androidx.core.content.ContextCompat;
 import com.zerosoft.zeroradar.car.CarView;
+import com.zerosoft.zeroradar.car.RouteTrack;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -51,6 +52,8 @@ public class DriveService extends Service implements LocationListener {
         void onFix(ZiroEngine.Fix fix, Double heading, Double speed);
         void onAlert(ZiroEngine.Alert alert);
         void onState(boolean running);
+        /** Rota araba ekranından kapatıldı. */
+        default void onRouteClosed() {}
     }
 
     private static volatile DriveService instance;
@@ -58,6 +61,7 @@ public class DriveService extends Service implements LocationListener {
     private static volatile ZiroEngine.Fix lastFix;
     private static volatile Double lastHeading, lastSpeed;
     private static volatile long lastFixAt;
+    private static volatile RouteTrack route;
     private static final long FRESH_MS = 10_000;
 
     public static boolean isRunning() {
@@ -87,12 +91,37 @@ public class DriveService extends Service implements LocationListener {
         DriveService s = instance;
         ZiroEngine.Fix fix = freshFix();
         if (s == null) return CarView.of(false, null, null, null, new ArrayList<>(), 0);
+        double sec = Math.min(1.5, (SystemClock.elapsedRealtime() - lastFixAt) / 1000.0);
+        RouteTrack r = route;
+        if (fix != null && r != null && r.onRoute()) {
+            // Rotadayken konum yolun üstüne oturtulur; ok yolun yanında gitmez, virajda köşe kesmez.
+            double along = r.along(fix.speed == null ? 0 : fix.speed * sec);
+            double[] at = r.point(along);
+            fix = new ZiroEngine.Fix(at[0], at[1], fix.speed, fix.heading, fix.time);
+            return CarView.of(true, fix, r.heading(along), lastSpeed, s.points, s.engine.settings.tolerance).follow(r, along);
+        }
         if (fix != null && lastHeading != null && fix.speed != null) {
-            double sec = Math.min(1.5, (SystemClock.elapsedRealtime() - lastFixAt) / 1000.0);
             double[] at = ZiroEngine.offset(fix.lat, fix.lng, lastHeading, fix.speed * sec);
             fix = new ZiroEngine.Fix(at[0], at[1], fix.speed, fix.heading, fix.time);
         }
-        return CarView.of(true, fix, lastHeading, lastSpeed, s.points, s.engine.settings.tolerance);
+        CarView v = CarView.of(true, fix, lastHeading, lastSpeed, s.points, s.engine.settings.tolerance);
+        return r == null || fix == null ? v : v.follow(r, r.along(0));
+    }
+
+    /** Telefonda başlatılan rota; null rotayı kapatır. */
+    public static void setRoute(RouteTrack r) {
+        ZiroEngine.Fix fix = freshFix();
+        if (r != null && fix != null) r.update(fix.lat, fix.lng);
+        route = r;
+    }
+
+    public static RouteTrack route() { return route; }
+
+    /** Araba ekranındaki "Rotayı bitir". */
+    public static void closeRoute() {
+        if (route == null) return;
+        route = null;
+        for (Listener l : listeners) l.onRouteClosed();
     }
 
     public static void start(Context ctx, boolean byCar) {
@@ -216,6 +245,8 @@ public class DriveService extends Service implements LocationListener {
         lastSpeed = engine.speed;
         lastFixAt = SystemClock.elapsedRealtime();
         lastFix = fix;
+        RouteTrack r = route;
+        if (r != null) r.update(fix.lat, fix.lng);
         for (Listener l : listeners) {
             l.onFix(fix, engine.heading, engine.speed);
             for (ZiroEngine.Alert a : alerts) l.onAlert(a);
@@ -303,7 +334,10 @@ public class DriveService extends Service implements LocationListener {
         }
         if (audio != null) audio.abandonAudioFocusRequest(focusReq);
         store.setStartedByCar(false);
-        if (instance == this) instance = null;
+        if (instance == this) {
+            instance = null;
+            route = null;
+        }
         for (Listener l : listeners) l.onState(false);
         super.onDestroy();
     }

@@ -218,6 +218,9 @@ body.panel-open #bottombar, body.panel-open #fabs { opacity: 0; pointer-events: 
 /* Yol tarifi alt bilgi */
 #navInfo { flex: 1; display: flex; align-items: center; gap: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 8px 10px 8px 16px; min-height: 60px; }
 #navInfo .ni-main { flex: 1; display: flex; flex-direction: column; }
+#niEta.load0 { color: #4cd08a; }
+#niEta.load1 { color: #ffb74d; }
+#niEta.load2 { color: #ff6b70; }
 #navInfo b { font-size: 20px; color: var(--ok); }
 #navInfo small { color: var(--muted); }
 body.navigating #btnDrive { display: none; }

@@ -41,13 +41,19 @@ Hem **web sitesi** hem **Android uygulaması** olarak çalışır; ikisi de ayn�
 
 ## Android Auto
 
-İki ayrı derleme var; ikisi de ekranı `car/CarPainter` ile çizer, aynı anda yalnızca biri kurulu olabilir.
+İki ayrı derleme var; ikisi de haritayı `car/MapPainter` ile çizer, aynı anda yalnızca biri kurulu olabilir.
 
 | | `araba` (ziro-radar.apk) | `nav` (ziro-radar-nav.apk) |
 |---|---|---|
 | Android Auto'daki türü | Medya (Spotify gibi) | Navigasyon (Waze gibi) |
-| Çizim alanı | Kapak resmi | Ekranın büyük kısmı |
+| Harita | Kapak resminin yerinde | Tam ekran |
 | Arabada görünmesi için | "Bilinmeyen kaynaklar" ayarı | Play Console dahili testi |
+
+Hedef telefonda seçilir ("Başla"), araba ekranı aynı rotayı izler. Harita karoları OpenFreeMap'ten (OpenStreetMap verisi)
+gelir, telefonda saklanır; rota başlayınca yol boyunca olanlar önceden indirilir.
+
+**Canlı trafik** isteğe bağlıdır: Menü → Ayarlar → "Canlı trafik" bölümüne ücretsiz bir TomTom API anahtarı yapıştırılır
+(my.tomtom.com). Anahtar koda ya da depoya yazılmaz, yalnızca telefonda durur. Anahtar yoksa süreler trafiksizdir.
 
 "Bilinmeyen kaynaklar": telefonda Android Auto ayarları → en alttaki "Sürüm"e 10 kez dokun → sağ üstte ⋮ →
 Geliştirici ayarları → "Bilinmeyen kaynaklar". Sonra Android Auto ayarlarında "Başlatıcıyı özelleştir"den Ziro Radar'ı işaretle.

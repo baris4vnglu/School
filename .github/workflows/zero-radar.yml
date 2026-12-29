@@ -70,7 +70,7 @@ jobs:
         working-directory: zero-radar/android
         run: |
           chmod +x gradlew
-          TASKS="testArabaDebugUnitTest assembleArabaDebug assembleNavDebug"
+          TASKS="testArabaDebugUnitTest testNavDebugUnitTest assembleArabaDebug assembleNavDebug"
           ./gradlew $TASKS --no-daemon || (sleep 30 && ./gradlew $TASKS --no-daemon)
           cp app/build/outputs/apk/araba/debug/app-araba-debug.apk ../ziro-radar.apk
           cp app/build/outputs/apk/nav/debug/app-nav-debug.apk ../ziro-radar-nav.apk
