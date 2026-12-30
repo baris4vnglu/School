@@ -1,7 +1,6 @@
 // Web ile Android uygulaması arasındaki farkları tek yerde toplar.
 // Uygulamada (Capacitor) yerel eklentiler, tarayıcıda Web API'leri kullanılır.
 import { Capacitor, registerPlugin } from '@capacitor/core';
-import { TextToSpeech } from '@capacitor-community/text-to-speech';
 import { KeepAwake } from '@capacitor-community/keep-awake';
 
 export const isNative = Capacitor.isNativePlatform();
@@ -74,11 +73,11 @@ export async function stopLocation() {
   }
 }
 
-/** Noktaları ve ayarları yerel servise kopyalar (uygulama kapalıyken de bilsin). */
-export async function syncNative(points, settings) {
+/** Noktaları, ayarları ve yapılacakları yerel servise kopyalar (uygulama kapalıyken de bilsin). */
+export async function syncNative(points, settings, tasks) {
   if (!isNative) return;
   try {
-    await Ziro.syncData({ points: JSON.stringify(points), settings: JSON.stringify(settings) });
+    await Ziro.syncData({ points: JSON.stringify(points), settings: JSON.stringify(settings), tasks: JSON.stringify(tasks) });
   } catch (e) {
     console.warn('syncData', e);
   }
@@ -128,8 +127,7 @@ if (!isNative && 'speechSynthesis' in window) {
 export async function say(text, { interrupt = true } = {}) {
   if (isNative) {
     try {
-      // 0: konuşmayı kesip hemen söyle, 1: sıraya ekle
-      await TextToSpeech.speak({ text, lang: 'tr-TR', rate: 1.0, volume: 1.0, queueStrategy: interrupt ? 0 : 1 });
+      await Ziro.say({ text, interrupt });
     } catch (e) {
       console.warn('TTS hatası', e);
     }

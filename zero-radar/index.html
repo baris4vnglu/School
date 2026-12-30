@@ -37,6 +37,7 @@
     </section>
 
     <div id="fabs">
+      <button id="btnCar" class="icon-btn round" aria-label="Arabam nerede" hidden>🚗</button>
       <button id="btnLocate" class="icon-btn round" aria-label="Konumuma git"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm9 3h-2.1A7 7 0 0 0 13 5.1V3h-2v2.1A7 7 0 0 0 5.1 11H3v2h2.1a7 7 0 0 0 5.9 5.9V21h2v-2.1a7 7 0 0 0 5.9-5.9H21zm-9 6a5 5 0 1 1 0-10 5 5 0 0 1 0 10z"/></svg></button>
       <button id="btnAdd" class="icon-btn round" aria-label="Bulunduğum yere nokta ekle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.7 4h2.6v6.7H20v2.6h-6.7V20h-2.6v-6.7H4v-2.6h6.7z"/></svg></button>
     </div>
@@ -115,12 +116,92 @@
     <div id="menu" class="sheet" hidden>
       <div class="sheet-body tall">
         <div class="tabs">
+          <button data-tab="today" class="native-only">Bugün</button>
+          <button data-tab="trips" class="native-only">Defter</button>
           <button data-tab="list" class="active">Noktalarım</button>
           <button data-tab="hints">İpuçları</button>
           <button data-tab="settings">Ayarlar</button>
           <button data-tab="backup">Yedek</button>
           <button data-tab="about">Hakkında</button>
           <button id="menuClose" class="icon-btn" aria-label="Kapat">✕</button>
+        </div>
+
+        <div data-panel="today" hidden>
+          <div id="setupCard" class="note" hidden><span id="setupText"></span><br /><button id="setupBtn" class="primary"></button></div>
+          <section class="plate">
+            <b id="dgWeather">Hava durumu alınıyor</b>
+            <span id="dgDetail"></span>
+            <div class="row">
+              <button id="dgPlay" class="primary grow">Özeti dinle</button>
+              <button id="dgNext" hidden>Sonraki</button>
+            </div>
+            <span id="dgNow" hidden></span>
+          </section>
+
+          <h3>Yapılacaklar</h3>
+          <p id="taskEmpty" class="muted">Henüz iş yok. Buraya yazdıkların günü gelince arabada okunur, yarınınkiler de söylenir.</p>
+          <ul id="taskList" class="plain-list"></ul>
+          <form id="taskForm">
+            <div class="row">
+              <input id="taskText" class="grow" type="text" maxlength="120" enterkeyhint="done" placeholder="Yeni iş yaz" aria-label="Yeni iş" />
+              <button class="primary">Ekle</button>
+            </div>
+            <div id="taskWhen" class="chips">
+              <button type="button" data-when="today">Bugün</button>
+              <button type="button" data-when="tomorrow">Yarın</button>
+              <button type="button" data-when="date">Tarih seç</button>
+              <button type="button" data-when="daily">Her gün</button>
+            </div>
+            <input id="taskDate" type="date" aria-label="İşin tarihi" hidden />
+          </form>
+
+          <h3>Okunacak haberler</h3>
+          <ul id="newsList" class="plain-list"><li class="muted">Haberler alınıyor</li></ul>
+
+          <div class="card">
+            <h3>Özet ayarları</h3>
+            <label class="check"><input id="dgAuto" type="checkbox" /> Günün ilk yolculuğunda kendiliğinden oku</label>
+            <label class="check"><input id="dgCalendar" type="checkbox" /> Telefon takvimimi de oku</label>
+            <label for="dgCity">Hava durumu</label>
+            <select id="dgCity"></select>
+            <label for="dgCount">Kaç haber okunsun?</label>
+            <select id="dgCount"><option>3</option><option>5</option><option>6</option><option>8</option><option>10</option></select>
+            <label>Haber kaynakları</label>
+            <div id="dgSources"></div>
+            <p class="muted">Hava durumu: Open-Meteo.com (CC BY 4.0). Haber başlıkları gazetelerin kendi sitelerinden alınır.</p>
+          </div>
+        </div>
+
+        <div data-panel="trips" hidden>
+          <div id="parkCard" class="card" hidden>
+            <h3>🚗 Araba burada</h3>
+            <b id="parkName"></b>
+            <p id="parkTime" class="muted"></p>
+            <div class="row">
+              <button id="parkWalk" class="primary">Yol tarifi</button>
+              <button id="parkMap">Haritada göster</button>
+              <button id="parkShare">WhatsApp</button>
+              <button id="parkClear">Kaldır</button>
+            </div>
+          </div>
+          <section class="plate month">
+            <div class="mo-head">
+              <button id="moPrev" class="flat" aria-label="Önceki ay">‹</button><span id="moName"></span><button id="moNext" class="flat" aria-label="Sonraki ay">›</button>
+            </div>
+            <div class="mo-sum"><span><b id="moKm">0</b> km</span><b id="moCost"></b></div>
+            <span id="moMore"></span>
+          </section>
+          <p id="tripEmpty" class="muted">Bu ay kayıtlı yolculuk yok. Ziro çalışırken yaptığın yolculuklar buraya kendiliğinden yazılır.</p>
+          <ul id="tripList" class="plain-list"></ul>
+          <div class="card">
+            <h3>Yakıt hesabı</h3>
+            <label for="fuelUse">Araban 100 km'de kaç litre yakıyor?</label>
+            <input id="fuelUse" type="text" inputmode="decimal" />
+            <p class="muted">4,7 litre, Yaris 1.5 hibrit için tahmini bir başlangıç. Arabanın ekranında yazan ortalamayı girersen hesap daha doğru olur.</p>
+            <label for="fuelPrice">Benzinin litresi kaç TL?</label>
+            <input id="fuelPrice" type="text" inputmode="decimal" />
+            <p class="muted">Fiyat değişince buradan güncelle. Eski yolculukların tutarı değişmez.</p>
+          </div>
         </div>
 
         <div data-panel="list">
@@ -158,6 +239,14 @@
           <label class="check"><input id="setRepeat" type="checkbox" /> Kameraya çok yaklaşınca hâlâ hızlıysam tekrar uyar</label>
           <label class="check"><input id="setAsk" type="checkbox" /> Kameranın yanından geçince "hâlâ orada mı?" diye sor</label>
           <p class="muted">"Evet" ya da "hayır" de. İki kez "hayır" denen kamera haritadan kalkar. Aynı kamerayı haftada en fazla bir kez sorar. Sadece Ziro ekranı açıkken sorar.</p>
+
+          <div id="voiceCard" class="card" hidden>
+            <h3>Ziro'nun sesi</h3>
+            <label for="setBoost">Ses yüksekliği</label>
+            <select id="setBoost"><option value="0">Normal</option><option value="1">Yüksek</option><option value="2">Çok yüksek</option></select>
+            <label class="check"><input id="setPause" type="checkbox" /> Konuşurken müziği durdur, bitince devam ettir</label>
+            <p class="muted">Kapatırsan müzik durmaz, sadece kısılır. Denemek için aşağıdaki "Sesi dene"ye bas.</p>
+          </div>
 
           <div class="card">
             <h3>Canlı trafik</h3>

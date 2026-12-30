@@ -13,17 +13,12 @@ import android.content.pm.ServiceInfo;
 import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
-import android.media.AudioAttributes;
-import android.media.AudioFocusRequest;
-import android.media.AudioManager;
-import android.media.ToneGenerator;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.SystemClock;
-import android.speech.tts.TextToSpeech;
-import android.speech.tts.UtteranceProgressListener;
 import android.util.Log;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.ServiceCompat;
@@ -32,13 +27,13 @@ import com.zerosoft.zeroradar.car.CarView;
 import com.zerosoft.zeroradar.car.RouteTrack;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.concurrent.CopyOnWriteArrayList;
+import org.json.JSONObject;
 
 /**
- * Sürüş servisi: GPS'i dinler, ZiroEngine ile uyarıya karar verir ve Türkçe konuşur.
+ * Sürüş servisi: GPS'i dinler, ZiroEngine ile uyarıya karar verir, yolculuğu deftere yazar.
  * Ön plan servisi olduğu için ekran kapalıyken ve Google Maps açıkken de çalışır.
- * Konuşurken müziği/Maps'i kısar (audio ducking), bitince geri açar.
+ * Sesin tamamı Voice üzerinden çıkar.
  */
 public class DriveService extends Service implements LocationListener {
     private static final String TAG = "ZiroDrive";
@@ -54,6 +49,8 @@ public class DriveService extends Service implements LocationListener {
         void onState(boolean running);
         /** Rota araba ekranından kapatıldı. */
         default void onRouteClosed() {}
+        /** Yolculuk ya da park yeri kaydedildi. */
+        default void onTrips() {}
     }
 
     private static volatile DriveService instance;
@@ -63,6 +60,13 @@ public class DriveService extends Service implements LocationListener {
     private static volatile long lastFixAt;
     private static volatile RouteTrack route;
     private static final long FRESH_MS = 10_000;
+
+    /** Android Auto ses hattı bağlantıdan birkaç saniye sonra açılır; erken konuşulursa duyulmaz. */
+    static final long GREET_MS = 8_000, DIGEST_MS = 12_000;
+    /** Bluetooth yolda bir an kopabilir: yolculuk hemen bitirilmez. */
+    static final long LEAVE_MS = 60_000;
+    private static final long LEAVE_MAX_MS = 10 * 60_000, RESUME_MS = 10 * 60_000, SAVE_MS = 20_000, CLOSE_MAX_MS = 15_000;
+    private static final double DRIVING_MPS = 5, PARKED_MPS = 3, GOOD_M = 60;
 
     public static boolean isRunning() {
         return instance != null;
@@ -130,7 +134,28 @@ public class DriveService extends Service implements LocationListener {
     }
 
     public static void stop(Context ctx) {
-        ctx.stopService(new Intent(ctx, DriveService.class));
+        MAIN.post(() -> {
+            DriveService s = instance;
+            if (s != null) s.finish(s.parkedHere());
+        });
+    }
+
+    static void carConnected() {
+        DriveService s = instance;
+        if (s == null) return;
+        MAIN.removeCallbacks(s.leave);
+        s.leaving = false;
+        if (Reader.get(s).dueToday()) Reader.get(s).start(DIGEST_MS);
+    }
+
+    static void carDisconnected() {
+        DriveService s = instance;
+        if (s == null || s.leaving) return;
+        Reader.get(s).stop();
+        s.leaving = true;
+        s.leftAt = SystemClock.elapsedRealtime();
+        s.parkAt = s.good;
+        MAIN.postDelayed(s.leave, LEAVE_MS);
     }
 
     /** Noktalar/ayarlar değişince çağrılır. */
@@ -143,44 +168,27 @@ public class DriveService extends Service implements LocationListener {
     private List<ZiroEngine.Point> points = new ArrayList<>();
     private ZiroStore store;
     private LocationManager lm;
-    private TextToSpeech tts;
-    private boolean ttsReady;
-    private final List<String> pending = new ArrayList<>();
-    private AudioManager audio;
-    private AudioFocusRequest focusReq;
+    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    private final Runnable leave = this::left;
+    private Trip trip = new Trip();
+    private long savedAt, leftAt;
+    private boolean leaving;
+    /** Son güvenilir konum ve araba bağlantısı koptuğu andaki yeri */
+    private double[] good, parkAt;
 
     @Override
     public void onCreate() {
         super.onCreate();
         store = new ZiroStore(this);
-        audio = (AudioManager) getSystemService(AUDIO_SERVICE);
-        AudioAttributes attrs = new AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                .build();
-        focusReq = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
-                .setAudioAttributes(attrs)
-                .build();
-        tts = new TextToSpeech(this, status -> {
-            if (status != TextToSpeech.SUCCESS) return;
-            tts.setLanguage(new Locale("tr", "TR"));
-            tts.setAudioAttributes(attrs);
-            tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
-                @Override public void onStart(String id) {}
-                @Override public void onDone(String id) { if (!tts.isSpeaking()) audio.abandonAudioFocusRequest(focusReq); }
-                @Override public void onError(String id) { audio.abandonAudioFocusRequest(focusReq); }
-            });
-            ttsReady = true;
-            for (String t : pending) speak(t, false);
-            pending.clear();
-        });
+        Voice.get(this); // ses motoru ilk uyarıya hazır olsun
         createChannel();
     }
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent != null && ACTION_STOP.equals(intent.getAction())) {
-            stopSelf();
+            if (instance == this) stop(this);
+            else stopSelf();
             return START_NOT_STICKY;
         }
         try {
@@ -201,8 +209,14 @@ public class DriveService extends Service implements LocationListener {
                 stopSelf();
                 return START_NOT_STICKY;
             }
+            openTrip();
+            Garage.hidePark(this);
             boolean byCar = intent != null && intent.getBooleanExtra(EXTRA_BY_CAR, false);
-            speak(byCar ? "Arabaya bağlandın. Ziro hazır, iyi yolculuklar." : "Ziro hazır. İyi yolculuklar.", false);
+            if (byCar && Reader.get(this).dueToday()) {
+                Reader.get(this).start(DIGEST_MS); // özet zaten selamlıyor
+            } else {
+                MAIN.postDelayed(() -> { if (instance == this) speak("Ziro hazır. İyi yolculuklar.", false); }, byCar ? GREET_MS : 0);
+            }
             for (Listener l : listeners) l.onState(true);
         }
         return START_NOT_STICKY;
@@ -236,8 +250,8 @@ public class DriveService extends Service implements LocationListener {
                 loc.getTime() > 0 ? loc.getTime() : System.currentTimeMillis());
         List<ZiroEngine.Alert> alerts = engine.update(fix, points);
         for (ZiroEngine.Alert a : alerts) {
-            if ("chime".equals(a.kind)) chime();
-            else if ("beep".equals(a.kind)) beeps(a.text);
+            if ("chime".equals(a.kind)) Voice.get(this).chime();
+            else if ("beep".equals(a.kind)) Voice.get(this).beeps(a.text);
             else speak(a.text, true);
             updateNotification(a.text.isEmpty() ? "Kamera " + Math.round(a.distance / 50) * 50 + " m" : a.text);
         }
@@ -245,6 +259,7 @@ public class DriveService extends Service implements LocationListener {
         lastSpeed = engine.speed;
         lastFixAt = SystemClock.elapsedRealtime();
         lastFix = fix;
+        log(loc, fix);
         RouteTrack r = route;
         if (r != null) r.update(fix.lat, fix.lng);
         for (Listener l : listeners) {
@@ -257,38 +272,85 @@ public class DriveService extends Service implements LocationListener {
     @Override public void onProviderEnabled(String p) {}
     @Override public void onProviderDisabled(String p) { speak("Konum kapalı. Uyarı veremiyorum.", true); }
 
-    private void speak(String text, boolean flush) {
-        if (!ttsReady) {
-            pending.add(text);
+    private void speak(String text, boolean alert) {
+        Voice.get(this).say(text, alert ? Voice.Rank.ALERT : Voice.Rank.INFO, alert, null);
+    }
+
+    // ---- Yolculuk ----
+
+    /** Telefon uygulamayı yolda kapattıysa yarım kalan yolculuk sürdürülür ya da deftere yazılır. */
+    private void openTrip() {
+        leaving = false;
+        good = null;
+        savedAt = 0;
+        trip = new Trip();
+        Trip old = store.openTrip();
+        if (old == null) return;
+        if (System.currentTimeMillis() - old.end < RESUME_MS) trip = old;
+        else Garage.close(this, old, null, DriveService::tellTrips);
+    }
+
+    private void log(Location loc, ZiroEngine.Fix fix) {
+        double accuracy = loc.hasAccuracy() ? loc.getAccuracy() : 0;
+        if (accuracy <= GOOD_M) good = new double[] {fix.lat, fix.lng};
+        if (leaving) return; // arabadan inip yürüyor olabilir
+        trip.add(fix.lat, fix.lng, lastSpeed == null ? 0 : lastSpeed, accuracy, fix.time);
+        long now = SystemClock.elapsedRealtime();
+        if (savedAt == 0 || now - savedAt > SAVE_MS) {
+            savedAt = now;
+            store.openTrip(trip);
+        }
+    }
+
+    /** Bağlantı koptuktan bir dakika sonra: hâlâ hızlı gidiliyorsa yalnızca Bluetooth kopmuştur, yolculuk sürer. */
+    private void left() {
+        if (instance != this || !leaving) return;
+        ZiroEngine.Fix fix = freshFix();
+        if (fix != null && lastSpeed != null && lastSpeed > DRIVING_MPS && SystemClock.elapsedRealtime() - leftAt < LEAVE_MAX_MS) {
+            trip.add(fix.lat, fix.lng, lastSpeed, 0, fix.time);
+            parkAt = good;
+            MAIN.postDelayed(leave, LEAVE_MS);
             return;
         }
-        audio.requestAudioFocus(focusReq);
-        tts.speak(text, flush ? TextToSpeech.QUEUE_FLUSH : TextToSpeech.QUEUE_ADD, null, "z" + System.nanoTime());
+        // Araba hiç kıpırdamadıysa eski park kaydı doğrudur.
+        JSONObject old = store.park();
+        boolean same = !trip.worthSaving() && old != null && parkAt != null
+                && ZiroEngine.distance(old.optDouble("lat"), old.optDouble("lng"), parkAt[0], parkAt[1]) < 100;
+        finish(same ? null : parkAt);
     }
 
-    private void chime() {
-        try {
-            ToneGenerator tg = new ToneGenerator(AudioManager.STREAM_MUSIC, 80);
-            tg.startTone(ToneGenerator.TONE_PROP_BEEP2, 300);
-            new android.os.Handler(Looper.getMainLooper()).postDelayed(tg::release, 500);
-        } catch (Exception ignored) {}
+    /** Elle durdurulunca: yolculuk yapıldıysa ve araç duruyorsa burası park yeridir. */
+    private double[] parkedHere() {
+        if (leaving) return parkAt;
+        return trip.worthSaving() && (lastSpeed == null || lastSpeed < PARKED_MPS) ? good : null;
     }
 
-    /** "Dıt dıt dıt", ardından (varsa) hız uyarısı. */
-    private void beeps(String then) {
-        try {
-            audio.requestAudioFocus(focusReq);
-            ToneGenerator tg = new ToneGenerator(AudioManager.STREAM_MUSIC, 90);
-            android.os.Handler h = new android.os.Handler(Looper.getMainLooper());
-            for (int i = 0; i < 3; i++) h.postDelayed(() -> tg.startTone(ToneGenerator.TONE_PROP_BEEP, 140), i * 230L);
-            h.postDelayed(() -> {
-                tg.release();
-                if ((then == null || then.isEmpty()) && !tts.isSpeaking()) audio.abandonAudioFocusRequest(focusReq);
-            }, 900);
-            if (then != null && !then.isEmpty()) h.postDelayed(() -> speak(then, true), 750);
-        } catch (Exception e) {
-            if (then != null && !then.isEmpty()) speak(then, true);
-        }
+    /** Sürüşü bitirir. Sokak adı internetten gelene kadar servis kısa süre açık kalır. */
+    private void finish(double[] park) {
+        if (instance != this) return;
+        end(park, () -> { if (instance != this) stopSelf(); });
+        MAIN.postDelayed(() -> { if (instance != this) stopSelf(); }, CLOSE_MAX_MS);
+    }
+
+    private void end(double[] park, Runnable done) {
+        instance = null;
+        route = null;
+        MAIN.removeCallbacks(leave);
+        if (lm != null) lm.removeUpdates(this);
+        Reader.get(this).stop();
+        Voice.get(this).cut(Voice.Rank.INFO);
+        updateNotification("Yolculuk kaydediliyor");
+        store.openTrip(null);
+        Garage.close(this, trip, park, () -> {
+            tellTrips();
+            done.run();
+        });
+        tellTrips();
+        for (Listener l : listeners) l.onState(false);
+    }
+
+    private static void tellTrips() {
+        for (Listener l : listeners) l.onTrips();
     }
 
     private void createChannel() {
@@ -327,18 +389,7 @@ public class DriveService extends Service implements LocationListener {
 
     @Override
     public void onDestroy() {
-        if (lm != null) lm.removeUpdates(this);
-        if (tts != null) {
-            tts.stop();
-            tts.shutdown();
-        }
-        if (audio != null) audio.abandonAudioFocusRequest(focusReq);
-        store.setStartedByCar(false);
-        if (instance == this) {
-            instance = null;
-            route = null;
-        }
-        for (Listener l : listeners) l.onState(false);
+        if (instance == this) end(parkedHere(), () -> {});
         super.onDestroy();
     }
 

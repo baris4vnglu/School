@@ -242,3 +242,35 @@ body.navigating #navBar { top: calc(8px + var(--safe-t)); right: 70px; }
 #searchBox { border-radius: 14px; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; } }
+
+/* Bugün ve Defter */
+body:not(.native) .native-only { display: none; }
+body.native .tabs { display: grid; grid-template-columns: repeat(4, 1fr); }
+body.native .tabs .icon-btn { order: 0; }
+[data-panel] > h3 { margin: 24px 0 4px; font-size: 18px; }
+.plate { display: flex; flex-direction: column; gap: 4px; margin: 10px 0 0; padding: 18px; background: var(--plate); border-radius: 14px; box-shadow: inset 0 0 0 3px var(--plate), inset 0 0 0 5px var(--text); }
+.plate > b { font-size: 24px; font-weight: 800; color: var(--accent); line-height: 1.15; }
+.plate .row { margin-top: 12px; flex-wrap: nowrap; }
+#dgNow { margin-top: 8px; }
+.note .primary { margin-top: 10px; min-height: 44px; padding: 8px 16px; }
+#taskList li, #newsList li, #tripList li { cursor: default; padding: 6px 0; min-height: 52px; }
+#newsList li { padding: 10px 0; }
+#taskList .check { flex: 1; margin: 0; font-size: 16px; min-height: 48px; }
+#taskList .check input { flex: none; }
+.task.done .li-main { text-decoration: line-through; color: var(--muted); }
+.task.later .li-main { color: var(--muted); }
+#taskForm .row { flex-wrap: nowrap; }
+#taskForm .chips { margin-top: 10px; }
+#taskDate { margin-top: 10px; }
+.mo-head { display: flex; align-items: center; justify-content: space-between; margin: -8px -8px 0; }
+.mo-head button { font-size: 28px; color: var(--text); min-width: 48px; min-height: 48px; }
+.mo-head button:disabled { opacity: .3; }
+.mo-sum { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 20px; }
+.mo-sum span b { font-size: 48px; font-weight: 800; line-height: 1; letter-spacing: -.02em; }
+.mo-sum > b { font-size: 26px; font-weight: 800; color: var(--accent); }
+#tripList .day { min-height: 0; padding: 18px 0 4px; border: 0; color: var(--muted); font-size: 14px; }
+.trip-sum { display: flex; flex-direction: column; align-items: flex-end; white-space: nowrap; }
+.trip-sum small { color: var(--muted); }
+.park-pin { width: 44px; height: 44px; border-radius: 12px; background: var(--plate); box-shadow: inset 0 0 0 2px var(--plate), inset 0 0 0 4px var(--text), 0 3px 10px rgba(0,0,0,.5); display: flex; align-items: center; justify-content: center; font-size: 20px; }
+#parkName { font-size: 18px; }
+#parkTime { margin: 4px 0 0; }

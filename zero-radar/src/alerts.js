@@ -15,6 +15,16 @@ export const DEFAULT_SETTINGS = {
   quietWhenUnder: false, // limitin altındaysan konuşma, sadece kısa sinyal ver
   overspeedRepeat: true, // kameraya çok yaklaşınca hâlâ hızlıysan tekrar uyar
   askConfirm: true, // kameranın yanından geçince "hâlâ orada mı?" diye sor
+  // Aşağıdakileri yalnızca Android uygulaması kullanır (ZiroStore.java)
+  pauseMusic: true, // konuşurken müziği durdur (kapalıysa yalnızca kısar)
+  voiceBoost: 1, // 0 normal, 1 yüksek, 2 çok yüksek
+  digest: true, // günün ilk bağlantısında sabah özeti
+  city: 0,
+  newsCount: 6,
+  newsSources: ['Gündem Kıbrıs', 'TRT Haber'],
+  calendar: false,
+  consumption: 4.7, // L/100 km; Yaris 1.5 hibrit sahiplerinin ortalamasına yakın bir başlangıç
+  fuelPrice: 69.12, // TL/litre, KKTC 95 oktan (3 Aralık 2026)
 };
 
 const SCAN_RADIUS = 2000;

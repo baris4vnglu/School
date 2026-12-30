@@ -17,9 +17,12 @@ Hem **web sitesi** hem **Android uygulaması** olarak çalışır; ikisi de ayn�
   - Hız düzeltmesi: GPS hızına +6 km/sa ekler (araç göstergesiyle uyuşsun diye; Ayarlar'dan değiştirilebilir).
   - Limiti aşıyorsan "Hızınız 82, lütfen yavaşlayın" der; kameraya 130 m kala hâlâ hızlıysan tekrar uyarır.
 - **Ziro sesli komut** (Ziro butonuna bas): "yetmiş beşlik kamera", "kasis", "ışık", "okul bölgesi otuz", "tehlike", "geri al", "hızım kaç", "sıradaki ne".
-- **Arabaya binince kendiliğinden başlar** (uygulama): Menü → Ayarlar → "Arabamı seç". Telefon o Bluetooth cihazına bağlanınca sürüş başlar, kopunca durur.
+- **Arabaya binince kendiliğinden başlar** (uygulama): Menü → Ayarlar → "Arabamı seç". Telefon o Bluetooth cihazına bağlanınca sürüş başlar, kopunca bir dakika bekleyip biter (yolda anlık kopma yolculuğu bölmez).
 - **"Kamera hâlâ orada mı?"**: kameranın yanından geçince sorar, "evet" ya da "hayır" dersin. İki kez "hayır" denen kamera kalkar (Ziro ekranı açıkken).
-- Uygulamada konuşurken müziği ve Maps'i kısar, bitince geri açar.
+- **Ses** (uygulama): konuşurken müziği durdurur, bitince devam ettirir; ses yüksekliği Menü → Ayarlar → "Ziro'nun sesi"nden seçilir.
+- **Sabah özeti** (Menü → Bugün, uygulama): günün ilk araba bağlantısında (05.00'ten sonra) hava durumu, bugünün ve yarının işleri, haber başlıkları okunur. Direksiyondaki ileri/geri tuşları haber atlar; kamera uyarısı araya girer, özet kaldığı yerden sürer.
+- **Yolculuk defteri** (Menü → Defter, uygulama): her yolculuğun kilometresi, süresi ve tahmini yakıt tutarı (100 km tüketimi × litre fiyatı) aylık toplanır.
+- **Araba nerede** (uygulama): Bluetooth koptuğu andaki konum kaydedilir, bildirim ve haritada araba işareti çıkar; yol tarifi açılır ya da WhatsApp'tan paylaşılır.
 - **İpuçları** (Menü → İpuçları): haberlerde adı geçen kamera yerleri, kaynak ve tarihleriyle. Koordinat olmadığı için yaklaşık bölgedir, uyarı vermez.
 - **KKTC paketi** (Menü → Yedek): kullanıcıların işaretlediği kameralar herkesin haritasına kendiliğinden gelir.
 - **Rota** (kartta "Yol tarifi"): bulunduğun yerden işaretlediğin yere en hızlı yol; alternatifler süre ve ışık sayısıyla listelenir, haritada gri yola dokunarak da seçebilirsin. "Trafik ışıklarından kaçın" açıksa ışıksız (ya da en az ışıklı) en hızlı yolu bulur ve ikisini süre ve ışık sayısıyla yan yana gösterir.
@@ -41,25 +44,17 @@ Hem **web sitesi** hem **Android uygulaması** olarak çalışır; ikisi de ayn�
 
 ## Android Auto
 
-İki ayrı derleme var; ikisi de haritayı `car/MapPainter` ile çizer, aynı anda yalnızca biri kurulu olabilir.
+Asıl uygulama (`sade`, ziro-radar.apk) araba ekranında görünmez: telefonda arka planda çalışır, sesi arabadan gelir.
 
-| | `araba` (ziro-radar.apk) | `nav` (ziro-radar-nav.apk) |
-|---|---|---|
-| Android Auto'daki türü | Medya (Spotify gibi) | Navigasyon (Waze gibi) |
-| Harita | Kapak resminin yerinde | Tam ekran |
-| Arabada görünmesi için | "Bilinmeyen kaynaklar" ayarı | Play Console dahili testi |
-
-Hedef telefonda seçilir ("Başla"), araba ekranı aynı rotayı izler. Harita karoları OpenFreeMap'ten (OpenStreetMap verisi)
-gelir, telefonda saklanır; rota başlayınca yol boyunca olanlar önceden indirilir.
+`nav` sürümü (ziro-radar-nav.apk) ayrıca tam ekran navigasyon haritası çizer (`car/MapPainter`), ama arabada görünmesi için
+Play Console dahili testinden kurulması gerekir. Aynı anda yalnızca biri kurulu olabilir. Hedef telefonda seçilir ("Başla"),
+araba ekranı aynı rotayı izler. Harita karoları OpenFreeMap'ten (OpenStreetMap verisi) gelir, telefonda saklanır.
 
 **Canlı trafik** isteğe bağlıdır: Menü → Ayarlar → "Canlı trafik" bölümüne ücretsiz bir TomTom API anahtarı yapıştırılır
 (my.tomtom.com). Anahtar koda ya da depoya yazılmaz, yalnızca telefonda durur. Anahtar yoksa süreler trafiksizdir.
 
 Play paketi: CI `ziro-radar-play-imzasiz.aab` üretir; depo dışında duran gizli yükleme anahtarıyla `jarsigner` ile imzalanıp
 Play Console → Dahili test'e yüklenir. Play'den gelen uygulamanın imzası farklıdır: önce APK sürümü kaldırılmalı (yedek al).
-
-"Bilinmeyen kaynaklar": telefonda Android Auto ayarları → en alttaki "Sürüm"e 10 kez dokun → sağ üstte ⋮ →
-Geliştirici ayarları → "Bilinmeyen kaynaklar". Sonra Android Auto ayarlarında "Başlatıcıyı özelleştir"den Ziro Radar'ı işaretle.
 
 ## APK'yı indirme ve kurma
 
@@ -106,9 +101,10 @@ Actions sayfasındaki `ziro-radar-apk` dosyasındadır.
 - `src/speech-text.js` Türkçe uyarı cümleleri ("65'lik", "40'lık" ekleri)
 - `src/platform.js` web / Android farkları (konum, konuşma, dinleme, ekranı açık tutma)
 - `android/app/src/main/java/com/zerosoft/zeroradar/` yerel kısım: `DriveService` (arka plan GPS + konuşma),
+  `Voice` (tek ses sırası), `Reader`/`Ozet`/`Kaynak` (sabah özeti), `Trip`/`Garage` (yolculuk ve park),
   `ZiroEngine` (alerts.js'in Java karşılığı, testli), `CarBluetoothReceiver` (araba bağlanınca başlat), `ZiroPlugin` (JS köprüsü)
-- `src/main.js` arayüz
-- `android/app/src/main/java/.../car/` araba ekranının ortak kısmı; `src/araba` ve `src/nav` iki Android Auto sürümü
+- `src/main.js` arayüz; `src/daily.js` ve `src/daily-ui.js` Bugün ve Defter sekmeleri
+- `android/app/src/main/java/.../car/` araba ekranının ortak kısmı; `src/nav` Android Auto navigasyon sürümü
 - `android/` Capacitor Android projesi
 
 ### Not

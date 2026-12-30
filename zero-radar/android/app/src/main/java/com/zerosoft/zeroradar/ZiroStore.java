@@ -2,11 +2,13 @@ package com.zerosoft.zeroradar;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import org.json.JSONArray;
+import org.json.JSONException;
 import org.json.JSONObject;
 
 /**
@@ -65,6 +67,104 @@ public class ZiroStore {
         return s;
     }
 
+    // ---- Web tarafındaki ayarların geri kalanı (src/daily.js) ----
+    private JSONObject raw() {
+        try {
+            return new JSONObject(sp.getString("settings", "{}"));
+        } catch (Exception e) {
+            return new JSONObject();
+        }
+    }
+
+    boolean flag(String key, boolean def) { return raw().optBoolean(key, def); }
+    int number(String key, int def) { return raw().optInt(key, def); }
+    double decimal(String key, double def) {
+        double v = raw().optDouble(key, def);
+        return v > 0 ? v : def;
+    }
+
+    Set<String> newsSources() {
+        JSONArray a = raw().optJSONArray("newsSources");
+        Set<String> out = new HashSet<>();
+        if (a == null) {
+            out.add("Gündem Kıbrıs");
+            out.add("TRT Haber");
+        }
+        for (int i = 0; a != null && i < a.length(); i++) out.add(a.optString(i));
+        return out;
+    }
+
+    // ---- Sabah özeti ----
+    List<Is> tasks() { return Is.parse(sp.getString("tasks", "[]")); }
+    void saveTasks(String json) { sp.edit().putString("tasks", json).apply(); }
+    boolean digestPlayed(LocalDate day) { return day.toString().equals(sp.getString("digestDay", "")); }
+    void digestPlayed(LocalDate day, boolean yes) { sp.edit().putString("digestDay", yes ? day.toString() : "").apply(); }
+
+    // ---- Yolculuk defteri ----
+    private static final int MAX_TRIPS = 1000;
+    private static final Object TRIPS = new Object();
+
+    JSONArray trips() {
+        try {
+            return new JSONArray(sp.getString("trips", "[]"));
+        } catch (Exception e) {
+            return new JSONArray();
+        }
+    }
+
+    /** Yeni kayıt sona eklenir; aynı yolculuk iki kez yazılmaz. */
+    void addTrip(JSONObject t) {
+        synchronized (TRIPS) {
+            JSONArray all = trips(), out = new JSONArray();
+            for (int i = Math.max(0, all.length() - MAX_TRIPS + 1); i < all.length(); i++) {
+                if (all.optJSONObject(i).optLong("id") != t.optLong("id")) out.put(all.optJSONObject(i));
+            }
+            sp.edit().putString("trips", out.put(t).toString()).remove("openTrip").apply();
+        }
+    }
+
+    void nameTrip(long id, String from, String to) {
+        synchronized (TRIPS) {
+            JSONArray all = trips();
+            for (int i = 0; i < all.length(); i++) {
+                JSONObject t = all.optJSONObject(i);
+                if (t.optLong("id") != id) continue;
+                try {
+                    if (from != null) t.put("from", from);
+                    if (to != null) t.put("to", to);
+                } catch (JSONException ignored) {
+                }
+            }
+            sp.edit().putString("trips", all.toString()).apply();
+        }
+    }
+
+    void deleteTrip(long id) {
+        synchronized (TRIPS) {
+            JSONArray all = trips(), out = new JSONArray();
+            for (int i = 0; i < all.length(); i++) if (all.optJSONObject(i).optLong("id") != id) out.put(all.optJSONObject(i));
+            sp.edit().putString("trips", out.toString()).apply();
+        }
+    }
+
+    /** Süren yolculuk; telefon uygulamayı kapatırsa kaybolmasın diye ara ara yazılır. */
+    Trip openTrip() { return Trip.parse(sp.getString("openTrip", "")); }
+    void openTrip(Trip t) {
+        try {
+            sp.edit().putString("openTrip", t == null || t.from == null ? "" : t.json().toString()).apply();
+        } catch (JSONException ignored) {
+        }
+    }
+
+    JSONObject park() {
+        try {
+            return new JSONObject(sp.getString("park", ""));
+        } catch (Exception e) {
+            return null;
+        }
+    }
+    void setPark(JSONObject p) { sp.edit().putString("park", p == null ? "" : p.toString()).apply(); }
+
     // ---- Android Auto ekranından eklenen noktalar ----
     // Web tarafı açılınca bunları alıp kendi listesine ekler (takePending). O zamana kadar servis
     // de bunları bilsin diye "points" listesine de hemen eklenir.
@@ -101,14 +201,5 @@ public class ZiroStore {
 
     public void setAutoStart(boolean on) {
         sp.edit().putBoolean("autoStart", on).apply();
-    }
-
-    /** Servis Bluetooth ile mi başladı? (Bağlantı kopunca sadece o zaman otomatik durur.) */
-    public boolean startedByCar() {
-        return sp.getBoolean("startedByCar", false);
-    }
-
-    public void setStartedByCar(boolean v) {
-        sp.edit().putBoolean("startedByCar", v).apply();
     }
 }

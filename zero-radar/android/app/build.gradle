@@ -15,7 +15,7 @@ android {
         minSdkVersion rootProject.ext.minSdkVersion
         // CI her derlemede sürüm numarasını artırır, böylece yeni APK eskisinin üstüne kurulur.
         versionCode((System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInteger())
-        versionName "0.3." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")
+        versionName "0.4." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -23,10 +23,11 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
-    // Android Auto'da iki tür: "araba" (medya, APK ile kurulur) ve "nav" (navigasyon, Play dahili testi ister).
+    // "sade": telefonda arka planda çalışır, araba ekranı yok (ziro-radar.apk).
+    // "nav": ayrıca Android Auto navigasyon ekranı; arabada görünmesi için Play dahili testi ister.
     flavorDimensions = ["auto"]
     productFlavors {
-        araba { dimension "auto" }
+        sade { dimension "auto" }
         nav { dimension "auto" }
     }
     testOptions {

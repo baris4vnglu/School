@@ -14,8 +14,10 @@ import * as P from './platform.js';
 import * as R from './route.js';
 import { Guide } from './guide.js';
 import * as T from './traffic.js';
+import { startDaily } from './daily-ui.js';
+import { loadTasks } from './daily.js';
 
-const APP_VERSION = '0.3.0';
+const APP_VERSION = '0.4';
 const APK_URL = 'https://github.com/baris4vnglu/School/releases/download/ziro-radar-latest/ziro-radar.apk';
 const KKTC = [35.24, 33.55];
 
@@ -476,10 +478,14 @@ function removePoint(id) {
   persist();
 }
 
+function syncNative() {
+  return P.syncNative(state.points.filter((p) => p.id !== 'demo'), state.settings, loadTasks());
+}
+
 function persist() {
   const real = state.points.filter((p) => p.id !== 'demo');
   store.savePoints(real);
-  P.syncNative(real, state.settings);
+  syncNative();
   renderPoints();
 }
 
@@ -570,8 +576,10 @@ function runCommand(cmd, heard) {
 }
 
 // ---------------- Menü ----------------
-function openMenu(tab = 'list') {
+let daily = null; // yalnızca uygulamada
+function openMenu(tab = P.isNative ? 'today' : 'list') {
   $('menu').hidden = false;
+  daily?.refresh();
   renderList();
   showTab(tab);
 }
@@ -650,7 +658,7 @@ function saveSettingsUI() {
   };
   store.saveSettings(state.settings);
   engine.setSettings(state.settings);
-  P.syncNative(state.points.filter((p) => p.id !== 'demo'), state.settings);
+  syncNative();
 }
 for (const id of ['setWarn', 'setTol', 'setQuiet', 'setRepeat', 'setAsk', 'setBeep', 'setOffset']) $(id).onchange = saveSettingsUI;
 // Anahtar yalnızca bu telefonda durur; yedeğe ve pakete girmez.
@@ -833,6 +841,7 @@ $('btnContribute').onclick = async () => {
 // ---------------- Arabaya bağlanınca otomatik başlat (sadece uygulama) ----------------
 async function refreshCarUi() {
   if (!P.isNative) return;
+  daily?.refreshSetup();
   try {
     const st = await P.Ziro.status();
     $('setAuto').checked = st.autoStart;
@@ -1565,8 +1574,32 @@ renderPoints();
 renderHints();
 syncPack();
 if (P.isNative) {
-  $('carSection').hidden = false;
-  P.syncNative(state.points, state.settings);
+  document.body.classList.add('native');
+  $('carSection').hidden = $('voiceCard').hidden = false;
+  daily = startDaily({
+    Ziro: P.Ziro,
+    map,
+    settings: () => state.settings,
+    change(patch) {
+      state.settings = { ...state.settings, ...patch };
+      store.saveSettings(state.settings);
+      return syncNative();
+    },
+    sync: syncNative,
+    toast,
+    esc: escapeHtml,
+    closeMenu,
+    unfollow() {
+      follow.on = false;
+    },
+    pickCar() {
+      showTab('settings');
+      $('carSection').scrollIntoView();
+      $('btnPickCar').click();
+    },
+    askBackground: maybeAskBackground,
+  });
+  syncNative();
   refreshCarUi();
   // Ziro arabaya bağlanınca kendiliğinden başladıysa ekranı ona göre aç.
   P.Ziro.status().then(async (st) => {
@@ -1581,6 +1614,7 @@ if (P.isNative) {
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible') return;
     refreshCarUi();
+    daily.refresh();
     takeCarPoints();
   });
 }

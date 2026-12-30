@@ -30,6 +30,7 @@ import java.util.HashSet;
 import java.util.Set;
 import org.json.JSONArray;
 import org.json.JSONException;
+import org.json.JSONObject;
 
 /** Web arayüzü ile yerel sürüş servisi arasındaki köprü (JS tarafı: src/platform.js). */
 @CapacitorPlugin(
@@ -39,21 +40,24 @@ import org.json.JSONException;
         @Permission(alias = "backgroundLocation", strings = { Manifest.permission.ACCESS_BACKGROUND_LOCATION }),
         @Permission(alias = "bluetooth", strings = { Manifest.permission.BLUETOOTH_CONNECT }),
         @Permission(alias = "notifications", strings = { Manifest.permission.POST_NOTIFICATIONS }),
+        @Permission(alias = "calendar", strings = { Manifest.permission.READ_CALENDAR }),
         @Permission(alias = "microphone", strings = { Manifest.permission.RECORD_AUDIO })
     }
 )
-public class ZiroPlugin extends Plugin implements DriveService.Listener {
+public class ZiroPlugin extends Plugin implements DriveService.Listener, Reader.Listener {
     private ZiroStore store;
 
     @Override
     public void load() {
         store = new ZiroStore(getContext());
         DriveService.addListener(this);
+        Reader.get(getContext()).listeners.add(this);
     }
 
     @Override
     protected void handleOnDestroy() {
         DriveService.removeListener(this);
+        Reader.get(getContext()).listeners.remove(this);
         main.removeCallbacks(listenTimeout);
         dropRecognizer();
     }
@@ -70,6 +74,7 @@ public class ZiroPlugin extends Plugin implements DriveService.Listener {
     @PluginMethod
     public void syncData(PluginCall call) {
         store.saveData(call.getString("points"), call.getString("settings"));
+        if (call.getString("tasks") != null) store.saveTasks(call.getString("tasks"));
         DriveService.reload();
         call.resolve();
     }
@@ -125,7 +130,6 @@ public class ZiroPlugin extends Plugin implements DriveService.Listener {
     }
 
     private void doStart(PluginCall call) {
-        store.setStartedByCar(false);
         DriveService.start(getContext(), false);
         call.resolve();
     }
@@ -146,6 +150,104 @@ public class ZiroPlugin extends Plugin implements DriveService.Listener {
         r.put("backgroundLocation", granted("backgroundLocation"));
         r.put("bluetooth", granted("bluetooth"));
         call.resolve(r);
+    }
+
+    // ---------- Ses ----------
+    /** Cümle bitince (ya da araya uyarı girince) sonuçlanır. */
+    @PluginMethod
+    public void say(PluginCall call) {
+        String text = call.getString("text", "");
+        boolean interrupt = Boolean.TRUE.equals(call.getBoolean("interrupt", true));
+        main.post(() -> Voice.get(getContext()).say(text, Voice.Rank.INFO, interrupt, end -> call.resolve()));
+    }
+
+    // ---------- Sabah özeti ----------
+    @PluginMethod
+    public void digest(PluginCall call) {
+        Kaynak.load(getContext(), parts -> {
+            JSArray arr = new JSArray();
+            for (Ozet.Part p : parts) {
+                arr.put(new JSObject().put("kind", p.kind.name()).put("title", p.title).put("detail", p.detail));
+            }
+            call.resolve(new JSObject().put("parts", arr));
+        });
+    }
+
+    /** action: play, stop, next; başka bir değer yalnızca durumu döner */
+    @PluginMethod
+    public void digestControl(PluginCall call) {
+        String action = call.getString("action", "");
+        main.post(() -> {
+            Reader r = Reader.get(getContext());
+            if ("play".equals(action)) r.start(0);
+            else if ("next".equals(action)) r.skip(1);
+            else if ("stop".equals(action)) r.stop();
+            call.resolve(digestState());
+        });
+    }
+
+    private JSObject digestState() {
+        Reader r = Reader.get(getContext());
+        Ozet.Part p = r.part();
+        return new JSObject().put("active", r.active).put("title", p == null ? "" : p.title);
+    }
+
+    @Override
+    public void onDigest() {
+        notifyListeners("digest", digestState());
+    }
+
+    @PluginMethod
+    public void requestCalendar(PluginCall call) {
+        if (granted("calendar")) call.resolve(new JSObject().put("granted", true));
+        else requestPermissionForAlias("calendar", call, "calendarCb");
+    }
+
+    @PermissionCallback
+    private void calendarCb(PluginCall call) {
+        call.resolve(new JSObject().put("granted", granted("calendar")));
+    }
+
+    // ---------- Yolculuk defteri ----------
+    @PluginMethod
+    public void trips(PluginCall call) {
+        JSObject r = new JSObject();
+        r.put("trips", store.trips());
+        r.put("park", store.park());
+        call.resolve(r);
+    }
+
+    @PluginMethod
+    public void deleteTrip(PluginCall call) {
+        store.deleteTrip(call.getData().optLong("id"));
+        call.resolve();
+    }
+
+    /** action: walk (yol tarifi), share (WhatsApp), clear */
+    @PluginMethod
+    public void park(PluginCall call) {
+        JSONObject p = store.park();
+        String action = call.getString("action", "");
+        if (p == null) {
+            call.reject("Kayıtlı park yeri yok");
+            return;
+        }
+        try {
+            if ("walk".equals(action)) getContext().startActivity(Garage.walkTo(p));
+            else if ("share".equals(action)) getContext().startActivity(Garage.share(getContext(), p));
+            else if ("clear".equals(action)) {
+                store.setPark(null);
+                Garage.hidePark(getContext());
+            }
+            call.resolve();
+        } catch (android.content.ActivityNotFoundException e) {
+            call.reject("Bunu açacak bir uygulama bulunamadı");
+        }
+    }
+
+    @Override
+    public void onTrips() {
+        notifyListeners("trips", new JSObject());
     }
 
     // ---------- Araba Bluetooth'u ----------
@@ -275,6 +377,7 @@ public class ZiroPlugin extends Plugin implements DriveService.Listener {
     private void beginListening(PluginCall call) {
         endListening(new ArrayList<>(), null);
         listenCall = call;
+        Voice.get(getContext()).listening(true);
         try {
             if (recognizer == null) {
                 recognizer = SpeechRecognizer.createSpeechRecognizer(getContext());
@@ -301,6 +404,7 @@ public class ZiroPlugin extends Plugin implements DriveService.Listener {
         PluginCall call = listenCall;
         listenCall = null;
         if (call == null) return;
+        Voice.get(getContext()).listening(false);
         if (recognizer != null) recognizer.cancel();
         if (error != null) call.reject(error);
         else call.resolve(new JSObject().put("matches", new JSArray(matches)));

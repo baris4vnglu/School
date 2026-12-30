@@ -9,7 +9,6 @@ android {
 
 dependencies {
     implementation project(':capacitor-community-keep-awake')
-    implementation project(':capacitor-community-text-to-speech')
 
 }
 
