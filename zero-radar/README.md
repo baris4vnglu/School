@@ -55,6 +55,9 @@ gelir, telefonda saklanır; rota başlayınca yol boyunca olanlar önceden indir
 **Canlı trafik** isteğe bağlıdır: Menü → Ayarlar → "Canlı trafik" bölümüne ücretsiz bir TomTom API anahtarı yapıştırılır
 (my.tomtom.com). Anahtar koda ya da depoya yazılmaz, yalnızca telefonda durur. Anahtar yoksa süreler trafiksizdir.
 
+Play paketi: CI `ziro-radar-play-imzasiz.aab` üretir; depo dışında duran gizli yükleme anahtarıyla `jarsigner` ile imzalanıp
+Play Console → Dahili test'e yüklenir. Play'den gelen uygulamanın imzası farklıdır: önce APK sürümü kaldırılmalı (yedek al).
+
 "Bilinmeyen kaynaklar": telefonda Android Auto ayarları → en alttaki "Sürüm"e 10 kez dokun → sağ üstte ⋮ →
 Geliştirici ayarları → "Bilinmeyen kaynaklar". Sonra Android Auto ayarlarında "Başlatıcıyı özelleştir"den Ziro Radar'ı işaretle.
 

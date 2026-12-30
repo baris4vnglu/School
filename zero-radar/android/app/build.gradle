@@ -53,9 +53,9 @@ android {
             // Android "debuggable" uygulamaları tam hızda çalıştırmaz; telefona kurulan APK bu olduğu için kapalı.
             debuggable false
         }
+        // Google Play paketi. İmzasız derlenir; gizli yükleme anahtarı depoda ve CI'da durmaz, bilgisayarda imzalanır.
         release {
-            minifyEnabled true
-            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            minifyEnabled false
         }
     }
 }

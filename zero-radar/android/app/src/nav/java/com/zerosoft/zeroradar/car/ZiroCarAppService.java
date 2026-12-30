@@ -15,9 +15,9 @@ public class ZiroCarAppService extends CarAppService {
     @NonNull
     @Override
     public HostValidator createHostValidator() {
-        // Kişisel kurulum (APK) için her Android Auto sürümüne izin ver.
-        // Google Play'e çıkarken resmi host listesiyle (HostValidator.Builder) değiştirilmeli.
-        return HostValidator.ALLOW_ALL_HOSTS_VALIDATOR;
+        // Konumu ve rotayı yalnızca Google'ın gerçek Android Auto'su görebilsin.
+        return new HostValidator.Builder(getApplicationContext())
+                .addAllowedHosts(androidx.car.app.R.array.hosts_allowlist_sample).build();
     }
 
     @NonNull
