@@ -1,7 +1,6 @@
 package com.zerosoft.zeroradar;
 
 import static org.junit.Assert.*;
-import static org.robolectric.Shadows.shadowOf;
 
 import android.Manifest;
 import android.app.Application;
@@ -33,6 +32,11 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.android.controller.ServiceController;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadow.api.Shadow;
+import org.robolectric.shadows.ShadowApplication;
+import org.robolectric.shadows.ShadowAudioManager;
+import org.robolectric.shadows.ShadowLooper;
+import org.robolectric.shadows.ShadowNotificationManager;
 import org.robolectric.shadows.ShadowTextToSpeech;
 
 /** Arabaya binişten park edişe kadar bir gün. */
@@ -61,6 +65,13 @@ public class DriveFlowTest {
     public void tearDown() {
         if (DriveService.isRunning()) ctl.destroy();
     }
+
+    // Shadows.shadowOf yeni Android sürümlerinde kaldırılan sınıfları da ister ve derlenmez.
+    private static ShadowApplication shadowOf(Application a) { return Shadow.extract(a); }
+    private static ShadowLooper shadowOf(Looper l) { return Shadow.extract(l); }
+    private static ShadowTextToSpeech shadowOf(TextToSpeech t) { return Shadow.extract(t); }
+    private static ShadowNotificationManager shadowOf(NotificationManager n) { return Shadow.extract(n); }
+    private static ShadowAudioManager shadowOf(AudioManager a) { return Shadow.extract(a); }
 
     private static void forget(Class<?> c) throws Exception {
         Field f = c.getDeclaredField("one");
