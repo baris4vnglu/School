@@ -1575,7 +1575,7 @@ renderHints();
 syncPack();
 if (P.isNative) {
   document.body.classList.add('native');
-  $('carSection').hidden = $('voiceCard').hidden = false;
+  $('carSection').hidden = $('voiceCard').hidden = $('obdSection').hidden = false;
   daily = startDaily({
     Ziro: P.Ziro,
     map,

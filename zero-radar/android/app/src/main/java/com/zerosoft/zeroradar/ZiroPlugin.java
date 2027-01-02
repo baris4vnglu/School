@@ -217,6 +217,69 @@ public class ZiroPlugin extends Plugin implements DriveService.Listener, Reader.
         call.resolve(r);
     }
 
+    /** Haritada hızlara göre renkli çizmek için yolculuğun izi: [[enlem, boylam, km/sa], ...] */
+    @PluginMethod
+    public void track(PluginCall call) {
+        String t = store.track(call.getData().optLong("id"));
+        try {
+            call.resolve(new JSObject().put("points", t == null ? new JSArray() : new JSArray(t)));
+        } catch (JSONException e) {
+            call.resolve(new JSObject().put("points", new JSArray()));
+        }
+    }
+
+    // ---------- OBD ----------
+    @PluginMethod
+    public void setObd(PluginCall call) {
+        String a = call.getString("address");
+        store.setObd(a == null || a.isEmpty() ? null : a, call.getString("name", ""));
+        DriveService.restartObd();
+        call.resolve(obdState());
+    }
+
+    @PluginMethod
+    public void obdStatus(PluginCall call) { call.resolve(obdState()); }
+
+    @PluginMethod
+    public void obdReadCodes(PluginCall call) {
+        if (!Obd.connected()) {
+            call.reject("OBD adaptörü bağlı değil. Kontağı aç ve Ziro'da sürüşü başlat.");
+            return;
+        }
+        Obd.requestCodes();
+        call.resolve();
+    }
+
+    private JSObject obdState() {
+        JSObject o = new JSObject();
+        o.put("address", store.obd() == null ? "" : store.obd());
+        o.put("name", store.obdName());
+        o.put("state", store.obd() == null ? "none" : Obd.state);
+        o.put("message", Obd.message);
+        ObdCodec.Sample s = Obd.last;
+        if (s != null && Obd.connected()) {
+            JSObject live = new JSObject();
+            if (s.kmh != null) live.put("kmh", Math.round(s.kmh));
+            if (s.rpm != null) live.put("rpm", Math.round(s.rpm));
+            if (s.coolant != null) live.put("coolant", Math.round(s.coolant));
+            if (s.volt != null) live.put("volt", Math.round(s.volt * 10) / 10.0);
+            if (s.soc != null) live.put("soc", Math.round(s.soc));
+            Double lph = s.fuelLph != null ? s.fuelLph : s.maf != null ? s.maf * 3600 / (14.7 * 745) : null;
+            if (lph != null) live.put("lph", Math.round(lph * 10) / 10.0);
+            o.put("live", live);
+        }
+        JSArray codes = new JSArray();
+        for (String c : Obd.lastCodes) codes.put(new JSObject().put("code", c).put("text", Ariza.explain(c)));
+        o.put("codes", codes);
+        o.put("mil", Obd.lastMil);
+        return o;
+    }
+
+    @Override
+    public void onObd() {
+        notifyListeners("obd", obdState());
+    }
+
     @PluginMethod
     public void deleteTrip(PluginCall call) {
         store.deleteTrip(call.getData().optLong("id"));
@@ -271,6 +334,7 @@ public class ZiroPlugin extends Plugin implements DriveService.Listener, Reader.
                 o.put("name", d.getName() == null ? d.getAddress() : d.getName());
                 o.put("address", d.getAddress());
                 o.put("selected", cars.contains(d.getAddress()));
+                o.put("obd", d.getAddress().equals(store.obd()));
                 arr.put(o);
             }
         } catch (SecurityException e) {

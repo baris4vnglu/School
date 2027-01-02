@@ -173,6 +173,18 @@
         </div>
 
         <div data-panel="trips" hidden>
+          <div id="tripDetail" class="card trip-detail" hidden>
+            <div class="td-head"><h3 id="tdTitle"></h3><button id="tdClose" class="flat" aria-label="Kapat">✕</button></div>
+            <p id="tdWhen" class="muted"></p>
+            <div class="td-score"><b id="tdScore"></b><span><b id="tdScoreWord"></b><small>sürüş puanı</small></span></div>
+            <div id="tdFacts" class="td-facts"></div>
+            <h4>Hangi hızda ne kadar?</h4>
+            <div id="tdBands" class="td-bands"></div>
+            <div class="row"><button id="tdMap" class="primary">Hızları haritada göster</button></div>
+            <h4>Öneriler</h4>
+            <ul id="tdTips" class="tips"></ul>
+            <p id="tdRoute" class="note" hidden></p>
+          </div>
           <div id="parkCard" class="card" hidden>
             <h3>🚗 Araba burada</h3>
             <b id="parkName"></b>
@@ -201,6 +213,16 @@
             <label for="fuelPrice">Benzinin litresi kaç TL?</label>
             <input id="fuelPrice" type="text" inputmode="decimal" />
             <p class="muted">Fiyat değişince buradan güncelle. Eski yolculukların tutarı değişmez.</p>
+            <h3>Yakıt aldım</h3>
+            <div class="fill-row">
+              <input id="fillLiters" type="text" inputmode="decimal" placeholder="Litre" aria-label="Kaç litre" />
+              <input id="fillCost" type="text" inputmode="decimal" placeholder="Tutar TL" aria-label="Kaç TL" />
+            </div>
+            <label class="check"><input id="fillFull" type="checkbox" checked /> Depoyu tam doldurdum</label>
+            <div class="row"><button id="fillAdd" class="primary">Kaydet</button></div>
+            <p id="fillReal" class="note" hidden></p>
+            <p class="muted">Her dolumda depoyu tam doldurup buraya yaz. İki tam dolum arasında Ziro'nun kaydettiği km'ye bakıp arabanın gerçek tüketimini hesaplar; litre fiyatı da kendiliğinden güncellenir. OBD adaptörü bağlıysa her yolculuğun yakıtı zaten arabadan ölçülür.</p>
+            <ul id="fillList" class="plain-list"></ul>
           </div>
         </div>
 
@@ -267,6 +289,21 @@
             </div>
             <div id="carList" hidden></div>
             <p id="bgWarn" class="note" hidden>Ekran kapalıyken de başlaması için konum izni "Her zaman izin ver" olmalı. <button id="btnBg">İzni ayarla</button></p>
+          </div>
+
+          <div id="obdSection" class="card" hidden>
+            <h3>OBD adaptörü (isteğe bağlı)</h3>
+            <p class="muted">Bluetooth'lu bir ELM327 OBD adaptörü arabanın kendi verisini okur: gerçek yakıt tüketimi, motorun ne zaman kapalı olduğu (elektrikli gidiş), motor suyu sıcaklığı, 12 V akü ve arıza kodları. Önce adaptörü telefonun Bluetooth ayarlarından eşleştir (şifre genelde 1234 ya da 0000).</p>
+            <div class="row">
+              <button id="btnPickObd" class="primary">Adaptörü seç</button>
+              <span id="obdName" class="muted"></span>
+            </div>
+            <div id="obdList" hidden></div>
+            <p id="obdState" class="muted"></p>
+            <div id="obdLive" class="td-facts" hidden></div>
+            <div id="obdCodes" hidden></div>
+            <div class="row"><button id="btnObdCodes">Arıza kodlarını oku</button></div>
+            <p class="muted">Ziro sürüş başlayınca adaptöre bağlanır, sürüş bitince bırakır. Arıza lambası yanarsa ya da motor ısınırsa sesli söyler. Arıza kodlarını silmez.</p>
           </div>
           <div class="row">
             <button id="btnVoiceTest">Sesi dene</button>

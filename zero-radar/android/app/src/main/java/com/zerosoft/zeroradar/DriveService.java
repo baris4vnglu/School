@@ -51,6 +51,8 @@ public class DriveService extends Service implements LocationListener {
         default void onRouteClosed() {}
         /** Yolculuk ya da park yeri kaydedildi. */
         default void onTrips() {}
+        /** OBD adaptörünün durumu ya da okuması değişti. */
+        default void onObd() {}
     }
 
     private static volatile DriveService instance;
@@ -164,6 +166,12 @@ public class DriveService extends Service implements LocationListener {
         if (s != null) s.loadData();
     }
 
+    /** OBD adaptörü seçilince/kaldırılınca, sürüş açıksa hemen bağlan. */
+    static void restartObd() {
+        DriveService s = instance;
+        if (s != null) s.startObd();
+    }
+
     private final ZiroEngine engine = new ZiroEngine();
     private List<ZiroEngine.Point> points = new ArrayList<>();
     private ZiroStore store;
@@ -171,6 +179,11 @@ public class DriveService extends Service implements LocationListener {
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private final Runnable leave = this::left;
     private Trip trip = new Trip();
+    private Obd obd;
+    private static volatile ObdCodec.Sample obdNow;
+    private static volatile long obdAt;
+    /** Bu yolculukta söylenen OBD uyarıları: sıcaklık, akü. */
+    private boolean saidHot, saidVolt;
     private long savedAt, leftAt;
     private boolean leaving;
     /** Son güvenilir konum ve araba bağlantısı koptuğu andaki yeri */
@@ -210,6 +223,7 @@ public class DriveService extends Service implements LocationListener {
                 return START_NOT_STICKY;
             }
             openTrip();
+            startObd();
             Garage.hidePark(this);
             boolean byCar = intent != null && intent.getBooleanExtra(EXTRA_BY_CAR, false);
             if (byCar && Reader.get(this).board(DIGEST_MS)) {
@@ -242,10 +256,75 @@ public class DriveService extends Service implements LocationListener {
         }
     }
 
+    // ---- OBD ----
+
+    private void startObd() {
+        stopObd();
+        saidHot = saidVolt = false;
+        String a = store.obd();
+        if (a == null) return;
+        obd = new Obd(this, a, new Obd.Listener() {
+            @Override public void onSample(ObdCodec.Sample s) { obdSample(s); }
+            @Override public void onCodes(boolean mil, List<String> codes) { obdCodes(mil, codes); }
+            @Override public void onState(String st, String msg) { for (Listener l : listeners) l.onObd(); }
+        });
+        obd.start();
+    }
+
+    private void stopObd() {
+        if (obd != null) obd.stop();
+        obd = null;
+        obdNow = null;
+    }
+
+    /** OBD hızı son 2,5 saniyede geldiyse GPS hızı yerine o kullanılır (tünelde, yavaş giderken daha doğru). */
+    static Double obdSpeed() {
+        ObdCodec.Sample s = obdNow;
+        return s != null && s.kmh != null && SystemClock.elapsedRealtime() - obdAt < 2500 ? s.kmh / 3.6 : null;
+    }
+
+    private void obdSample(ObdCodec.Sample s) {
+        if (instance != this) return;
+        obdNow = s;
+        obdAt = SystemClock.elapsedRealtime();
+        if (!leaving) trip.stats.obd(s);
+        if (s.coolant != null && s.coolant >= 112 && !saidHot) {
+            saidHot = true;
+            speak("Dikkat, motor sıcaklığı yüksek: " + Math.round(s.coolant) + " derece. Güvenli bir yerde durup motor suyunu kontrol ettir.", true);
+        }
+        // Hibritte 12 voltluk akü araç hazırken (READY) şarj edilir; giderken 12 voltun altı zayıf aküdür.
+        if (s.volt != null && s.volt < 12.0 && s.kmh != null && s.kmh > 5 && !saidVolt) {
+            saidVolt = true;
+            speak("12 voltluk akü gerilimi düşük: " + String.format(new java.util.Locale("tr", "TR"), "%.1f", s.volt)
+                    + " volt. Aküyü kontrol ettir.", false);
+        }
+        for (Listener l : listeners) l.onObd();
+    }
+
+    private void obdCodes(boolean mil, List<String> codes) {
+        for (Listener l : listeners) l.onObd();
+        if (instance != this || codes.isEmpty() && !mil) return;
+        String key = java.time.LocalDate.now() + ":" + String.join(",", codes) + (mil ? "!" : "");
+        if (key.equals(store.codesSaid())) return; // bugün zaten söylendi
+        store.codesSaid(key);
+        StringBuilder b = new StringBuilder(mil ? "Dikkat, motor arıza lambası yanıyor. " : "Araçta kayıtlı arıza kodu var. ");
+        for (int i = 0; i < Math.min(3, codes.size()); i++) {
+            String c = codes.get(i);
+            b.append(spell(c)).append(": ").append(Ariza.explain(c)).append(". ");
+        }
+        if (codes.size() > 3) b.append("Toplam ").append(codes.size()).append(" kod var. ");
+        b.append("Ayrıntısı Ziro ayarlarında, OBD bölümünde.");
+        MAIN.postDelayed(() -> { if (instance == this) speak(b.toString(), false); }, GREET_MS + 20_000);
+    }
+
+    /** P0420 -> "P 0 4 2 0": kod tek tek okunsun. */
+    static String spell(String code) { return String.join(" ", code.split("")); }
+
     @Override
     public void onLocationChanged(Location loc) {
+        Double exact = obdSpeed();
         ZiroEngine.Fix fix = new ZiroEngine.Fix(loc.getLatitude(), loc.getLongitude(),
-                loc.hasSpeed() ? (double) loc.getSpeed() : null,
+                exact != null ? exact : loc.hasSpeed() ? (double) loc.getSpeed() : null,
                 loc.hasBearing() ? (double) loc.getBearing() : null,
                 loc.getTime() > 0 ? loc.getTime() : System.currentTimeMillis());
         List<ZiroEngine.Alert> alerts = engine.update(fix, points);
@@ -338,6 +417,7 @@ public class DriveService extends Service implements LocationListener {
         MAIN.removeCallbacks(leave);
         if (lm != null) lm.removeUpdates(this);
         Reader.get(this).stop();
+        stopObd();
         Voice.get(this).cut(Voice.Rank.INFO);
         updateNotification("Yolculuk kaydediliyor");
         store.openTrip(null);

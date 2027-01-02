@@ -41,7 +41,11 @@ final class Garage {
         boolean save = trip != null && trip.worthSaving();
         long id = save ? trip.start : 0;
         try {
-            if (save) store.addTrip(trip.json(store.decimal("consumption", 4.7), store.decimal("fuelPrice", 69.12)));
+            if (save) {
+                store.addTrip(trip.json(store.decimal("consumption", 4.7), store.decimal("fuelPrice", 69.12)));
+                store.saveTrack(id, trip.stats.track);
+                notifyTrip(c, trip);
+            }
             if (park != null) {
                 store.setPark(new JSONObject().put("lat", park[0]).put("lng", park[1]).put("time", System.currentTimeMillis()));
                 notifyPark(c, store.park());
@@ -126,6 +130,27 @@ final class Garage {
                     .addAction(new Notification.Action.Builder(null, "Paylaş", PendingIntent.getActivity(c, 12, share(c, p), flags)).build())
                     .build());
         } catch (SecurityException ignored) { // bildirim izni yok; uygulamada yine görünür
+        }
+    }
+
+    private static final String TRIP_CHANNEL = "ziro_trip";
+    private static final int TRIP_NOTIF = 4345;
+
+    /** Yolculuk bitince kısa özet: puan, elektrikli gidiş ve ilk öneri. */
+    private static void notifyTrip(Context c, Trip t) {
+        NotificationManager nm = c.getSystemService(NotificationManager.class);
+        nm.createNotificationChannel(new NotificationChannel(TRIP_CHANNEL, "Yolculuk özeti", NotificationManager.IMPORTANCE_LOW));
+        double km = t.meters / 1000;
+        List<String> tips = Oneri.tips(t.stats, km);
+        PendingIntent open = PendingIntent.getActivity(c, 13, new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        try {
+            nm.notify(TRIP_NOTIF, new Notification.Builder(c, TRIP_CHANNEL).setSmallIcon(R.drawable.ic_tracking).setColor(0xFF19D3FF)
+                    .setContentTitle("Yolculuk: " + Oneri.summary(t.stats, km, t.movingMs))
+                    .setContentText(tips.isEmpty() ? "Ayrıntılar Defter'de" : tips.get(0))
+                    .setStyle(new Notification.BigTextStyle().bigText(tips.isEmpty() ? "Ayrıntılar Defter'de" : String.join("\n\n", tips)))
+                    .setContentIntent(open).setAutoCancel(true).build());
+        } catch (SecurityException ignored) {
         }
     }
 

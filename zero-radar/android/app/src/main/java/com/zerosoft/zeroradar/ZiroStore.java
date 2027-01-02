@@ -18,9 +18,11 @@ import org.json.JSONObject;
 public class ZiroStore {
     private static final String PREFS = "ziro";
     private final SharedPreferences sp;
+    private final Context ctx;
 
     public ZiroStore(Context ctx) {
-        sp = ctx.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        this.ctx = ctx.getApplicationContext();
+        sp = this.ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
 
     public void saveData(String pointsJson, String settingsJson) {
@@ -139,6 +141,56 @@ public class ZiroStore {
     long newsCheckedAt() { return sp.getLong("newsCheckedAt", 0); }
     void newsCheckedAt(long at) { sp.edit().putLong("newsCheckedAt", at).apply(); }
 
+    // ---- Hız izi: son 60 yolculuk, ayrı dosyada (defter küçük kalsın) ----
+    private static final int MAX_TRACKS = 60;
+
+    private java.io.File tracks() {
+        java.io.File d = new java.io.File(ctx.getFilesDir(), "tracks");
+        d.mkdirs();
+        return d;
+    }
+
+    void saveTrack(long id, List<double[]> pts) {
+        if (pts == null || pts.size() < 2) return;
+        JSONArray a = new JSONArray();
+        try {
+            for (double[] p : pts) a.put(new JSONArray().put(Math.round(p[0] * 1e6) / 1e6).put(Math.round(p[1] * 1e6) / 1e6).put((int) p[2]));
+        } catch (JSONException e) {
+            return;
+        }
+        java.io.File dir = tracks();
+        try (java.io.FileOutputStream out = new java.io.FileOutputStream(new java.io.File(dir, id + ".json"))) {
+            out.write(a.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        } catch (java.io.IOException e) {
+            return;
+        }
+        java.io.File[] all = dir.listFiles();
+        if (all != null && all.length > MAX_TRACKS) {
+            java.util.Arrays.sort(all, (x, y) -> x.getName().compareTo(y.getName()));
+            for (int i = 0; i < all.length - MAX_TRACKS; i++) all[i].delete();
+        }
+    }
+
+    String track(long id) {
+        java.io.File f = new java.io.File(tracks(), id + ".json");
+        if (!f.exists()) return null;
+        try {
+            return new String(java.nio.file.Files.readAllBytes(f.toPath()), java.nio.charset.StandardCharsets.UTF_8);
+        } catch (java.io.IOException e) {
+            return null;
+        }
+    }
+
+    void deleteTrack(long id) { new java.io.File(tracks(), id + ".json").delete(); }
+
+    // ---- OBD adaptörü ----
+    String obd() { String a = sp.getString("obd", ""); return a.isEmpty() ? null : a; }
+    String obdName() { return sp.getString("obdName", ""); }
+    void setObd(String address, String name) { sp.edit().putString("obd", address == null ? "" : address).putString("obdName", name == null ? "" : name).apply(); }
+    /** Bugün söylenen arıza kodları: aynı kod her binişte tekrar okunmasın. */
+    String codesSaid() { return sp.getString("codesSaid", ""); }
+    void codesSaid(String v) { sp.edit().putString("codesSaid", v).apply(); }
+
     // ---- Yolculuk defteri ----
     private static final int MAX_TRIPS = 1000;
     private static final Object TRIPS = new Object();
@@ -183,6 +235,7 @@ public class ZiroStore {
             JSONArray all = trips(), out = new JSONArray();
             for (int i = 0; i < all.length(); i++) if (all.optJSONObject(i).optLong("id") != id) out.put(all.optJSONObject(i));
             sp.edit().putString("trips", out.toString()).apply();
+            deleteTrack(id);
         }
     }
 
