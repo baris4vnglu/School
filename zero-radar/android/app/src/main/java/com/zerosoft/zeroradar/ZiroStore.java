@@ -89,6 +89,8 @@ public class ZiroStore {
         if (a == null) {
             out.add("Gündem Kıbrıs");
             out.add("TRT Haber");
+            out.add("TRT Dünya");
+            out.add("TRT Bilim-Teknoloji");
         }
         for (int i = 0; a != null && i < a.length(); i++) out.add(a.optString(i));
         return out;
@@ -99,6 +101,43 @@ public class ZiroStore {
     void saveTasks(String json) { sp.edit().putString("tasks", json).apply(); }
     boolean digestPlayed(LocalDate day) { return day.toString().equals(sp.getString("digestDay", "")); }
     void digestPlayed(LocalDate day, boolean yes) { sp.edit().putString("digestDay", yes ? day.toString() : "").apply(); }
+
+    /** Okunan haber başlıkları; bir sonraki binişte yeniden okunmasınlar. İki günden eskiler unutulur. */
+    static final long HEARD_KEEP_MS = 2 * 24 * 3600_000L;
+    private static final Object HEARD = new Object();
+
+    List<String> heardNews(long now) {
+        List<String> out = new ArrayList<>();
+        try {
+            JSONArray a = new JSONArray(sp.getString("heardNews", "[]"));
+            for (int i = 0; i < a.length(); i++) {
+                JSONObject o = a.getJSONObject(i);
+                if (now - o.optLong("at") < HEARD_KEEP_MS) out.add(o.optString("t"));
+            }
+        } catch (JSONException ignored) {
+        }
+        return out;
+    }
+
+    void heard(String title, long now) {
+        synchronized (HEARD) {
+            JSONArray out = new JSONArray();
+            try {
+                JSONArray a = new JSONArray(sp.getString("heardNews", "[]"));
+                for (int i = Math.max(0, a.length() - 300); i < a.length(); i++) {
+                    JSONObject o = a.getJSONObject(i);
+                    if (now - o.optLong("at") < HEARD_KEEP_MS && !title.equals(o.optString("t"))) out.put(o);
+                }
+                out.put(new JSONObject().put("t", title).put("at", now));
+            } catch (JSONException ignored) {
+            }
+            sp.edit().putString("heardNews", out.toString()).apply();
+        }
+    }
+
+    /** Son araba binişinde haberlere ne zaman bakıldı. */
+    long newsCheckedAt() { return sp.getLong("newsCheckedAt", 0); }
+    void newsCheckedAt(long at) { sp.edit().putLong("newsCheckedAt", at).apply(); }
 
     // ---- Yolculuk defteri ----
     private static final int MAX_TRIPS = 1000;

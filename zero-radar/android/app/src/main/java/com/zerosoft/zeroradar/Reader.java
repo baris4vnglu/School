@@ -12,7 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
-/** Sabah özetini parça parça okur. Kamera uyarısı araya girerse aynı haberin başından sürer. */
+/** Sabah özetini ve sonraki binişlerde yeni haberleri parça parça okur. Kamera uyarısı araya girerse aynı haberin başından sürer. */
 final class Reader {
     interface Listener { void onDigest(); }
 
@@ -44,11 +44,33 @@ final class Reader {
         store = new ZiroStore(c);
     }
 
+    /** Kısa molada (benzinlik, market) yeniden bağlanınca haberler tekrar sorulmasın. */
+    static final long PAUSE_MS = 15 * 60_000;
+
     boolean dueToday() {
         return store.flag("digest", true) && LocalTime.now().getHour() >= FIRST_HOUR && !store.digestPlayed(LocalDate.now());
     }
 
-    void start(long delayMs) {
+    /** Araba bağlanınca ne okunur: günün ilk binişinde tam özet, sonra yalnızca yeni haberler; null: hiçbiri. */
+    Ozet.Mode onBoard() {
+        if (!store.flag("digest", true)) return null;
+        if (dueToday()) return Ozet.Mode.FULL;
+        long now = System.currentTimeMillis(), at = store.newsCheckedAt();
+        return at > 0 && now - at >= 0 && now - at < PAUSE_MS ? null : Ozet.Mode.UPDATE;
+    }
+
+    /** Arabaya binince; okunacak bir şey yoksa false döner, çağıran kendi selamını verir. */
+    boolean board(long delayMs) {
+        Ozet.Mode m = onBoard();
+        if (m == null) return false;
+        store.newsCheckedAt(System.currentTimeMillis());
+        start(delayMs, m);
+        return true;
+    }
+
+    void start(long delayMs) { start(delayMs, Ozet.Mode.FULL); }
+
+    void start(long delayMs, Ozet.Mode mode) {
         if (active) return;
         active = true;
         parts = new ArrayList<>();
@@ -56,7 +78,7 @@ final class Reader {
         int mine = ++turn;
         long at = android.os.SystemClock.uptimeMillis() + delayMs;
         changed();
-        Kaynak.load(ctx, list -> main.postAtTime(() -> {
+        Kaynak.load(ctx, mode, list -> main.postAtTime(() -> {
             if (mine != turn) return;
             parts = list;
             retries = 0;
@@ -84,6 +106,9 @@ final class Reader {
 
     void skip(int by) {
         if (!active || parts.isEmpty()) return;
+        Ozet.Part p = parts.get(Math.min(index, parts.size() - 1));
+        // dinlenen ya da ileri atlanan haber bir daha okunmaz
+        if (by > 0 && p.kind == Ozet.Kind.NEWS && p.detail.startsWith("Haber ")) store.heard(p.title, System.currentTimeMillis());
         if (index + by >= parts.size()) {
             stop();
             return;

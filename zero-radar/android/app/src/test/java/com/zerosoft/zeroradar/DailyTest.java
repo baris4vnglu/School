@@ -53,4 +53,49 @@ public class DailyTest {
         assertTrue(parts.get(3).say.endsWith("İyi yolculuklar."));
         assertTrue(Is.parse("bozuk").isEmpty());
     }
+
+    @Test
+    public void newsGoByTopicAndSkipWhatWasHeard() {
+        long now = 1_800_000_000_000L;
+        List<Haber> kibris = Arrays.asList(new Haber("Lefkoşa'da yeni trafik düzenlemesi", "Gündem Kıbrıs", "Kıbrıs", now));
+        List<Haber> dunya = Arrays.asList(new Haber("İran ile ABD arasında gerilim tırmanıyor", "TRT Dünya", "Dünya", now),
+                new Haber("Avrupa'da seçim sonuçları açıklandı", "TRT Dünya", "Dünya", now));
+        List<Haber> tekno = Arrays.asList(new Haber("Yeni yapay zekâ modeli tanıtıldı", "Webtekno", "Teknoloji", now));
+        List<Haber> picked = Haber.pick(Arrays.asList(tekno, dunya, kibris), 8, now);
+        assertEquals(4, picked.size());
+        assertEquals("Kıbrıs", picked.get(0).topic);
+        assertEquals("Teknoloji", picked.get(3).topic);
+
+        List<Ozet.Part> parts = Ozet.update(LocalDateTime.of(2027, 1, 2, 21, 0), picked);
+        assertTrue(parts.get(0).say.startsWith("İyi akşamlar. Son binişinden beri dört yeni haber var. Kıbrıs'tan."));
+        assertTrue(parts.get(1).say.startsWith("Dünyadan. İran"));
+        assertFalse(parts.get(2).say.contains("Dünyadan"));
+        assertTrue(parts.get(3).say.startsWith("Teknoloji ve yapay zekâdan."));
+        assertTrue(parts.get(3).say.endsWith("İyi yolculuklar."));
+
+        List<Haber> later = Haber.pick(Arrays.asList(tekno, dunya, kibris), 8, now,
+                Arrays.asList("İran ile ABD arasında gerilim tırmanıyor", "Lefkoşa'da yeni trafik düzenlemesi", "Yeni yapay zekâ modeli tanıtıldı"));
+        assertEquals(1, later.size());
+        assertEquals("Avrupa'da seçim sonuçları açıklandı", later.get(0).title);
+        assertEquals("İyi akşamlar. Ziro hazır. Son binişinden beri yeni haber yok. İyi yolculuklar.",
+                Ozet.update(LocalDateTime.of(2027, 1, 2, 21, 0), Arrays.asList()).get(0).say);
+    }
+
+    @Test
+    public void aiHeadlinesComeFirstInTech() throws Exception {
+        String rss = "<rss><channel><item><title>Yeni telefon satışa çıktı</title></item>"
+                + "<item><title>OpenAI yeni yapay zekâ modelini duyurdu</title></item></channel></rss>";
+        List<Haber> l = Haber.parse(rss.getBytes("UTF-8"), "Webtekno", "Teknoloji");
+        assertEquals("OpenAI yeni yapay zekâ modelini duyurdu", l.get(0).title);
+    }
+
+    @Test
+    public void heardNewsAreRememberedForTwoDays() {
+        ZiroStore s = new ZiroStore(org.robolectric.RuntimeEnvironment.getApplication());
+        long now = 1_800_000_000_000L;
+        s.heard("Eski haber", now - ZiroStore.HEARD_KEEP_MS - 1);
+        s.heard("Yeni haber", now);
+        s.heard("Yeni haber", now);
+        assertEquals(Arrays.asList("Yeni haber"), s.heardNews(now));
+    }
 }

@@ -3,7 +3,10 @@
 const KEY_TASKS = 'zr.tasks.v1';
 /** Şehir sırası Hava.java, kaynak adları Kaynak.java ile aynı olmalı. */
 export const CITIES = ['Girne', 'Lefkoşa', 'Gazimağusa', 'Güzelyurt', 'İskele', 'Lefke'];
-export const SOURCES = ['Gündem Kıbrıs', 'Kıbrıs Gazetesi', 'Yenidüzen', 'Havadis', 'TRT Haber', 'BBC Türkçe'];
+export const SOURCES = [
+  'Gündem Kıbrıs', 'Kıbrıs Gazetesi', 'Yenidüzen', 'Havadis', 'TRT Haber',
+  'TRT Dünya', 'BBC Türkçe', 'TRT Bilim-Teknoloji', 'Webtekno',
+];
 
 /** Yerel tarihi YYYY-AA-GG olarak verir (toISOString UTC'ye kaydığı için kullanılmaz). */
 export function dayKey(d = new Date(), plus = 0) {

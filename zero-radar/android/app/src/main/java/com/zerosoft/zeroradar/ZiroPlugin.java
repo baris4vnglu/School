@@ -164,7 +164,7 @@ public class ZiroPlugin extends Plugin implements DriveService.Listener, Reader.
     // ---------- Sabah özeti ----------
     @PluginMethod
     public void digest(PluginCall call) {
-        Kaynak.load(getContext(), parts -> {
+        Kaynak.load(getContext(), Ozet.Mode.PREVIEW, parts -> {
             JSArray arr = new JSArray();
             for (Ozet.Part p : parts) {
                 arr.put(new JSObject().put("kind", p.kind.name()).put("title", p.title).put("detail", p.detail));

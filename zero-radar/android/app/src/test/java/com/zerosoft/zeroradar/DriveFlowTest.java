@@ -59,6 +59,7 @@ public class DriveFlowTest {
         shadowOf(app).grantPermissions(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_BACKGROUND_LOCATION);
         store.setCars(new HashSet<>(Arrays.asList(CAR)));
         store.digestPlayed(LocalDate.now(), true); // özet internetten beslenir; burada ayrı denenir
+        store.newsCheckedAt(System.currentTimeMillis()); // yeni haberler de
     }
 
     @After

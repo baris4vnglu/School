@@ -153,10 +153,19 @@ describe('ayar taşıma', () => {
     expect(s.tolerance).toBe(5);
     expect(s.speedOffset).toBe(6);
     expect(s.beep).toBe(true);
-    expect(s.v).toBe(2);
+    expect(s.v).toBe(3);
   });
   it('taşındıktan sonra kullanıcının seçimine dokunmaz', () => {
     expect(migrateSettings({ warnDistance: 300, v: 2 }).warnDistance).toBe(300);
     expect(migrateSettings({ warnDistance: 400 }).warnDistance).toBe(400);
+  });
+  it('dünya ve teknoloji haberleri eski seçime eklenir, bir kez', () => {
+    const s = migrateSettings({ v: 2, newsSources: ['Yenidüzen'], newsCount: 5 });
+    expect(s.newsSources).toEqual(['Yenidüzen', 'TRT Dünya', 'TRT Bilim-Teknoloji']);
+    expect(s.newsCount).toBe(8);
+    expect(s.v).toBe(3);
+    const off = migrateSettings({ v: 3, newsSources: ['Yenidüzen'], newsCount: 5 });
+    expect(off.newsSources).toEqual(['Yenidüzen']);
+    expect(off.newsCount).toBe(5);
   });
 });

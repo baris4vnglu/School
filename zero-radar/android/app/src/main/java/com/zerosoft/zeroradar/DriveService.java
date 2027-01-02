@@ -145,7 +145,7 @@ public class DriveService extends Service implements LocationListener {
         if (s == null) return;
         MAIN.removeCallbacks(s.leave);
         s.leaving = false;
-        if (Reader.get(s).dueToday()) Reader.get(s).start(DIGEST_MS);
+        Reader.get(s).board(DIGEST_MS);
     }
 
     static void carDisconnected() {
@@ -212,8 +212,8 @@ public class DriveService extends Service implements LocationListener {
             openTrip();
             Garage.hidePark(this);
             boolean byCar = intent != null && intent.getBooleanExtra(EXTRA_BY_CAR, false);
-            if (byCar && Reader.get(this).dueToday()) {
-                Reader.get(this).start(DIGEST_MS); // özet zaten selamlıyor
+            if (byCar && Reader.get(this).board(DIGEST_MS)) {
+                // özet ya da yeni haberler zaten selamlıyor
             } else {
                 MAIN.postDelayed(() -> { if (instance == this) speak("Ziro hazır. İyi yolculuklar.", false); }, byCar ? GREET_MS : 0);
             }

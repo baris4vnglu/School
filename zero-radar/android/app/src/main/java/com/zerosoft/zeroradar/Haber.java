@@ -26,16 +26,26 @@ final class Haber {
     /** Sesli okununca işe yaramayan, haber olmayan başlıklar. */
     private static final Pattern NOT_NEWS = Pattern.compile("nöbetçi eczane|günün karikatürü|burç yorum|gazete manşet|canlı yayın");
 
-    final String title, source;
+    /** Okuma sırası; her konunun başında adı söylenir. */
+    static final String[] TOPICS = {"Kıbrıs", "Gündem", "Dünya", "Teknoloji"};
+    /** Teknoloji haberlerinde önce bunlar okunur. */
+    private static final Pattern AI = Pattern.compile("yapay zek|\\bai\\b|chatgpt|openai|gemini|claude|anthropic|copilot|robot");
+
+    final String title, source, topic;
     final long time;
 
-    Haber(String title, String source, long time) {
+    Haber(String title, String source, long time) { this(title, source, "Gündem", time); }
+
+    Haber(String title, String source, String topic, long time) {
         this.title = title;
         this.source = source;
+        this.topic = topic;
         this.time = time;
     }
 
-    static List<Haber> parse(byte[] xml, String source) throws IOException {
+    static List<Haber> parse(byte[] xml, String source) throws IOException { return parse(xml, source, "Gündem"); }
+
+    static List<Haber> parse(byte[] xml, String source, String topic) throws IOException {
         List<Haber> out = new ArrayList<>();
         try {
             DocumentBuilder b = DocumentBuilderFactory.newInstance().newDocumentBuilder();
@@ -46,10 +56,13 @@ final class Haber {
                 Element it = (Element) items.item(i);
                 String title = clean(child(it, "title"));
                 if (title.length() < 8 || NOT_NEWS.matcher(title.toLowerCase(TR)).find()) continue;
-                out.add(new Haber(title, source, time(child(it, "pubDate"))));
+                out.add(new Haber(title, source, topic, time(child(it, "pubDate"))));
             }
         } catch (Exception e) {
             throw new IOException("Haberler okunamadı: " + source, e);
+        }
+        if ("Teknoloji".equals(topic)) { // yapay zekâ başlıkları öne (sıralama kararlı, gerisi yeniden eskiye kalır)
+            out.sort((a, b) -> Boolean.compare(!AI.matcher(a.title.toLowerCase(TR)).find(), !AI.matcher(b.title.toLowerCase(TR)).find()));
         }
         return out;
     }
@@ -102,10 +115,25 @@ final class Haber {
         }
     }
 
-    /** Kaynaklardan sırayla birer haber alır; eskileri ve aynı haberin tekrarını atlar. */
-    static List<Haber> pick(List<List<Haber>> sources, int count, long now) {
+    /** Kaynaklardan sırayla birer haber alır; eskileri ve aynı haberin tekrarını atlar; sonra konulara göre dizer. */
+    static List<Haber> pick(List<List<Haber>> sources, int count, long now) { return pick(sources, count, now, new ArrayList<>()); }
+
+    /** heard: daha önce okunan başlıklar; onlar ve benzerleri atlanır. */
+    static List<Haber> pick(List<List<Haber>> sources, int count, long now, List<String> heard) {
+        List<Haber> out = take(sources, count, now, heard);
+        out.sort((a, b) -> Integer.compare(rank(a.topic), rank(b.topic)));
+        return out;
+    }
+
+    static int rank(String topic) {
+        for (int i = 0; i < TOPICS.length; i++) if (TOPICS[i].equals(topic)) return i;
+        return 1;
+    }
+
+    private static List<Haber> take(List<List<Haber>> sources, int count, long now, List<String> heard) {
         List<Haber> out = new ArrayList<>();
         List<Set<String>> seen = new ArrayList<>();
+        for (String t : heard) seen.add(stems(t));
         int longest = 0;
         for (List<Haber> l : sources) longest = Math.max(longest, l.size());
         for (int i = 0; i < longest; i++) {

@@ -20,8 +20,8 @@ export const DEFAULT_SETTINGS = {
   voiceBoost: 1, // 0 normal, 1 yüksek, 2 çok yüksek
   digest: true, // günün ilk bağlantısında sabah özeti
   city: 0,
-  newsCount: 6,
-  newsSources: ['Gündem Kıbrıs', 'TRT Haber'],
+  newsCount: 8,
+  newsSources: ['Gündem Kıbrıs', 'TRT Haber', 'TRT Dünya', 'TRT Bilim-Teknoloji'],
   calendar: false,
   consumption: 4.7, // L/100 km; Yaris 1.5 hibrit sahiplerinin ortalamasına yakın bir başlangıç
   fuelPrice: 69.12, // TL/litre, KKTC 95 oktan (3 Aralık 2026)

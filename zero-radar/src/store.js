@@ -29,13 +29,20 @@ export function loadSettings() {
   }
 }
 
-/** Eski ayarları yeni sürüme taşır: eski varsayılan 300 m -> 500 m. */
+/** Eski ayarları yeni sürüme taşır: 300 m -> 500 m (v2), dünya ve teknoloji haberleri (v3). */
 export function migrateSettings(saved) {
   const s = { ...DEFAULT_SETTINGS, ...saved };
   if (!saved.v || saved.v < 2) {
     if (!saved.warnDistance || saved.warnDistance <= 300) s.warnDistance = DEFAULT_SETTINGS.warnDistance;
     s.maxWarnDistance = Math.max(s.maxWarnDistance || 0, DEFAULT_SETTINGS.maxWarnDistance);
     s.v = 2;
+  }
+  if (s.v < 3) {
+    // Sabah özetine dünya ve teknoloji/yapay zekâ haberleri eklendi
+    const src = Array.isArray(s.newsSources) ? s.newsSources : [];
+    s.newsSources = [...new Set([...src, 'TRT Dünya', 'TRT Bilim-Teknoloji'])];
+    s.newsCount = Math.max(Number(s.newsCount) || 0, 8);
+    s.v = 3;
   }
   return s;
 }
