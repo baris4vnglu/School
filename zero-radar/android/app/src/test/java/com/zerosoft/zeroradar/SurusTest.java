@@ -5,8 +5,13 @@ import static org.junit.Assert.*;
 import java.util.List;
 import org.json.JSONObject;
 import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
 
 /** Sürüş verisi, öneriler ve OBD yanıtları. */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34, application = android.app.Application.class)
 public class SurusTest {
     private static final double M = 1 / 111_195.0;
 
